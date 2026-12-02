@@ -2045,7 +2045,7 @@ bool uiClearWatchPillHit(int x, int y) {
 }
 
 bool uiClearSquadHit(int x, int y) {
-    return s_badgeOn && !Settings::boringMode() &&
+    return s_badgeOn && !(Settings::boringMode() || Settings::terminalMode()) &&
            x >= s_badX && x < s_badX + s_badW && y >= s_badY && y < s_badY + s_badH;
 }
 
@@ -2397,7 +2397,7 @@ void uiClearDrawCrowd(TFT_eSPI& t, uint32_t now, const Mesh::SquadMember* crowd,
 // on him has always done, and asking a Squachy you own who he is is not a
 // question anybody has.
 bool uiClearCrowdTap(int x, int y, uint32_t now) {
-    if (Settings::boringMode()) return false;
+    if ((Settings::boringMode() || Settings::terminalMode())) return false;
     // Newest drawn first: where two overlap, the one in front is the one
     // the finger is on.
     for (int i = (int)s_crowdN - 1; i >= 0; i--) {
@@ -2455,7 +2455,7 @@ static void drawMessageUi(TFT_eSPI& t, uint32_t now, int titleBottom, int squach
 }
 
 bool uiClearBubbleHit(int x, int y) {
-    return s_bubbleOn && !Settings::boringMode() &&
+    return s_bubbleOn && !(Settings::boringMode() || Settings::terminalMode()) &&
            x >= s_bubX && x < s_bubX + s_bubW && y >= s_bubY && y < s_bubY + s_bubH;
 }
 
@@ -3270,6 +3270,8 @@ bool uiMascotStep(uint32_t now, bool advance) {
     return true;
 }
 
+#include "ui_terminal.inc"
+
 void uiClearTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool advance, bool scanMenu) {
     struct SpeechRedrawScope {
         SpeechRedrawScope() { Squachy::bubbleSceneRepainted(true); }
@@ -3449,12 +3451,13 @@ void uiClearTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool adv
     // from the space he is given, so telling him about these rows would make
     // him a tenth bigger and move everything hanging off him.
     FrameProf::lap(FrameProf::CHROME);   // the counting and geometry above
-    Theme::drawActiveBackground(t, now, 0, h, eng, advance);
+    if (Settings::terminalMode()) uiTerminalDraw(t, now, eng, titleBottom + 2, bar.y - 2);
+    else Theme::drawActiveBackground(t, now, 0, h, eng, advance);
     Theme::clearBackgroundFloor();
     FrameProf::lap(FrameProf::BG);
     // The battery lamp, under everything that moves for the same reason as
     // the corner clock: a speech bubble that reaches up there covers it.
-    drawBatteryGauge(t, now);
+    if (!Settings::terminalMode()) drawBatteryGauge(t, now);
 #if defined(TWATCH_S3)
     // Under everything that moves: see drawCornerClock().
     if (DrawBand::has(0, titleBottom)) s_cornerClockPillR = drawCornerClock(t, w);
@@ -3504,11 +3507,11 @@ void uiClearTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool adv
 #if CROWD_BENCH
     // A test build: the crowd benchmark stands in for the Squachys while it
     // runs, and the visit machine sits it out.
-    if (CrowdBench::active() && !Settings::boringMode())
+    if (CrowdBench::active() && !(Settings::boringMode() || Settings::terminalMode()))
         CrowdBench::draw(t, now, sqTop, squachyBottom);
     else
 #endif
-    if (!Settings::boringMode()) {
+    if (!(Settings::boringMode() || Settings::terminalMode())) {
         // The last argument is the SIZE row in Settings. CLEAR is the only
         // screen that passes it: everywhere else he is a cameo in a box
         // somebody sized deliberately, and shrinking him there would just
@@ -3592,7 +3595,7 @@ void uiClearTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool adv
     // mid-lesson would be more distraction than delight.
     FrameProf::lap(FrameProf::SQUACHY);
     Squachy::setBubbleRiseTo(-1);   // boring mode skips the one above
-    if (!Settings::boringMode() && !Squachy::onboardingActive()) {
+    if (!(Settings::boringMode() || Settings::terminalMode()) && !Squachy::onboardingActive()) {
         IdleEvents::tick(t, now, 0, bandTop, w, squachyBottom, step);
     }
     FrameProf::lap(FrameProf::IDLE);
@@ -3603,7 +3606,7 @@ void uiClearTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool adv
     // before Squachy and the bubble was ending up behind him. Same
     // reasoning as ALL CLEAR below -- text is the one thing here that
     // cannot afford to be half-covered.
-    Theme::drawBackgroundOverlay(t, now);
+    if (!Settings::terminalMode()) Theme::drawBackgroundOverlay(t, now);
 
     // Title bar at the top
     if (DrawBand::has(0, titleBottom)) {
@@ -3708,7 +3711,7 @@ void uiClearTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool adv
     static const int HEADLINE_H   = 33;
     static const int HEADLINE_PAD = 5;
     const int headlineTop = counterTextTop - HEADLINE_PAD - HEADLINE_H;
-    if (!xp)
+    if (!xp && !Settings::terminalMode())
     if (anyActive && t.height() >= 200) {
         // The rainbow ALL CLEAR used to own. It was the good part and it was
         // wasted on the state you see least; now it runs on the state that
@@ -3822,6 +3825,7 @@ void uiClearTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool adv
     // per-orientation cap on any row.
     DetectionType counterTypes[MAX_COUNTER_TYPES];
     uint8_t counterN = activeCounterTypes(counterTypes);
+    if (Settings::terminalMode()) counterN = 0;
     if (!xp) {
         // CLASSIC: every type, zeroes and all, in balanced rows -- except on
         // a screen as small as the StickS3's, where there is no room for a
@@ -3943,7 +3947,7 @@ void uiClearTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool adv
         }
         s_tileN = 0;
         int bX = 0, bY = 0, bW = 0, bH = 0;
-        const bool bub = !Settings::boringMode() && Squachy::ownBubble(bX, bY, bW, bH);
+        const bool bub = !(Settings::boringMode() || Settings::terminalMode()) && Squachy::ownBubble(bX, bY, bW, bH);
         if (counterN) {
             const uint8_t bse = counterN / rowsUsed, rem = counterN % rowsUsed;
             uint8_t st = 0;
@@ -3984,7 +3988,7 @@ void uiClearTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool adv
 
     // The pet, last of the scene: over the counters, under the buttons.
     Pet::setGround(sqFeet);
-    if (!Settings::boringMode()) drawPets(t, now, w, h, bandTop, petFloor);
+    if (!(Settings::boringMode() || Settings::terminalMode())) drawPets(t, now, w, h, bandTop, petFloor);
 
     // Soft buttons, straight over the background: it repaints the whole
     // strip under them every frame, margins and gaps included. Each

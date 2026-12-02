@@ -34,6 +34,8 @@
 #include "ui_rule_alert.h"
 #include "ui_rawscan.h"
 #include "ui_alert.h"
+#include "sense_cyd.h"
+#include "ui_sensing_cyd.h"
 extern uint32_t alertStart;
 extern uint32_t lastTouch;
 extern uint32_t transitionStart;
@@ -62,6 +64,80 @@ static void testDetection(DetectionType type,unsigned id) {
     d.active=true;d.hits=1;d.firstSeen=d.lastSeen=millis();engine.postBle(d);
 }
 static int runDnspUiChecks() {
+    if (getenv("DNSP_144_FEATURE_TEST")) {
+        suite("DNSP v1.44 follow-up on the actual touch dispatcher");
+        const auto openMenu = [](SettingsPage page, SettingsRow wanted) {
+            state = AppState::SETTINGS;
+            uiSettingsInit(tft);
+            uiSettingsOpenPage(page);
+            for (int scroll = 0; scroll < 40; ++scroll) {
+                testStep();
+                for (int y = 34; y < tft.height() - Theme::pinnedBackH(tft.width()); ++y) {
+                    if (uiSettingsHitTest(tft, tft.width()/2, y, tft.width(), tft.height()) == wanted) {
+                        testTap(tft.width()/2, y + 6);
+                        return true;
+                    }
+                }
+                uiSettingsScroll(1);
+            }
+            return false;
+        };
+        Settings::markTimeZoneChosen();
+        testStep(8000);
+        const bool boring = Settings::boringMode();
+        ck("Terminal settings toggle is reachable", openMenu(SettingsPage::APPEARANCE, SettingsRow::TERMINAL_MODE));
+        ck("Terminal keeps the separate Boring preference", Settings::terminalMode() && Settings::boringMode() == boring);
+        engine.clearLog();
+        testDetection(DetectionType::SKIMMER, 232);
+        testStep();
+        engine.alerts.clear();
+        state = AppState::CLEAR;
+        testStep(800);
+        testShot("terminal");
+        bool opened = false;
+        // Locate a rendered log row in the terminal's content, then select/open it.
+        for (int y = 45; y < 94 && !opened; y += 6) {
+            testTap(105,y);
+            testTap(105,y);
+            opened = state == AppState::LOG;
+        }
+        ck("Terminal selection opens the existing Log actions", opened);
+        Settings::toggleTerminalMode();
+
+        ck("Human Sensing setting is reachable", openMenu(SettingsPage::DATA, SettingsRow::HUMAN_SENSING));
+        ck("Sensing takes over only after opening its screen", state == AppState::SENSING && senseCydRunning());
+        testShot("human-sensing");
+        const bool left = Field::config.left;
+        Field::config.left = true;
+        ck("Left handed control moves OFF to the left", uiSensingTap(25, tft.height()-15, tft.width(), tft.height(), millis()) == SensingTap::OFF);
+        Field::config.left = left;
+        testTap(left ? 24 : tft.width()-30, tft.height()-15);
+        ck("OFF resumes the detector", state == AppState::CLEAR && !senseCydRunning());
+
+        ck("Sensing can open again", openMenu(SettingsPage::DATA, SettingsRow::HUMAN_SENSING));
+        ck("Temporary test PIN enabled", Security::setPin("2468"));
+        Security::lock();
+        testStep();
+        ck("PIN lock closes sensing immediately", state == AppState::LOCKED && !senseCydRunning());
+        Security::disable();
+
+        const uint8_t phone[] = {2, 1, 2, 3, 4, 5};
+        const uint8_t candidate[] = {2, 1, 2, 3, 4, 6};
+        const uint8_t appleNearby[] = {5, 0xff, 0x4c, 0x00, 0x10, 0x00};
+        engine.huntBle(phone, "(iPhone?)", RAW_KIND_IPHONE);
+        engine.checkHuntBle(phone, -51);
+        state = AppState::HUNT;
+        testStep(10400);
+        engine.checkHuntBle(candidate, -53, appleNearby, sizeof appleNearby);
+        engine.checkHuntBle(candidate, -53, appleNearby, sizeof appleNearby);
+        testStep();
+        testShot("hunt-handoff");
+        ck("Hunt waits for confirmation", engine.isHunted(phone, true));
+        testTap(tft.width()/2 + 55, tft.height()-17);
+        ck("Follow changes only the Hunt target", engine.isHunted(candidate,true) &&
+           engine.huntRssiCount() == 0 && !engine.isWatched(candidate,true));
+        return report();
+    }
     if (getenv("DNSP_RAW_SCAN_TEST")) {
         suite("Masked Mode hides the Wi-Fi scan row's SSID suffix");
         const auto render = [](const char* ssid) {

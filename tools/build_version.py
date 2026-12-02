@@ -118,3 +118,7 @@ env.Append(CCFLAGS=['-ffat-lto-objects'])
 # and supports these instruction alignments; omit optional target NOP padding
 # in the constrained image, retaining all features and partition sizes.
 env.Append(CCFLAGS=['-mno-target-align'], LINKFLAGS=['-mno-target-align'])
+
+# Upstream v1.45: suppress unused core diagnostics unless explicitly configured.
+if not any(str(flag).startswith('-DCORE_DEBUG_LEVEL') for flag in env.get('BUILD_FLAGS', [])):
+    env.Append(BUILD_FLAGS=['-DCORE_DEBUG_LEVEL=0'])

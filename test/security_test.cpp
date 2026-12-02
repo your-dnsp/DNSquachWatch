@@ -53,6 +53,9 @@ int main() {
         ck("the length is chosen first", Security::pinLength() == 6);
         ck("a PIN of another length is refused", !Security::setPin("1234"));
         ck("the chosen length is taken", Security::setPin("123456") && Security::enabled());
+        ck("the first PIN also protects the next boot", Security::lockAtBoot());
+        Security::setLockAtBoot(false);
+        ck("changing an existing PIN keeps the chosen boot policy", Security::setPin("123456") && !Security::lockAtBoot());
         Security::setPinLength(Security::PinLen::FOUR);
         ck("and the length is fixed once a PIN exists", Security::pinLength() == 6);
         ck("verify() accepts it", Security::verify("123456"));

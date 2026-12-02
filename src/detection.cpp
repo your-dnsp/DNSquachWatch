@@ -4,6 +4,7 @@
 static portMUX_TYPE s_sdMux = portMUX_INITIALIZER_UNLOCKED;
 #include "location_label.h"
 #include "ble_advert_fields.h"
+#include "ad_fields.h"
 #include "research.h"
 #include "field_tools.h"
 #include "drone_watch.h"
@@ -70,12 +71,13 @@ static AdvertField advertField(const NimBLEAdvertisedDevice* adv, uint8_t type, 
     return findAdvertField(payload.data(),payload.size(),type,index);
 }
 static void advertName(const NimBLEAdvertisedDevice* adv, char* out, size_t capacity) {
-    if (!capacity) return;
-    const auto field=advertField(adv,0x09);
-    const size_t n=field.size()<capacity-1 ? field.size() : capacity-1;
-    if (n) memcpy(out,field.data(),n);
-    out[n]=0;
+    const auto& payload = adv->getPayload();
+    AdFields::copyName(payload.data(), payload.size(), out, capacity);
 }
+
+static bool s_skipBleThisBoot = false;
+void DetectionEngine::skipBleThisBoot() { s_skipBleThisBoot = true; }
+bool DetectionEngine::bleUp() { return NimBLEDevice::isInitialized(); }
 
 // -------- global engine instance (referenced by callbacks) --------
 static DetectionEngine* g_engine = nullptr;
@@ -340,7 +342,7 @@ class BleScanCallbacks : public NimBLEScanCallbacks {
         // checked -- either, both, or neither can match a given frame.
         int8_t rssi = (int8_t)adv->getRSSI();
         g_engine->checkWatchBle(mac, rssi);
-        g_engine->checkHuntBle(mac, rssi);
+        g_engine->checkHuntBle(mac, rssi, adv->getPayload().data(), adv->getPayload().size());
         // The radio is dedicated to a WiFi sweep or a firmware update right now.
         if (g_rawMode == RawScanMode::WIFI || g_rawMode == RawScanMode::UPDATE) return;
         if (g_rawMode == RawScanMode::BLE) {
@@ -787,6 +789,16 @@ bool DetectionEngine::init() {
     Serial.printf("[boot] heap with WiFi up: %lu free, %lu largest\n",
                   (unsigned long)s_bootHeap.wifiFree, (unsigned long)s_bootHeap.wifiLargest);
     BOOT_STAGE(5);
+    if (s_skipBleThisBoot) {
+        // Upstream #175: retain WiFi/SD, without allocating the Bluetooth stack.
+        // UPDATE owns the radio for this entire boot; leaving sensing restarts.
+        g_rawMode = RawScanMode::UPDATE;
+        esp_wifi_set_promiscuous(false);
+        s_bootHeap.bleFree = ESP.getFreeHeap();
+        s_bootHeap.bleLargest = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT);
+        _sd.scheduleBoot(millis());
+        return true;
+    }
     Serial.println("[boot] starting Bluetooth");
     serialFlush();
     NimBLEDevice::init("");
@@ -1238,7 +1250,8 @@ static bool scanModeTick(uint32_t now, uint32_t largest) {
     s_advRate = (raw - lastRaw) * 1000UL / (now - lastAt);
     lastRaw = raw;
     lastAt  = now;
-    const bool pressedWindow = s_passiveUntil && (int32_t)(s_passiveUntil - now) > 0;
+    if (s_passiveUntil && (int32_t)(s_passiveUntil - now) <= 0) s_passiveUntil = 0;
+    const bool pressedWindow = s_passiveUntil != 0;
     bool want = s_wantPassive;
     // Heap pressure first: the bench may pin the scan active to watch it
     // suffer, but a board that is out of room goes passive whatever the pin
@@ -1270,6 +1283,10 @@ static bool scanModeTick(uint32_t now, uint32_t largest) {
 uint32_t advertRate() { return s_advRate; }
 
 static void scanFlushTick() {
+    static uint32_t lastTick = 0;
+    const uint32_t tickNow = millis();
+    if (lastTick && tickNow - lastTick < 100) return;
+    lastTick = tickNow;
     // Printed from here rather than the host task, which should never be kept
     // waiting on the UART.
     if (s_flush.count != s_flushLogged) {
@@ -1311,7 +1328,7 @@ static void scanFlushTick() {
         for (uint8_t i = 0; i < SCAN_PRESSED_LIMIT; i++)
             if (!s_pressedAt[i] || now - s_pressedAt[i] > 60000) allRecent = false;
         if (allRecent && !(s_passiveUntil && (int32_t)(s_passiveUntil - now) > 0)) {
-            s_passiveUntil = now + SCAN_PASSIVE_MS;
+            s_passiveUntil = (now + SCAN_PASSIVE_MS) | 1u;
             for (uint8_t i = 0; i < SCAN_PRESSED_LIMIT; i++) s_pressedAt[i] = 0;
             Serial.printf("[scan] passive for %lu s: too many devices for the heap here\n",
                           (unsigned long)(SCAN_PASSIVE_MS / 1000));
@@ -1868,6 +1885,11 @@ static void updScanStartOnHost(struct ble_npl_event*) {
 }
 
 void DetectionEngine::startUpdateRadio() {
+    if (!bleUp()) {
+        g_rawMode = RawScanMode::UPDATE;
+        esp_wifi_set_promiscuous(false);
+        return;
+    }
     if (!s_updEvReady) {
         ble_npl_event_init(&s_updStopEv,  updScanStopOnHost,  nullptr);
         ble_npl_event_init(&s_updStartEv, updScanStartOnHost, nullptr);
@@ -1883,6 +1905,8 @@ void DetectionEngine::startUpdateRadio() {
 }
 
 void DetectionEngine::stopUpdateRadio() {
+    if (!bleUp()) return; // no host queue exists on a WiFi-only sensing boot
+
     if (g_rawMode != RawScanMode::UPDATE) return;
     g_rawMode = RawScanMode::NONE;
     esp_wifi_set_promiscuous(true);
@@ -2009,55 +2033,71 @@ int8_t DetectionEngine::watchRssiAt(uint8_t idx) const {
     return _watchRssiHist[slot];
 }
 
-void DetectionEngine::huntBle(const uint8_t* mac, const char* name) {
+void DetectionEngine::huntBle(const uint8_t* mac, const char* name, uint8_t kind) {
+    lockHunt();
     _huntKind = WatchKind::BLE;
     memcpy(_huntMac, mac, 6);
-    strncpy(_huntLabel, (name && name[0]) ? name : "Unnamed device", sizeof(_huntLabel) - 1);
-    _huntLabel[sizeof(_huntLabel) - 1] = 0;
+    snprintf(_huntLabel, sizeof _huntLabel, "%s", name && name[0] ? name : "Unnamed device");
     _huntRssiHead = _huntRssiCount = 0;
     _huntRssiLastMs = 0;
+    _handoff.reset(kind);
+    unlockHunt();
 }
 
 void DetectionEngine::huntWifi(const uint8_t* bssid, const char* ssid) {
+    lockHunt();
     _huntKind = WatchKind::WIFI;
     memcpy(_huntMac, bssid, 6);
-    strncpy(_huntLabel, (ssid && ssid[0]) ? ssid : "(hidden)", sizeof(_huntLabel) - 1);
-    _huntLabel[sizeof(_huntLabel) - 1] = 0;
+    snprintf(_huntLabel, sizeof _huntLabel, "%s", ssid && ssid[0] ? ssid : "(hidden)");
     _huntRssiHead = _huntRssiCount = 0;
     _huntRssiLastMs = 0;
+    _handoff.reset();
+    unlockHunt();
 }
 
 void DetectionEngine::clearHunt() {
+    lockHunt();
     _huntKind = WatchKind::NONE;
     _huntRssiHead = _huntRssiCount = 0;
+    _handoff.reset();
+    unlockHunt();
 }
 
-void DetectionEngine::checkHuntBle(const uint8_t* mac, int8_t rssi) {
-    if (_huntKind != WatchKind::BLE) return;
-    if (memcmp(mac, _huntMac, 6) != 0) return;
-    recordHuntRssi(rssi);
+void DetectionEngine::checkHuntBle(const uint8_t* mac, int8_t rssi, const uint8_t* payload, size_t len) {
+    if (_huntLock.test_and_set(std::memory_order_acquire)) return;
+    if (_huntKind == WatchKind::BLE) {
+        if (!memcmp(mac, _huntMac, 6)) {
+            recordHuntRssi(rssi);
+            if (_handoff.enabled()) _handoff.targetSeen(millis(), rssi);
+        } else if (_handoff.enabled() && payload) {
+            _handoff.observe(mac, rawBleKindOf(payload, len), rssi, millis());
+        }
+    }
+    unlockHunt();
 }
 
 void DetectionEngine::checkHuntWifi(const uint8_t* mac, int8_t rssi) {
-    if (_huntKind != WatchKind::WIFI) return;
-    if (memcmp(mac, _huntMac, 6) != 0) return;
-    recordHuntRssi(rssi);
+    lockHunt();
+    if (_huntKind == WatchKind::WIFI && !memcmp(mac, _huntMac, 6)) recordHuntRssi(rssi);
+    unlockHunt();
 }
 
 void DetectionEngine::recordHuntRssi(int8_t rssi) {
-    uint32_t now = millis();
-    if (now - _huntRssiLastMs < WATCH_RSSI_SAMPLE_MS && _huntRssiCount > 0) return;
+    const uint32_t now = millis();
+    if (_huntRssiCount && now - _huntRssiLastMs < WATCH_RSSI_SAMPLE_MS) return;
     _huntRssiLastMs = now;
     _huntRssiHist[_huntRssiHead] = rssi;
     _huntRssiHead = (_huntRssiHead + 1) % WATCH_RSSI_CAP;
-    if (_huntRssiCount < WATCH_RSSI_CAP) _huntRssiCount++;
+    if (_huntRssiCount < WATCH_RSSI_CAP) ++_huntRssiCount;
 }
 
 int8_t DetectionEngine::huntRssiAt(uint8_t idx) const {
-    if (idx >= _huntRssiCount) return 0;
-    uint8_t start = (_huntRssiCount < WATCH_RSSI_CAP) ? 0 : _huntRssiHead;
-    uint8_t slot = (start + idx) % WATCH_RSSI_CAP;
-    return _huntRssiHist[slot];
+    lockHunt();
+    const uint8_t count = _huntRssiCount.load(std::memory_order_relaxed);
+    const uint8_t start = count < WATCH_RSSI_CAP ? 0 : _huntRssiHead;
+    const int8_t value = idx < count ? _huntRssiHist[(start + idx) % WATCH_RSSI_CAP] : 0;
+    unlockHunt();
+    return value;
 }
 
 // Same vendor, ignoring the locally-administered bit. Multi-SSID and

@@ -125,3 +125,7 @@ void uiClearEmoteTick(uint32_t now);
 // One XP counter tile, lit, at the main screen's scale: the FONTS page's
 // preview of XP TILES. Returns its width.
 int uiClearSampleTile(TFT_eSPI& t, int x, int y, const char* txt, uint16_t iconCol);
+
+// Terminal Mode consumes only its content area; DNSP's menu and action panel remain shared.
+bool uiTerminalTouch(int x,int y,bool valid,bool justDown,uint32_t now);
+bool uiTerminalTakeOpen(uint8_t mac[6], DetectionType& type);

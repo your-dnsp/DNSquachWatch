@@ -30,3 +30,9 @@ env.Prepend(LIBPATH=[str(local_sdk)])
 from runtime_timezone_scan import adapt as adapt_timezone
 adapt_timezone(toolchain.parent / 'xtensa-esp32-elf/lib/no-rtti/libc.a', local_sdk,
                toolchain / 'xtensa-esp32-elf-ar', toolchain / 'xtensa-esp32-elf-objcopy')
+
+# Prefer shared calls over repeated small function bodies in the CYD image.
+env.Append(CCFLAGS=["-fno-inline-small-functions", "-fno-inline-functions-called-once"], LINKFLAGS=["-fno-inline-small-functions", "-fno-inline-functions-called-once"])
+# Keep identical-code folding within one LTO partition so screen code and
+# its helpers can share equivalent implementations.
+env.Append(LINKFLAGS=['-flto-partition=one', '-mtext-section-literals'])
