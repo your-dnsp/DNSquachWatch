@@ -173,6 +173,13 @@ int main() {
         ck("a malformed advert is read safely", serviceDataUuid(bad, sizeof bad) == 0);
     }
 
+    suite("Reviewed upstream fleet/body-camera distinction");
+    {
+        Confidence conf = Confidence::LOW_CONF;
+        const uint8_t fleet[][3] = {{0x00, 0x30, 0x44},{0x00, 0xE0, 0x1C},{0x00, 0xA0, 0xD5},{0x28, 0xA3, 0x31},{0x50, 0x13, 0x9D},{0x64, 0xCE, 0x6E},{0x84, 0xDB, 0x2F},{0xCC, 0x93, 0x4A}};
+        for (const auto& mac : fleet)
+            ck("fleet-router maker is not a body-camera identity", lookup(mac[0],mac[1],mac[2],&conf) != DetectionType::AXON);
+    }
     return report();
 }
 

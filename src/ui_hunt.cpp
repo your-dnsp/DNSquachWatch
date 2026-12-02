@@ -119,6 +119,8 @@ static void drawGauge(TFT_eSPI& t, int cx, int cy, int r, float frac, uint16_t n
 void uiHuntTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool advance) {
     int w = t.width(), h = t.height();
 
+    // Clear the title band too: companion bubbles can overlap it.
+    t.fillRect(0, 0, w, 16, Theme::BG);
     Theme::drawTitleBar(t, ">> HUNT MODE <<");
 
     Theme::ButtonBarGeom bar = Theme::computeButtonBar(w, h);
@@ -270,3 +272,32 @@ void uiHuntTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool adva
     Theme::drawButton(t, bx, by, bw, bh, "[ STOP ]", false);
 }
 
+
+void uiHuntOffer(TFT_eSPI& t, const HuntHandoff::Offer& offer) {
+    t.fillRect(0, 0, t.width(), t.height(), Theme::BG);
+    Theme::drawTitleBar(t, "HUNT");
+    t.setTextFont(1);
+    t.setTextSize(2);
+    t.setTextColor(Theme::AMBER, Theme::BG);
+    t.setCursor(12, 34);
+    t.print("Possible new address");
+    t.setTextColor(Theme::CYAN, Theme::BG);
+    t.setTextSize(1);
+    t.setCursor(12, 60);
+    t.print("Similar advert and signal. Identity uncertain.");
+    char mac[24];
+    Privacy::mac(mac, sizeof mac, offer.mac);
+    t.setCursor(12, 80);
+    t.printf("%s  %d dBm", mac, int(offer.rssi));
+    int x, y, w, h;
+    backButtonRect(t.width(), t.height(), x, y, w, h);
+    Theme::drawButton(t, x, y, w, h, "KEEP TARGET", false);
+    stopButtonRect(t.width(), t.height(), x, y, w, h);
+    Theme::drawButton(t, x, y, w, h, "FOLLOW", false);
+}
+
+int uiHuntOfferHit(int x, int y, int width, int height) {
+    if (uiHuntHitBack(x, y, width, height)) return -1;
+    if (uiHuntHitStop(x, y, width, height)) return 1;
+    return 0;
+}

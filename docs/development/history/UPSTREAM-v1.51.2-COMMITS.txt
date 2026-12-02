@@ -1,0 +1,123 @@
+Reviewed range: v1.44.0..v1.51.2
+Dispositions: UPSTREAM-v1.51.2-REVIEW.md
+
+7e90f099d2387b6cce705389d8e18d33120a3000 Heap-pressure checks ask for internal SRAM, not whatever has the biggest block
+1ddb413c4d2437b5bf55b016fd913e20f376e771 Freenove 3.5": add freenove-s3-35-gps (GPS/wardrive parity with the 2.8")
+cd723b08f8d0ecc5d2cca0a0910b5531cec10f32 Review round 1: the safe fixes
+bb158d24da4ef8e5cc6c9c1ca2117eefb4f89965 ALERT: announce each catch once by sequence number, not a 200 ms window (B2); keep background buffers on LOG and SETTINGS, which draw the background
+5ad0309f9447131ef08102cabc6b6da4313c7ec2 Review round 2: the board-test items (part 1)
+972bab1a8e14b7ca641280551e0d9b847f265703 Backgrounds share one state arena: 7.7 KB of statics down to 1.5 KB (M1)
+79a873b6ea603ee477033db00edb3ef78ec2ef6d flash_known: read a C5's MAC with the pioarduino venv's esptool when the shared one cannot
+6cc26e8f6a69b17421652efa11512804a1f1cb43 TERMINAL MODE switches on with one tap: no TERMINAL MODE? panel
+33a8c3091eac1a233a15ca976ab9e072b053d210 v1.45.0 "Skate Better" draft: notes, clip, README deauth rule; DEAUTH alert banner title
+cbaff561438024ad6776974d3e0cfed7921b9c48 CHARGE MODE: the note no longer runs off both edges of a portrait screen
+a8c5f286e18cb8e0015bf9de4684b0d9ba4dd98d LoRa TX: raise the EU mesh ceiling from 14 to 22 dBm, add a 22 dBm step
+6bfa2e4b9ba8d4b2dc3a942205f59aed7104c4a9 LORAWAN: an alert when a LoRaWAN operator's network is heard
+45fe871c56c2485fb3fb8a85884b56dc33c7ba26 MY ALERTS: alert on WiFi names of your own, with * and ? wildcards
+48e55d2045bfab676711cbc379e9320cc74daa3e LORA: Meshtastic NarrowFast on the EU plan (EU_N_868, Norway's mesh)
+ec9ff5ca20f3c45042d76b53ef67255460356ceb Release: sign the NM-CYD-C5 and Marauder V8 updates, and put the signatures on the site (#121)
+1b7919db4a0233e07f9ff7e0d77d7000dc28c947 Merge branch 'pr137' into triage-nov16
+b0d5ae3282da2607cd039e4fc1b5914d4c71c934 Merge branch 'pr141' into triage-nov16
+b69c017cf3ee86ec050dc55b3d913b4e8d8ffe70 Merge branch 'pr115' into pr115-test
+8cf498c6a2f8c2e153d9dcd45d72389c50bfebd4 Merge branch 'pr138' into pr115-test
+ecbab64859bd92fdf91d2d2876abf1c891c1dbbf Human Sensing: an upright 240x320 layout, so the AWOK is not told to turn sideways (#133)
+7db4b7b3f137ae898b596b9cf2893cdd7a9a9eb9 AWOK touch rides over short read gaps (#134); PSRAM boards keep their frame through a WiFi update (#136)
+c9882c73eea12e14094931b1c5d8ecfa5dd79a98 Merge branch 'my-alerts': MY ALERTS after LoRaWAN, so MINE is 19
+1c34b8a662e0eb8479f4da9fa7eed28b634dacfd T-Deck Plus: trackball support
+37bb1f9fd9ab8b988dc8ea552d8c148309174b6c WiFi update: the manual check keeps knocking for 90 s after the join (#85)
+e84340184ff84dad4085578c78f9c058e09d07e4 LoRa: an AU 915 band plan for Australia and New Zealand (#129); 22 dBm survives a restart
+6c135fd149240bcfade8cff7bad35696b769d539 Merge branch 'pr142'
+c3ab10c203c1ece32fd018705c8582c864d6a12f HUNT: repaint the top band each frame, so Squachy's bubbles stop piling up there (#77)
+119d69cd3317e0cf168bd39e3f78c4b527be6f6f Merge branch 'pr126'
+831f919ebddf66a4ce6215378c961a20a2fcc055 rlphantom-r-alt: the S024R panel batch that needs ILI9341_2 and inversion (#88)
+931db98778a5fc031024d995961d4ba80cb7d5a5 v1.46.0 "They See Me Rollin": release notes and clip
+2d74d4e638a7f5c3a5f121f45331f1bb730916fb Emulator: postLora for the T-Deck web build (the v1.46.0 release's WASM step failed to link)
+efa44d88ccdc572274628a0c0178368a96f48ac2 LORA page: the LIVE tag steps left when the title is long, instead of clipping it
+1d2727ba4ad4be7d2dbca18505485af18ac63a01 From PR #103 (shadowlab): received line breaks no longer spill over the chat rows; T-Deck SHIFT+$ types '='
+55712f59f0998b5f3d08122f204c7b3fb39d425e Add X-LARGE desk clock and a configurable desk alert
+23896d5c036719efa53398049c89bfb3f72add28 DESK ALERT: one row on the DESK MODE page (CARD / BIG CARD / FULL SCREEN), CARD by default; review fixes to PR #112
+440c4f6fcbefb888b81e1e7651bd6d8bf497f50f Docs: every feature findable, and 23 stale statements fixed
+9438c0f37a965338e96521df43fd6a28c068604d Docs: BOOT power-off is the Freenove 3.5in only (the 2.8in does not read BOOT)
+6d8bc804bb54494a7521d5c37755ffbe59a60078 README: hints for the hidden outfits and pets, by the release that hides each one
+9f4353afb0620afceaefe2fb8835df935808bde0 MODE: the main screen's third button steps normal -> desk -> TERMINAL MODE -> normal
+5929fd5ead97c875b0583b7992c3ffbbfc1a7063 MODE: a DESK MODE card too, like the other two
+2dabfe6a92d4e90b9d9bcd02265e88d090e7601b Settings: TERMINAL MODE row only on the StickS3 (MODE does it elsewhere); DESK MODE becomes DESK SETTINGS, without its OPEN row
+06da68079fbfbeb51090881e79e94891ce3bdba0 First boot: Squachy explains MODE, and that TERMINAL MODE is there for anyone who'd rather have just the data
+ae59f09120f756c411427736c0aa27166663dcb7 Tab5: update the C6 radio from the app on first boot (unproven on hardware yet)
+d1076761bdce05cd8a416c0d9072f44722be8d13 Mothman: red eyes in the FIREFLIES treeline, a pet, MOTH HOOD, RED WINGS and a Cryptid Field Guide
+5708c5c598b6bf092c0df198f6f7a805fe79d42f Tab5 radio update: a stock slave refuses the hello outright, which also means 'update me'; PROVEN on the bench Tab5
+ef36e636f5b700964481e3135b11f426fc6c686d Tab5 on the public flasher (BETA): release publishes its four files and manifest; docs say it updates its own radio
+35244470f890f170ef4b6588cee87b2c0407f495 v1.47.0 "You Break it You Bought It": release notes and clip
+ca789cccfb24430898ddf4fd10d9db989656f1c7 Tab5 C6 sniff extension: hello tag 2, promiscuous shared with the sensing extension
+905a3e6969b779e4e0f89730268320f02ee54e62 HUMAN SENSING: SCOPE, SNEAK and VITALS on the Freenove S3 3.5in, Freenove S3 2.8in and T-Deck Plus
+2898ad9dbc2dd53bf639f95f8be692d8e6dbfdab VITALS on the 3.5in bench: waterfall by bands, steady LIVE, page commands
+93dc190f98eba48fdfde14e47117b3ef61c8fe31 VITALS waterfall: two marks a moment apart get one label (they printed on top of each other on the T-Deck)
+b8a7bf32d45911d50161edd3880a3dea1893c6c4 HUMAN SENSING on the Tab5, in SquachWatch; the same three buttons everywhere
+fc9f5f5282212837cd10b99d9424e66a06d057aa Tab5: a real WiFi scan over the C6, so a network can be added on the screen
+adbc8c597e8483099c2bf4b4aad24a5f98f426c0 Tab5: the sensing app's own screens back, and the router's readings uncapped
+2928c6531b2534cd789b8183e5a37373101a32a1 Tab5 sensing: the real Squachy in the lab, and nothing under him anywhere
+1cce53c25205b12634289ca2d81f44093ad583a7 Tab5 SENSING: SPECTRUM.EXE in place of DISH.EXE (asked for: the better graphic)
+6a9e0fe1239e5b1767ead63427628c2f4452bfe4 Tab5 VITALS: the 20 s fit on the P4, the C6 only closes frames
+d1889aa912cb85309301050ab9460e0660132b2d Tab5 sensing: read the C6's CSI as int8, not 12-bit words
+f60908023d63dc4401c59f91828a057c171e45cd HUMAN SENSING: the page survives a restart; the emulator draws the Tab5's screens; docs
+0fa22b938ce07a3be84c5c54e6e77fc497c7c3b6 Tab5 sensing: buttons measured in the right font; the v1.48.0 clip's scenes
+f300316aa585faa3bce367fcb7155951a058e85b HUMAN SENSING: SCOPE, SNEAK and VITALS tagged EXPERIMENTAL
+3dcf8b1a32c4cfa7c9999538b495e172f8636c08 Sensing tag: the channel reading shortens to clear the page dots; Tab5 buttons reset the font with setTextFont
+cbec27962ce5901eaeffebbd9890dedb48aa9435 Console: read lines up to 128 characters
+6ed7d3dd143aa7b479c99c24b4be7db12dfd4d0a Meshtastic: decrypt and send on channels with 32-byte (AES-256) keys
+668308ea4161f5d440812236976899d4be6bb63f v1.48.0 "Every Breath You Take": release notes and clip
+3c4cc5d05ce1f7be08d6afc6af286552753c3a1b RING: ask a tracker to beep, from its alert or its LOG panel (S3 and C5 boards)
+a4f7f87799d020774395dc90d70b3bfbea5665fc TERMINAL MODE rests: 4 redraws a second after 3 s untouched, 2 after 30 s, CPU at 80 MHz
+ec5e01fdd60b43db12cc51dad8ace9d108b2883f Add ShortTurbo, MediumTurbo, and most importantly MT 2.8.1's LongTurbo mode to SquachWatch-CYD.  Tested on my T-Deck Plus
+7d9d36e6d8797dede0120ba88dd98a587a3d1fe2 Adding CYD-E32R28T and BATT status
+aef99a79b2882c69dbde97a4b201bb70d8dd5f3e RING connects now: dial the address the right way round, and stop the host crash after connecting
+36099e9ac2a1990493e29048e08ae087455e3fda RING: write the sound command the way the tracker takes writes, and log each step
+59771340721b46c525836446ed3ccd11807ccf4c T-Deck POCKET MODE: hold the trackball 2 s to turn the screen off, press it to wake
+4447a91cf8a52d23083a7f5cf38a549401929ece Removing errant no battery logic
+82d45cd10e63fb26adc845aa85ee1d2c14a878dd Toasts show their whole line: second line was cut at 21 characters, title at 17
+353fb1155e5ba24759898bec44d323122276eeaa Emulator: RING on the web T-Deck, T-Watch and Cardputer
+5e1d25c898f0126705b2521654f8ad1a3e7e8806 v1.49.0 "Ring Ding Dong": release notes and clip
+1b1d0881cd1df965dbce65df54703ccf5572b1e9 Trail card, alert skins, encounters with dice, wardrive upload, no teleports
+b4a3f2423de83d5bdff683d021ca1f749a38d1c1 Dice key for the super unlock, encounters switch, head scratch, Wyze and SimpliSafe
+0d66151b420b87c47d9f4d41ab2451fa98cd5321 The free roll, a natural 1 and a natural 20
+d483df7f5eb2af2ad7fb2bf1426fa0ac14ade320 The mimic, shinies that look shiny, and Squachy boots the waiting die
+6256c293da355136796def34d58fd82e231d2b4e The free roll's die rolls off after thirty seconds unrolled
+6d96a457395dc6dc2f4f80d20fcd65f8b605d164 v1.50.0 "Roll With It": release notes and clip
+4dba83c0494d789bff952f74b8b39046ff06c3c9 Waveshare ESP32-C5-Touch-LCD-3.5 board support, ws-c5-35 (#83)
+5d51cee5d1c7bc06d3687fa08eb62048f2f23e71 ws-c5-35: built-in touch mapping is the FT6336's own 320x480 pixels
+6c09e6657345d04c5dabcf96ddc5fecd05fd7c8d ws-c5-35-gps: Waveshare's LC76G GPS over the header's I2C
+ebe983ebf8154075fec41c2779911028395237e8 docs: GPS on the 3.5-inch board (ws-c5-35-gps, LC76G on the header's I2C)
+52c1c446d41a0dc8eb071d136766b8dc4abd7eac SCAN.LOG scan screens, cards from SCAN and the terminal, Monster C5 on the Tab5
+ab0330357dce0d681258801f3df2458311201e04 Tab5 and CrowPanel: no rotate button, ignore a saved rotation
+9eec48b10414f3b1fc57b53a5f862e3091ad9d6f New MORE INFO card, in the alert skins too
+9e1217a9d3a64f7e22b22c1104e005dc97736840 Tab5 WiFi scan listens only
+52fe3b40d6174d4eadefdff4bd46a8464c8ec8ac Merge #161: ws-c5-35: touch works without calibration; LC76G GPS over I2C (ws-c5-35-gps)
+fc9212222a498c1fd9cc7d514ba7803dcd2b0951 Merge #150: Meshtastic: open and send on channels with 32-byte (AES-256) keys; longer console lines
+e65e606299836b805d0e22be447a162aa1b6aa0c Merge #156: Add ShortTurbo, MediumTurbo, and most importantly MT 2.8.1's LongTurb…
+99bcd8558be3cf2f22b409f52f28dc003491ec4e Merge #157: Adding CYD-E32R28T and BATT status
+cd786bfe08fa9c14d1d3ba6b2b956f28f6ee6a74 Turbo presets on Meshtastic's own US slots; drop an editor setting
+e0a3066975770e0d2b8cb9c2e42188287a0221a4 December look, OWNER on every alert card, and the flasher sets the clock
+545c8ad7b142d4a0ecdb16f283d6d6332b07514a v1.51.0 "Let It Snow": release notes, clip and docs
+0c579d93e93e51d29196554bdffe7caf3410d16a Tab5 SCREEN CHECK: line the touch up and turn the picture if it is upside down
+ea6a2fac2571944fd43e5b7b878db02d2260b9ab Flasher: on ?lab=1 the test builds come first and the released ones fold away
+583893bc541cee1769f9b4a2a44d1bdc21b7e52f Lab runs: restore the Tab5's boot_app0 with the rest of the public site
+20a74db54208842f1660cd366c0d8ba5552bd55a Tab5: both touch escape hatches redo the whole SCREEN CHECK
+fa5430ab757b83be6c86a5f6e123956622f26d93 Flasher: the Freenove S3 2.8" starts on 40 MHz, 80 MHz is a tick away
+4faf5c9f2280dd1ecdb479728799e536535ffbbe MeowKit-S3: a meowkit build (bring-up, untested on the unit)
+75832ad7a3604a2795079a3ccad82294cff1748b MeowKit: a picture -- SPI mode 0, CS after the bus, pushSprite; flash_known entry
+50722b06a00fb52ccd207ad27bec846438012f11 Docs: the MeowKit-S3 (meowkit), what works on the retail unit
+06db3aed05a000e8e10974297181a5c83e6594db MeowKit: SPI mode 3 at 80 MHz -- what the working image really ran
+eccb4c3096f965adb966cb6fc46cdad2335bbe9a Icons from the Icon Lab; a shorter alert pile with SKIP
+8c1ff56819c4854253566a73f1d5973e36140ae9 Merge branch 'claude/quirky-kowalevski-1cafe3'
+cb1f0dff7a2070e03c92597dbe6d11b4e2238e18 MeowKit: the DMA frame push, on SPI3 -- 24 ms a frame down to 2
+8e63eba14a2f338476608143d5ec251090152e20 MeowKit: a clean first boot over the maker's firmware
+022488795154c35f0fac0aef1a87e7cd27d8eabc Flasher: send ZONE before TIME, so the clock it reports is local
+a9974aade07628a395eb20ef3f34ec2bb91825c8 Tab5 and CrowPanel 7: rotation 0 again, so touch lands where you tap
+79351117073ba150ca5ffca8cd6591d9a50211a0 T-Deck: CHARGE MODE dims and darkens the screen
+cc1cd3296c3a24a8ef9e303c8e7e592c0f5bf9f7 HUMAN SENSING on the 2.8" CYD; T-Deck ball by direction; TIME taps
+56aa7e1d5633d3018c06c759429c16180a498c37 Fleet routers out of AXON; Sonos over Bluetooth says Sonos (#167)
+f60b94f46326df4cef753cf987de4f4465dbcfec v1.51.1 "Bad Touch": release notes and clip
+ce31cdacfe4bb88764806386d546ab7b1044460b Web emulator: the no-Bluetooth sensing restart is for real boards only
+ac694445d1493f9bf484a343987c23ac92a3d5e4 Web emulator: the drone sends Remote ID, so INFO shows it and its pilot
+dbf14944b122d003ce21050a73421674455ff349 v1.51.2 "Learning to Fly": release notes and clip
+a75f0bbf6ebd057a08df2d0c1d0d1d93f0c46571 Alert card lets go in a crowd: one line per run, then a breather

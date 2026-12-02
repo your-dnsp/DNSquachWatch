@@ -176,6 +176,8 @@ namespace Settings {
     // this only turns off Squachy's on-screen presence (the CLEAR-
     // screen mascot/animations/speech bubbles and the boot-splash
     // cameo) for anyone who just wants a plain detector.
+    bool       terminalMode();
+    void       toggleTerminalMode();
     bool       boringMode();
     void       toggleBoringMode();
 

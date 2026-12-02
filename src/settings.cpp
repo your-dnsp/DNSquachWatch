@@ -116,6 +116,7 @@ static constexpr uint8_t DEFAULT_DISPLAY_MHZ = 40;
 #endif
 static Confidence  s_minConf    = Confidence::LOW_CONF;
 static bool        s_boringMode = false;
+static bool s_terminalMode = false;
 static bool        s_glitchEffects = true;
 
 // ---- power saver ---------------------------------------------------------
@@ -560,6 +561,7 @@ void load() {
     s_minConf    = (Confidence)s_prefs.getUChar("conf", (uint8_t)Confidence::LOW_CONF);
     if ((uint8_t)s_minConf > (uint8_t)Confidence::HIGH_CONF) s_minConf = Confidence::LOW_CONF;
     s_boringMode = s_prefs.getBool("boring", false);
+    s_terminalMode = s_prefs.getBool("terminal", false);
     s_glitchEffects = s_prefs.getBool("glitchfx", true);
     // BLACK only exists while boring mode does. A board that saved it and
     // then had boring mode turned off -- or one restored from someone
@@ -930,6 +932,8 @@ void stepTimeZone(int dir) {
     Clock::applyZone(s_timeZone);
 }
 
+bool terminalMode() { return s_terminalMode; }
+void toggleTerminalMode() { s_terminalMode = !s_terminalMode; s_prefs.putBool("terminal", s_terminalMode); }
 bool boringMode() { return s_boringMode; }
 
 void toggleBoringMode() {

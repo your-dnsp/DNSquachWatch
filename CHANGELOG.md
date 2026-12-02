@@ -1,5 +1,24 @@
 # DNSquachWatch changelog
 
+## v1.11.0
+
+- Preserve the unpublished v1.10.0 Terminal Mode, Human Sensing, and consent-based Hunt handoff work.
+- Selectively integrate upstream fixes through SquachWatch v1.51.2 (a75f0bb).
+- On the classic CYD, enter sensing through a coordinated Wi-Fi-only restart; preserve PIN and recovery gates, then restart normally on exit or an unattended locked session.
+- Invalidate overwritten OTA slot records and refuse signed images without a readable version marker.
+- A first PIN enables lock at boot; changing an existing PIN preserves the chosen policy.
+- Match BLE complete/shortened name precedence to NimBLE without temporary string allocations, with upstream malformed-payload coverage.
+- Retain known Hunt bystanders and refuse uncertain address handoffs after recent table eviction; repaint the Hunt title band.
+- Cache Terminal sorting and clear expired passive-scan deadlines without changing stored data or partition layout.
+- Existing DNSP Content/v1.5 remains compatible. Physical validation of this exact build remains pending.
+
+## v1.10.0
+
+- Open Human Sensing under Research & Data to estimate movement between the CYD and a saved Wi-Fi router. Detection pauses during sensing and resumes on exit or PIN lock.
+- Enable Terminal Mode in Appearance for a sortable home log. Finding actions still open in the regular Log.
+- Hunt can offer a similar new Bluetooth address for unnamed phone hints. Following it requires a tap and starts a fresh signal history.
+- Share the display transfer routine and bound its intermediate row data to fit the existing app slots and card content.
+
 ## v1.9.5
 
 Supersedes v1.9.4 and restores SSID masking in the Wi-Fi scan list.

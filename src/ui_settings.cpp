@@ -87,7 +87,11 @@ static const SettingsRow FUN_ROWS[] = {
 };
 static const SettingsRow DNSP_ROWS[] = {SettingsRow::BREAKOUT, SettingsRow::SCREEN_LIGHT, SettingsRow::RANDOMIZER, SettingsRow::TIMER_COUNTER, SettingsRow::POCKET_READER, SettingsRow::READABLE_LOGS, SettingsRow::DNSP_GUIDE, SettingsRow::PRACTICE, SettingsRow::GIFT_PREP, SettingsRow::REMINGTON};
 static const SettingsRow FPV_ROWS[] = {SettingsRow::FPV_PIT, SettingsRow::DRONE_READINGS, SettingsRow::DRONE_SEARCH, SettingsRow::DRONE_DIAG, SettingsRow::DRONE_CAPTURE, SettingsRow::DRONE_LIMITS};
-static const SettingsRow DATA_ROWS[] = {SettingsRow::RESEARCH, SettingsRow::DEVICE_RESEARCH, SettingsRow::RADIO_ACTIVITY, SettingsRow::FIELD_REPORT, SettingsRow::TELEMETRY, SettingsRow::SENSORS};
+static const SettingsRow DATA_ROWS[] = {SettingsRow::RESEARCH, SettingsRow::DEVICE_RESEARCH, SettingsRow::RADIO_ACTIVITY,
+#if defined(SENSE_CYD_APP)
+    SettingsRow::HUMAN_SENSING,
+#endif
+    SettingsRow::FIELD_REPORT, SettingsRow::TELEMETRY, SettingsRow::SENSORS};
 static const SettingsRow ACCESS_ROWS[] = {SettingsRow::ACCESSIBILITY, SettingsRow::LANGUAGE};
 static const SettingsRow STORAGE_ROWS[] = {SettingsRow::SD_STATUS, SettingsRow::AUTO_HISTORY, SettingsRow::BACKUP, SettingsRow::MICROSD_RECOVERY};
 static const uint8_t ALL_ROWS_N = sizeof(ALL_ROWS) / sizeof(ALL_ROWS[0]);
@@ -97,7 +101,7 @@ static const uint8_t ALL_ROWS_N = sizeof(ALL_ROWS) / sizeof(ALL_ROWS[0]);
 // to put out.
 static const SettingsRow APPEARANCE_ROWS[] = {
     SettingsRow::THEME, SettingsRow::BACKGROUND, SettingsRow::BACKGROUND_LOCK, SettingsRow::BRIGHTNESS, SettingsRow::AMBIENT_LIGHT,
-    SettingsRow::GLITCH_EFFECTS, SettingsRow::DET_STYLE, SettingsRow::INVERT, SettingsRow::RGB_SWAP, SettingsRow::ROTATION_LOCK,
+    SettingsRow::TERMINAL_MODE, SettingsRow::GLITCH_EFFECTS, SettingsRow::DET_STYLE, SettingsRow::INVERT, SettingsRow::RGB_SWAP, SettingsRow::ROTATION_LOCK,
     // And the one light that is not on the screen at all.
     SettingsRow::STATUS_LIGHT,
     // How big the words are, on a page of its own.
@@ -1098,6 +1102,8 @@ static void rowContent(SettingsRow r, const DetectionEngine& eng, char* valBuf, 
     danger = false;
     value  = nullptr;
     switch (r) {
+        case SettingsRow::TERMINAL_MODE: label="TERMINAL MODE"; value=Settings::terminalMode()?"ON":"OFF"; break;
+        case SettingsRow::HUMAN_SENSING: label="HUMAN SENSING"; value=">"; break;
         case SettingsRow::DNSP_MENU: label="DNSP'S TOOLS"; value=">"; break;
         case SettingsRow::DATA_MENU: label="RESEARCH & DATA"; value=">"; break;
         case SettingsRow::ACCESS_MENU: label="ACCESSIBILITY & LANGUAGE"; value=">"; break;

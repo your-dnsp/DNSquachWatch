@@ -28,3 +28,6 @@ dnsp-backup-*/
 /size-before.json
 /size-after.json
 /GITHUB-REVIEW.txt
+
+# Local compiler database used for target-aware static analysis
+/compile_commands.json

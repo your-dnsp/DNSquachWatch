@@ -72,7 +72,7 @@ inline uint16_t rgb332Wire(uint8_t c) {
 // Pure arithmetic, out here so the host test can hammer it: a span that
 // misses a row by one is a stale line on the panel that nothing else would
 // ever catch. Returns the span count; past `maxOut` the last span simply
-// runs to the end, which sends more than needed rather than less.
+// covers all remaining changes, including any gaps between them.
 struct RowSpan { int32_t r0, r1; };
 inline int frameSpans(const bool* changed, int32_t h, int32_t align, RowSpan* out, int maxOut) {
     int n = 0;
@@ -87,8 +87,7 @@ inline int frameSpans(const bool* changed, int32_t h, int32_t align, RowSpan* ou
         if (n > 0 && out[n - 1].r1 >= r0) {
             if (r1 > out[n - 1].r1) out[n - 1].r1 = r1;
         } else if (n >= maxOut) {
-            out[n - 1].r1 = h;
-            return n;
+            out[n - 1].r1 = r1;
         } else {
             out[n].r0 = r0; out[n].r1 = r1; n++;
         }

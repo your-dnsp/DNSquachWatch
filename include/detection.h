@@ -15,6 +15,7 @@
 #include <cstring>   // memcmp, for the inline isWatched()/isHunted() below
 
 #include "raw_ble_kind.h"
+#include "hunt_handoff.h"
 
 // A single unfiltered BLE sighting from the manual raw scanner (see
 // startRawBleScan() below) -- every device seen, not just ones
@@ -299,6 +300,8 @@ public:
     // stopUpdateRadio(). Call startUpdateRadio() BEFORE OtaBle::begin().
     void beginShutdown();
     bool shutdownTick(); // one bounded pending storage write per pass; true once drained
+    static void skipBleThisBoot();
+    static bool bleUp();
     void     startUpdateRadio();
     void     stopUpdateRadio();
     // The watch's duty cycle: WiFi off (and BLE scanning too, if asked)
@@ -452,7 +455,31 @@ public:
     // at-a-time replacement rule, just its own mac/label/RSSI history.
     // No alert flag/cooldown of its own -- HUNT MODE is a screen you're
     // actively looking at already, so there's nothing to pop up over.
-    void huntBle(const uint8_t* mac, const char* name);
+    void huntBle(const uint8_t* mac, const char* name, uint8_t kind = RAW_KIND_NONE);
+    bool huntOffer(uint32_t now, HuntHandoff::Offer& offer) const {
+        if (_huntLock.test_and_set(std::memory_order_acquire)) return false;
+        const bool found = _handoff.offer(now, _huntMac, offer);
+        _huntLock.clear(std::memory_order_release);
+        return found;
+    }
+    bool answerHuntOffer(uint32_t now, const uint8_t* mac, bool follow) {
+        if (_huntLock.test_and_set(std::memory_order_acquire)) return false;
+        HuntHandoff::Offer offer{};
+        const bool valid = _handoff.offer(now, _huntMac, offer) && !memcmp(mac, offer.mac, 6);
+        if (valid && follow) {
+            const uint8_t kind = _handoff.kind();
+            memcpy(_huntMac, offer.mac, 6);
+            strcpy(_huntLabel, rawBleKindLabel(kind));
+            _huntRssiHead = _huntRssiCount = 0;
+            _huntRssiLastMs = 0;
+            _handoff.reset(kind);
+            _handoff.targetSeen(now, offer.rssi);
+        } else if (valid) {
+            _handoff.decline(mac);
+        }
+        _huntLock.clear(std::memory_order_release);
+        return valid;
+    }
     void huntWifi(const uint8_t* bssid, const char* ssid);
     void clearHunt();
     // The hunt half of isWatched(), and for the same reason: HUNT was the
@@ -465,7 +492,7 @@ public:
     WatchKind huntKind() const { return _huntKind; }
     const char* huntLabel() const { return _huntLabel; }
     const uint8_t* huntMac() const { return _huntMac; }
-    uint8_t huntRssiCount() const { return _huntRssiCount; }
+    uint8_t huntRssiCount() const { return _huntRssiCount.load(std::memory_order_relaxed); }
     int8_t  huntRssiAt(uint8_t idx) const;
 
     // Called from the BLE scan callback (every advertisement, any
@@ -473,7 +500,7 @@ public:
     // the callback lives in a separate class, not a DetectionEngine
     // member.
     void checkWatchBle(const uint8_t* mac, int8_t rssi);
-    void checkHuntBle(const uint8_t* mac, int8_t rssi);
+    void checkHuntBle(const uint8_t* mac, int8_t rssi, const uint8_t* payload = nullptr, size_t len = 0);
 
     // SD log helper accessor.
     uint32_t sdDropped() const {return _sdDropped.load();}
@@ -607,10 +634,18 @@ private:
     char      _huntLabel[24] = "";
     int8_t    _huntRssiHist[WATCH_RSSI_CAP] = {0};
     uint8_t   _huntRssiHead  = 0;
-    uint8_t   _huntRssiCount = 0;
+    std::atomic<uint8_t> _huntRssiCount{0};
+    mutable std::atomic_flag _huntLock = ATOMIC_FLAG_INIT;
+    HuntHandoff _handoff;
     uint32_t  _huntRssiLastMs = 0;
     void checkHuntWifi(const uint8_t* mac, int8_t rssi);
     void recordHuntRssi(int8_t rssi);
+    // Main task only. Callback attempts the lock once and drops a sample
+    // during the rare target or screen update.
+    void lockHunt() const {
+        while (_huntLock.test_and_set(std::memory_order_acquire)) {}
+    }
+    void unlockHunt() const { _huntLock.clear(std::memory_order_release); }
 
     // The most recently decoded Remote ID broadcast, and whose it is.
     RemoteId::Info _rid;

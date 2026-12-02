@@ -214,6 +214,7 @@ enum class AppState : uint8_t {
     CARE             = 44,
     DEVICE_READER    = 45,
     SAFE_MODE        = 46,
+    SENSING          = 48,
     RULE_ALERT       = 47, // built-in multi-signal rule alert
     DEX              = 37  // the SQUACHY-DEX, from Settings' row. See ui_dex.h.
 };

@@ -106,6 +106,15 @@ int main() {
         ck("alternate rows at pair alignment merge into one span", n == 1 && sp[0].r0 == 0 && sp[0].r1 == 240);
     }
 
+    {
+        bool changed[240]{};
+        for (int r = 4; r <= 180; r += 2) changed[r] = true;
+        FramePush::RowSpan spans[9];
+        int n = FramePush::frameSpans(changed, 240, 1, spans, 9);
+        n = FramePush::coalesceSpans(spans, n, 89, 240);
+        ck("compact scratch retains the last changed row", n == 1 && spans[0].r0 == 4 && spans[0].r1 == 181);
+    }
+
     suite("Rows to send: a thousand random patterns");
     {
         static bool ch[320];
