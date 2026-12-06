@@ -1,1 +1,1 @@
-Copy DNSP Content to the microSD root. See INSTALL-CONTENT.md in the release kit. No Wi-Fi download.
+Copy the DNSP Content folder to the microSD root. Keep v1.5 (guides and languages) and add v1.11 (extended text). Both folders are needed for the full v1.11 experience. Missing extended text uses concise built-in help; detection, evidence and recovery remain available. No Wi-Fi content download. Eject the card safely before inserting it into the powered-off device.

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Publish already-checked release assets. Never builds or signs firmware."""
-import hashlib,json,os,re,urllib.request,urllib.error
+import hashlib,json,os,re,urllib.request,urllib.error,zipfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 def release_assets(version):
@@ -15,6 +15,17 @@ def release_assets(version):
   archive=folder/name;assert archive.is_file();archives.append(archive);boards.append(board)
   lines.append(hashlib.sha256(archive.read_bytes()).hexdigest()+'  '+name+'\n')
  if not archives:raise ValueError('No checked firmware kits for '+version)
+ # Content is a separate release asset only when regenerated for this version.
+ content=ROOT/('firmware/v'+version)/('DNSquachWatch-v'+version+'-microSD-content.zip')
+ if content.exists():
+  with zipfile.ZipFile(content) as z:
+   if z.testzip() is not None:raise ValueError('Corrupt card-content archive')
+   manifest=json.loads(z.read('microSD-content/manifest.json'))
+   if manifest!=json.loads((ROOT/'microSD-content/manifest.json').read_text()):raise ValueError('Card manifest differs from source')
+   for name,digest in manifest['files'].items():
+    body=z.read('microSD-content/'+name)
+    if hashlib.sha256(body).hexdigest()!=digest or body!=(ROOT/'microSD-content'/name).read_bytes():raise ValueError('Card-content mismatch: '+name)
+  archives.append(content);lines.append(hashlib.sha256(content.read_bytes()).hexdigest()+'  '+content.name+'\n')
  sums=ROOT/('firmware/v'+version)/'RELEASE-SHA256SUMS';sums.write_text(''.join(lines))
  return archives,sums,boards
 

@@ -1,6 +1,6 @@
-# DNSquachWatch v1.9.5
+# DNSquachWatch v1.11.0
 
-DNSquachWatch is **dnsprincess's friends-and-family edition of SquachWatch** for the classic 2.8-inch ESP32 Cheap Yellow Display (CYD), based on **SquachWatch v1.44.0**. It keeps Squachy, the original visual identity, and the spirit of the project while adding device & microSD recovery, additional OUI and device research, labeling and OUI research contribution mechanisms, accessibility tools, security enhancements, additional scanning and logging capabilities, additional drone detection & support for FPV pilots, and whimsical additions.
+DNSquachWatch is **dnsprincess's friends-and-family edition of SquachWatch** for the classic 2.8-inch ESP32 Cheap Yellow Display (CYD), based on **SquachWatch v1.51.2**. It keeps Squachy, the original visual identity, and the spirit of the project while adding device & microSD recovery, additional OUI and device research, labeling and OUI research contribution mechanisms, accessibility tools, security enhancements, additional scanning and logging capabilities, additional drone detection & support for FPV pilots, and whimsical additions.
 
 **SquachWatch was created by Talking Sasquach / skizzophrenic.** This edition builds on that work; DNSP is responsible for the modifications. For the original firmware, visit [squachwatch.com](https://squachwatch.com/) or [the upstream project](https://github.com/skizzophrenic/SquachWatch-CYD).
 
@@ -16,19 +16,19 @@ The original [SquachWatch project](https://github.com/skizzophrenic/SquachWatch-
 
 | Your display | Firmware |
 |---|---|
-| ST7789, newer CYD batches | [ST7789-80MHz kit](firmware/v1.9.5/ST7789-80MHz/DNSquachWatch-v1.9.5-ST7789-80MHz.zip) |
+| ST7789, newer CYD batches | [ST7789-80MHz kit (v1.11.0)](firmware/v1.11.0/ST7789-80MHz/DNSquachWatch-v1.11.0-ST7789-80MHz.zip) |
 
 The current kit targets the **classic 2.8-inch ST7789 CYD** and starts with an **80 MHz display clock**. System settings can switch the display to 40 MHz; the flash clock stays at 40 MHz. Confirm your display controller before flashing: an ST7789 image is not suitable for an ILI9341 panel. Keep the kit's four flashing binaries together.
 
-Also obtain the [microSD content](firmware/v1.5/DNSquachWatch-v1.5-microSD-content.zip) and copy **DNSP Content/v1.5/** to the card root. **Existing v1.5 card content remains compatible with v1.9.5.** Flashing the ESP32 does not copy files to microSD. The full walkthrough, extended language content, and installation document use the supplied card files; backups require the checked installation document. Boot, scanning, essential recovery, and personal visual assets work without card content. No Wi-Fi content download is used.
+**Update the microSD content for v1.11.0:** download the [separate card-content ZIP](firmware/v1.11.0/DNSquachWatch-v1.11.0-microSD-content.zip) and copy its **DNSP Content** folder to the card root. Keep **DNSP Content/v1.5/** and add **DNSP Content/v1.11/**. The older folder supplies guides, languages and the backup installation document; the new folder supplies extended descriptions, DEX prose and optional dialogue. Concise built-in help remains available without the new text. Flashing the ESP32 does not copy card files. Use the USB kit for this update from older releases: their OTA content check rejects the new content contract. No Wi-Fi content download is used.
 
 Each firmware ZIP includes all four flashing binaries, image checksums, an optional offline installer, and recovery instructions. See [installation guide](docs/user/INSTALLATION.md) for installation and manual card copying, or [GitHub Releases](https://github.com/your-dnsp/DNSquachWatch/releases) for published kits and download checksums.
 
 ## Latest update
 
-**v1.9.5 brings passive Wi-Fi scans, corrected Arlo camera signatures, tentative labels for unnamed BLE devices, and clearer vendor labels in Masked Mode.**
+**v1.11.0 brings the reviewed SquachWatch v1.51.2 improvements:** Human Sensing, separate Terminal Mode, confirmed Hunt address handoff, custom Wi-Fi name alerts, alert skins, encounters, seasonal scenes and companion additions. DNSP research, labels, recovery and signed updates remain in place.
 
-Keep existing **DNSP Content/v1.5** and flash normally without erasing. See the [changelog](CHANGELOG.md) for detailed history.
+Copy the updated card content, then flash normally **without erasing**. See the [changelog](CHANGELOG.md) for history.
 
 ## What DNSquachWatch adds
 
@@ -46,6 +46,14 @@ The **Sketchy Environment** rule adds a caution when an ALPR clue and a deauthen
 
 Scanning profiles include **Stationary, Balanced, Fast Sweep, Maximum, and Custom**. Maximum returns to Balanced after 30 minutes and on reboot. Radio Activity provides a view of observed activity within the ESP32's reception limits.
 
+### Optional sensing and viewing tools
+
+**Research & Data > Human Sensing** uses a saved Wi-Fi router and sends pings to estimate motion along that radio path. It cannot identify a person, count people, or locate them. On the classic CYD, starting it closes storage work and restarts with Bluetooth paused; leaving it restarts normal scanning. PIN access still applies.
+
+**Display & Appearance > Terminal Mode** provides a sortable home log without changing the separate Boring Mode preference. Select a finding to use the normal Log actions. **Hunt** can suggest a new address for certain unnamed phone hints; following requires confirmation and starts a fresh signal history. It is a guess, not proof of a shared identity.
+
+**Alerts & Detections > My Alerts** provides up to eight Wi-Fi name patterns. These match text you supply, not a verified device identity. Wi-Fi-estimated stops are session-only observations, separate from the manual location labels described below; repeated stops do not prove someone is following you. Optional alert skins, encounter scenes, the cryptid guide and companion additions are included. After dismissing an ordinary alert, a 15-second breather makes menus usable; acquisition and logging continue, and explicitly watched devices can still interrupt.
+
 ### Device labels, location context, and research contributions
 
 Give individual devices names and tags so repeated observations are easier to interpret. **Alerts & Detections > Set Location** adds a manual label of up to **24 characters**, with Home, Work, Driving, Con, and Clear choices. Events retain the location active when they were stored; unset locations say `no-label-set`.
@@ -62,7 +70,7 @@ Receiver test observations use the **DNSP test-address convention**: the origina
 
 **Refresh Files** incrementally maintains text copies of retained findings for **Pocket Reader**. Automatic refresh is enabled by default when microSD is mounted. **Export & Organize** creates a permanent numbered snapshot for later review. Session log filenames distinguish outings even without Wi-Fi or a clock; trusted time is included when available.
 
-**Backup & Restore** saves the running firmware, retained readable history, current log, labels, Ignore entries, rule state, scanning profile, public preferences, and active Watch/Hunt targets. Completed backups include the installation guide and a **COMPLETE.txt** marker. Progress remains visible during long operations, and an authorized backup continues behind PIN auto-lock; unlock to access or cancel it. Files already on the same card are not redundantly copied into every backup, and PINs, Duress state, Wi-Fi passwords, and authentication secrets are excluded.
+**Backup & Restore** saves the running firmware, retained readable history, current log, labels, Ignore entries, rule state, scanning profile, public preferences, and active Watch/Hunt targets. Completed backups include the installation guide and a **COMPLETE.txt** marker. Progress remains visible during long operations, and an authorized backup continues behind PIN auto-lock; unlock to access or cancel it. Files already on the same card are not redundantly copied into every backup, and PINs, Duress state, Wi-Fi passwords, private My Alerts matching rules, and authentication secrets are excluded.
 
 microSD information shows card type, filesystem, capacity, usage, and mount health where the card and filesystem expose them. **Storage & Recovery** and Safe Mode offer remount/find, read/write testing, and a deliberately confirmed format operation. Storage failures produce warnings and bounded retries. Crash records can be exported separately; Device Health exports report their destination.
 
@@ -93,7 +101,7 @@ Radio matches are clues, not proof of a particular device or owner. Manufacturer
 
 **Masked Mode** hides identifiers on supported screens; it does not anonymize logs, backups, or Pocket Reader files. Treat those files as private data.
 
-The v1.9.5 ST7789 build passes compilation, native tests and desktop UI checks, including BLE label parsing and camera OUI regressions. Physical verification of this exact build remains pending; earlier Test Card, backup, Safe Shutdown and reset/remount checks passed on DNSP’s tested v1.8.3 device/card. Avata 2 field testing and human translation review remain pending. The active receiver build target is `cyd-fast`.
+The v1.11.0 firmware fits the existing application slot and passes native tests, focused memory-safety checks, selected desktop interface tests, drawing pixel comparisons and an ESP32 ROM-formatting emulator test. These checks do not replace physical testing of sensing, Wi-Fi rejoining, display timing or prolonged microSD use on this exact build. Earlier Test Card, backup, Safe Shutdown and reset/remount checks passed on DNSP’s tested v1.8.3 device/card. Avata 2 field testing and human translation review remain pending. The active receiver build target is `cyd-fast`.
 
 ## Credits and thanks
 
@@ -118,7 +126,7 @@ DNSquachWatch retains the project’s **GNU General Public License v3.0** licens
 
 **dnsprincess only gives out devices running DNSquachWatch as gifts. You cannot buy a prepared device kit from DNSP.** If you received one as a gift, you can reach out to DNSP for help or modifications.
 
-The v1.5 card-content download also contains the extended font and translated text. English recovery text remains built in; missing or corrupt translation records fall back to English. Copy the version-matched content before using other languages.
+The card-content download also contains the extended font and translated text. English recovery text remains built in; missing or corrupt translation records fall back to English. Copy the version-matched content before using other languages.
 
 ## Finding your way around the project
 

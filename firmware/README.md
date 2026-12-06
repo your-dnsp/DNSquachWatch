@@ -1,16 +1,15 @@
 # DNSP firmware downloads
 
-**Current: v1.9.5 (ST7789-80MHz)**, based on SquachWatch v1.44.0.
+**Current: v1.11.0 (ST7789-80MHz)**, based on SquachWatch v1.51.2.
 
-- [Current ST7789 80MHz complete flashing kit](v1.9.5/ST7789-80MHz/DNSquachWatch-v1.9.5-ST7789-80MHz.zip)
+- [ST7789-80MHz complete flashing kit](v1.11.0/ST7789-80MHz/DNSquachWatch-v1.11.0-ST7789-80MHz.zip)
+- [Separate microSD content](v1.11.0/DNSquachWatch-v1.11.0-microSD-content.zip)
 - [Hardware scope and board selection](../docs/user/HARDWARE.md)
 
-**ILI9341 receiver support has been removed.** DNSP has never gifted an ILI9341 version and now uses those boards for simulation testing. DNSP plans to gift only classic 2.8-inch ST7789 CYDs, specifically selecting boards with both microUSB and USB-C ports. The simulation transmitter is a separate project.
+Receiver support is limited to classic 2.8-inch ST7789 CYDs. DNSP selects boards with both microUSB and USB-C. ILI9341 boards are used for the separate simulation transmitter; DNSP has never gifted an ILI9341 receiver.
 
-v1.9.5 integrates applicable upstream v1.44 changes while preserving DNSP features, SD/touch coordination and signed updates. Software checks passed; physical verification of this exact build remains pending.
+The kit contains all four flashing binaries, checksums, the optional installer and recovery instructions. The display starts at 80 MHz and can switch to 40 MHz in System; flash stays at 40 MHz. Flash normally without erasing settings.
 
-The current kit contains all four flashing binaries, checksums, the optional installer and recovery instructions. Display starts at 80MHz; System can switch it to 40MHz. Flash remains at 40MHz. Confirm the display controller before flashing.
+For v1.11.0, copy the supplied **DNSP Content** folder to the card root. Keep **v1.5/** for guides and languages, and add **v1.11/** for extended descriptions, DEX prose and optional dialogue. Missing extended text uses concise built-in help. Firmware flashing does not install card content. Older receivers reject this new OTA content contract, so use the USB kit and copy the updated content for this update.
 
-Keep existing **DNSP Content/v1.5**. New installations use [the existing content ZIP](v1.5/DNSquachWatch-v1.5-microSD-content.zip). Firmware flashing does not install card content. Card packages are only regenerated when their content changes.
-
-See [GitHub Releases](https://github.com/your-dnsp/DNSquachWatch/releases), [installation](../docs/user/INSTALLATION.md) and [changelog](../CHANGELOG.md).
+Native, desktop UI, rendering comparison and ESP32 formatting-emulator checks passed. Physical sensing, radio handoff, display timing and storage soak testing of this exact build remain pending. See the [release notes](../.github/release-notes/v1.11.0.md), [installation guide](../docs/user/INSTALLATION.md) and [changelog](../CHANGELOG.md).

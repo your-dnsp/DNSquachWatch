@@ -10,7 +10,8 @@ env.Replace(AR='xtensa-esp32-elf-gcc-ar', RANLIB='xtensa-esp32-elf-gcc-ranlib')
 
 # This firmware is an HTTPS client, never a TLS server. Rejecting the unused
 # role removes server handshake code retained by the pinned generic dispatcher.
-env.Append(LINKFLAGS=['-Wl,--wrap=mbedtls_ssl_handshake_server_step'])
+env.Append(LINKFLAGS=['-Wl,--wrap=mbedtls_ssl_handshake_server_step',
+                      '-Wl,--wrap=mbedtls_pk_parse_key'])
 
 # Use the integer scanner for the pinned SDK's three-integer version query.
 # Patch only a build-local, hash-checked archive; installed SDK is unchanged.
@@ -30,3 +31,20 @@ env.Prepend(LIBPATH=[str(local_sdk)])
 from runtime_timezone_scan import adapt as adapt_timezone
 adapt_timezone(toolchain.parent / 'xtensa-esp32-elf/lib/no-rtti/libc.a', local_sdk,
                toolchain / 'xtensa-esp32-elf-ar', toolchain / 'xtensa-esp32-elf-objcopy')
+
+# Prefer shared calls over repeated small function bodies in the CYD image.
+env.Append(CCFLAGS=["-fno-inline-small-functions", "-fno-inline-functions-called-once"], LINKFLAGS=["-fno-inline-small-functions", "-fno-inline-functions-called-once"])
+# Keep identical-code folding within one LTO partition. Explicit section
+# options must reach the final LTO pass too: the pinned linker cannot safely
+# relax the enlarged monolithic text section from the expanded renderer.
+env.Append(LINKFLAGS=['-flto-partition=one', '-mtext-section-literals', '-ffunction-sections', '-fdata-sections'])
+
+# Preserve printf semantics on classic no-PSRAM ESP32 with the reviewed ROM
+# bridge, bounded 64-bit adapter and pinned floating extension.
+from runtime_format import link_flags as format_link_flags
+if env.BoardConfig().get("build.mcu") != "esp32":
+    raise RuntimeError("DNSP ROM bridge supports the classic ESP32 receiver only")
+env.Append(LINKFLAGS=format_link_flags(toolchain.parent, local_sdk))
+# Xtensa's linker also chooses alignment when relaxing calls. Prefer compact
+# legal call sequences; relocation/ABI checks and all size gates remain on.
+env.Append(LINKFLAGS=['-Wl,--size-opt'])

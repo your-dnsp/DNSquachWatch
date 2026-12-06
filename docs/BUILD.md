@@ -32,10 +32,21 @@ make -C test -j2
 python3 test/installer_test.py
 python3 test/install_tools_test.py
 python3 tools/check_language_content.py
+python3 test/extended_text_test.py
+python3 test/render_scale_test.py
+python3 test/runtime_format_test.py
 ```
 
 Additional layout and display-configuration checks are available in `test/flash_layout_test.py` and `test/display_targets_test.py`. See [validation records](validation/) and [known limitations](validation/KNOWN-LIMITATIONS.md). Hardware testing remains necessary before treating a build as field validated.
 
 ## Content and signing
 
-Keep supplied `DNSP Content/v1.5` files on microSD as described in the installation guide. The printable guide source is `docs/user/DNSQUACHWATCH INSTALLATION.txt`; `tools/pack_installation_guide.py` retains its historical packing utility. Signed update manifests live in `ota/`; private signing keys must never be committed. Published kits and their checksums are kept intact during repository documentation cleanup.
+Keep supplied `DNSP Content/v1.5` and `DNSP Content/v1.11` files on microSD as described in the installation guide. The printable guide source is `docs/user/DNSQUACHWATCH INSTALLATION.txt`; `tools/pack_installation_guide.py` retains its historical packing utility. Signed update manifests live in `ota/`; private signing keys must never be committed. Published kits and their checksums are kept intact during repository documentation cleanup.
+
+## Classic ESP32 size optimizations
+
+The receiver uses a pinned ROM formatting bridge with a bounded 64-bit integer adapter and the toolchain's floating extension. It is restricted to classic no-PSRAM CYD hardware, preserves the other libc functions, and checks the imported object hash. TLS server mode and unused client-private-key import fail closed; adding mutual TLS requires revisiting that restriction. Public-key verification and DNSP signed updates remain active.
+
+`test/rom_format_probe.py --pio /path/to/pio --qemu /path/to/qemu-system-xtensa` optionally runs the actual formatter against the pinned full formatter in Espressif's ESP32 emulator. It creates a temporary diagnostic project and flash image, accesses no serial port and changes no production partition layout. See its help for an optional macOS dependency path. Native tests alone cannot verify Xtensa variadic calling conventions.
+
+`assets/extended-text/catalog.json` holds the authored optional text. Regenerate with `python3 tools/pack_extended_text.py` and validate the content manifest before packaging. The main loop reads one checked record at a time outside rendering; detection rules and essential evidence remain built in.

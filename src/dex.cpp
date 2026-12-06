@@ -1,5 +1,6 @@
 // SquachWatch-CYD — the SQUACHY-DEX's entries and this board's record.
 #include "dex.h"
+#include "extended_text.h"
 #include "clock.h"
 #include "detection.h"
 #include <Preferences.h>
@@ -16,106 +17,35 @@ struct Entry {
     const char*   shortName;
     const char*   kind;
     const char*   radio;
-    const char*   lore;
-    const char*   habitat;
-    const char*   quip;
-    const char*   hint;
+    uint16_t      lore;
+    uint16_t      habitat;
+    uint16_t      quip;
+    uint16_t      hint;
 };
 
 // In type order, so indexOf() is arithmetic. Rarity is a judgement about
 // the world, not a count: a Tile is on every third keyring, a Raven is bolted
 // to a pole in a city that paid for it.
 const Entry ENTRY[] = {
-    { DetectionType::FLOCK, Rarity::UNCOMMON, "FLOCK", "POLICE KIT", "WIFI",
-      "A plate-reading camera on a pole, sold to towns by the subscription. Photographs every car that passes, keeps the plate, and shares the list with anyone else who pays.",
-      "Intersections. Car park exits. The one road into a subdivision.",
-      "It photographs cars. I am not a car. Checkmate, Flock.",
-      "Looks at every car that passes. On a pole, with a solar panel." },
-    { DetectionType::AXON, Rarity::RARE, "AXON", "POLICE KIT", "BLUETOOTH",
-      "The body camera on an officer's chest, and the holster that wakes it up. Talks Bluetooth to the phone on their belt, which is how it gives itself away.",
-      "Traffic stops. Anywhere with a badge in it.",
-      "Say nothing. Say it slowly. I have practiced this.",
-      "Worn on a chest. Comes with a badge attached." },
-    { DetectionType::META, Rarity::UNCOMMON, "GLASS", "POLICE KIT", "BLUETOOTH",
-      "Sunglasses with a camera in the hinge, always paired to a phone. A small light says it is recording. The light is small on purpose.",
-      "Coffee shops. Tourist spots. The face of someone keen to tell you.",
-      "They built cameras into glasses. I built a better hiding spot.",
-      "Somebody is wearing this one. Look for the tiny light." },
-    { DetectionType::SKIMMER, Rarity::RARE, "SKIM", "SKIMMER", "BLUETOOTH",
-      "A card reader hiding inside a real one, usually at a pump. A cheap Bluetooth module inside so the thief can collect the cards from the car park without touching it.",
-      "Fuel pumps. The cash machine nobody else uses.",
-      "Card skimmer! Do not swipe there. Do not swipe anywhere. Barter.",
-      "Lives inside a card slot. Named like a hobby kit." },
-    { DetectionType::RAVEN, Rarity::RARE, "RAVEN", "SENSOR", "WIFI",
-      "A gunshot detector. Microphones on a pole listen for bangs and tell a control room where they came from. It is also listening the rest of the time.",
-      "Street lights in the parts of town that got picked.",
-      "Never seen one. Never heard one. That is kind of its whole deal.",
-      "Listens for loud bangs. On poles in cities that can afford it." },
-    { DetectionType::AIRTAG, Rarity::COMMON, "TAG", "TRACKER", "BLUETOOTH",
-      "Apple's little white puck. Chirps every two seconds to every iPhone in earshot, so Apple can tell its owner where it went. Changes its address every fifteen minutes to keep strangers guessing.",
-      "Keychains. Luggage. The bottom of your car, if you are unlucky.",
-      "Not one of these was lost. Suspicious.",
-      "Small, white, round. Half the airport has one." },
-    { DetectionType::DRONE, Rarity::UNCOMMON, "DRONE", "TRACKER", "WIFI",
-      "A drone announcing its own serial number, position and pilot, because the law now says it has to. The DEX reads it straight off the air.",
-      "Parks. Beaches. Above your fence.",
-      "Who keeps launching those things? Tell me. I can take it.",
-      "Flies. Tells you where its pilot is standing. Rude, honestly." },
-    { DetectionType::ALPR, Rarity::UNCOMMON, "ALPR", "SENSOR", "WIFI",
-      "A plate reader that is not a Flock: the older kind on a police car or a tow truck, reading every plate it drives past and keeping the ones it wants.",
-      "The roof of a patrol car. The back of a tow truck.",
-      "Plate reader spotted. Classic. I have no plate. Classic.",
-      "Reads plates from a moving car. Motorola makes a lot of them." },
-    { DetectionType::CAMERA, Rarity::COMMON, "CAM", "CAMERA", "WIFI",
-      "A network camera of the ordinary kind, from a vendor known for making them. Some watch a driveway. Some watch a whole car park. All of them are online.",
-      "Doorframes. Eaves. The corner of every shop.",
-      "Camera detected. Smile, legend. Or do not. Your call.",
-      "The plain kind. Under an eave, pointed at a door." },
-    { DetectionType::SAMSUNG_TAG, Rarity::COMMON, "STAG", "TRACKER", "BLUETOOTH",
-      "Samsung's answer to the AirTag, found by every Galaxy phone that walks past. Same trick, different network, same rolling address.",
-      "Keyrings. Bags. Dog collars.",
-      "Same trick as the apple one. I am fooled twice a day by it.",
-      "A tracker that phones home through Galaxy phones." },
-    { DetectionType::GOOGLE_TAG, Rarity::UNCOMMON, "GTAG", "TRACKER", "BLUETOOTH",
-      "A tracker on Google's Find My Device network: Chipolo, Pebblebee, Moto Tag. Every Android phone in range reports it, whether its owner is anywhere near.",
-      "Wallets. Bikes. The remote.",
-      "Third network, same idea. Everyone wants to find the keys.",
-      "Found by Android phones. Several brands, one network." },
-    { DetectionType::TILE, Rarity::COMMON, "TILE", "TRACKER", "BLUETOOTH",
-      "The tracker that came before the others. A small square that chirps when its app asks, and announces itself to every phone with the app installed.",
-      "Keys. Wallets. Attached to a cat, at least once.",
-      "A tile. Not a floor tile. I checked. Twice.",
-      "The square one. Older than the apple." },
-    { DetectionType::RING, Rarity::COMMON, "RING", "CAMERA", "WIFI",
-      "A doorbell with a camera in it, and the floodlight kind on the garage. Owned by Amazon. Footage has been handed to police without the owner being asked.",
-      "Front doors. The whole street, one door at a time.",
-      "Doorbell camera. I do not knock. I loom.",
-      "On a front door. Has a button. Watches the street." },
-    { DetectionType::DEAUTH, Rarity::RARE, "DEAUTH", "WIFI EVENT", "WIFI",
-      "Not a device identification: repeated disconnect frames from one claimed transmitter. This can be a flood, but addresses can be spoofed and the observation does not prove intent.",
-      "Busy WiFi, maintenance, testing, or deliberate disruption.",
-      "Go-away frames from one claimed address. Suspicious, not proof.",
-      "A burst of go-away frames. The source address may be disguised." },
-    { DetectionType::EVILTWIN, Rarity::RARE, "TWIN", "ATTACK", "WIFI",
-      "A network wearing another network's name from a second, different box. Phones join it because the name matches, and then everything they send goes through the imposter.",
-      "Airports. Cafes. Anywhere a free network is expected.",
-      "A network in disguise. I know a disguise when I see one. I am one.",
-      "Two networks, one name, two different boxes." },
-    { DetectionType::IBEACON, Rarity::COMMON, "BEACON", "TRACKER", "BLUETOOTH",
-      "A proximity beacon. Shops and venues plant them so an app on your phone knows which aisle you are standing in. It exists to notice you walk past.",
-      "Shelves. Museum walls. Stadium concourses.",
-      "It is not following me. It is waiting for me. That is worse.",
-      "Fixed to a shelf or a wall. Waits for phones." },
-    { DetectionType::HACKER, Rarity::RARE, "HACK", "ATTACK", "WIFI",
-      "Radio-attack hardware announcing itself: a Flipper Zero, a Pwnagotchi, a WiFi Pineapple, an ESP deauther. Exact signatures only, so a match means the tool is in the room.",
-      "Conferences. The back of a hoodie. Two tables over.",
-      "A radio-attack tool is in the room. Act natural. I am a lamp.",
-      "A pocket toy for attacking radios. It announces itself." },
-    { DetectionType::FPV, Rarity::UNCOMMON, "FPV", "RADIO KIT", "WIFI",
-      "An ExpressLRS setup network from a receiver, transmitter or backpack. An equipment clue, not proof of a drone in flight. Normal ELRS control traffic is not decoded here.",
-      "Workbenches. Flight bags. Pilots setting up their own equipment.",
-      "Tiny aircraft, enormous enthusiasm. Mind the propellers.",
-      "A setup network. Not a flight detector or video receiver." },
+    { DetectionType::FLOCK, Rarity::UNCOMMON, "FLOCK", "POLICE KIT", "WIFI", 60 , 61 , 62 , 63 },
+    { DetectionType::AXON, Rarity::RARE, "AXON", "POLICE KIT", "BLUETOOTH", 64 , 65 , 66 , 67 },
+    { DetectionType::META, Rarity::UNCOMMON, "GLASS", "POLICE KIT", "BLUETOOTH", 68 , 69 , 70 , 71 },
+    { DetectionType::SKIMMER, Rarity::RARE, "SKIM", "SKIMMER", "BLUETOOTH", 72 , 73 , 74 , 75 },
+    { DetectionType::RAVEN, Rarity::RARE, "RAVEN", "SENSOR", "WIFI", 76 , 77 , 78 , 79 },
+    { DetectionType::AIRTAG, Rarity::COMMON, "TAG", "TRACKER", "BLUETOOTH", 80 , 81 , 82 , 83 },
+    { DetectionType::DRONE, Rarity::UNCOMMON, "DRONE", "TRACKER", "WIFI", 84 , 85 , 86 , 87 },
+    { DetectionType::ALPR, Rarity::UNCOMMON, "ALPR", "SENSOR", "WIFI", 88 , 89 , 90 , 91 },
+    { DetectionType::CAMERA, Rarity::COMMON, "CAM", "CAMERA", "WIFI", 92 , 93 , 94 , 95 },
+    { DetectionType::SAMSUNG_TAG, Rarity::COMMON, "STAG", "TRACKER", "BLUETOOTH", 96 , 97 , 98 , 99 },
+    { DetectionType::GOOGLE_TAG, Rarity::UNCOMMON, "GTAG", "TRACKER", "BLUETOOTH", 100 , 101 , 102 , 103 },
+    { DetectionType::TILE, Rarity::COMMON, "TILE", "TRACKER", "BLUETOOTH", 104 , 105 , 106 , 107 },
+    { DetectionType::RING, Rarity::COMMON, "RING", "CAMERA", "WIFI", 108 , 109 , 110 , 111 },
+    { DetectionType::DEAUTH, Rarity::RARE, "DEAUTH", "WIFI EVENT", "WIFI", 112 , 113 , 114 , 115 },
+    { DetectionType::EVILTWIN, Rarity::RARE, "TWIN", "ATTACK", "WIFI", 116 , 117 , 118 , 119 },
+    { DetectionType::IBEACON, Rarity::COMMON, "BEACON", "TRACKER", "BLUETOOTH", 120 , 121 , 122 , 123 },
+    { DetectionType::HACKER, Rarity::RARE, "HACK", "ATTACK", "WIFI", 124 , 125 , 126 , 127 },
+    { DetectionType::FPV, Rarity::UNCOMMON, "FPV", "RADIO KIT", "WIFI", 128 , 129 , 130 , 131 },
+    { DetectionType::LISTENER, Rarity::COMMON, "LISTEN", "AUDIO KIT", "WIFI / BLE", 132 , 133 , 134 , 135 },
 };
 static_assert(sizeof ENTRY / sizeof ENTRY[0] == ENTRIES,
               "Every detection category needs a DEX card");
@@ -157,10 +87,10 @@ uint8_t stars(Rarity r) { return r == Rarity::RARE ? 3 : r == Rarity::UNCOMMON ?
 
 const char* shortName(DetectionType t) { return entry(t).shortName; }
 const char* kind(DetectionType t)      { return entry(t).kind; }
-const char* lore(DetectionType t)      { return entry(t).lore; }
-const char* habitat(DetectionType t)   { return entry(t).habitat; }
-const char* quip(DetectionType t)      { return entry(t).quip; }
-const char* hint(DetectionType t)      { return entry(t).hint; }
+const char* lore(DetectionType t)      { return ExtendedText::get(entry(t).lore,ExtendedText::Slot::LORE,"Radio clue, not a confirmed identity. Check WHY THIS MATCHED."); }
+const char* habitat(DetectionType t)   { return ExtendedText::get(entry(t).habitat,ExtendedText::Slot::HABITAT,"Within radio reception range."); }
+const char* quip(DetectionType t)      { return ExtendedText::get(entry(t).quip,ExtendedText::Slot::QUIP,"Still watching."); }
+const char* hint(DetectionType t)      { return ExtendedText::get(entry(t).hint,ExtendedText::Slot::HINT,"Look for evidence; radio clues are not proof."); }
 const char* radio(DetectionType t)     { return entry(t).radio; }
 
 void begin() {

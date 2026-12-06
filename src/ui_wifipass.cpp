@@ -34,6 +34,8 @@ bool     s_shift   = false;
 bool     s_sym     = false;
 bool     s_show    = false;
 bool s_textMode=false;
+const char* s_prompt = "PASSWORD FOR";
+bool s_allowEmpty = false;
 uint8_t s_limit=PASS_MAX;
 uint32_t s_typedAt = 0;               // the last character shows for a moment
 WifiPassResult s_result = WifiPassResult::NONE;
@@ -164,7 +166,7 @@ void type(char ch, uint32_t now) {
         case K_SHIFT: s_shift = !s_shift; break;
         case K_SYM:   s_sym = !s_sym; s_shift = false; break;
         case K_DEL:   if (s_len) s_buf[--s_len] = '\0'; break;
-        case K_OK:    if (s_len) s_result = WifiPassResult::OK; break;
+        case K_OK:    if (s_len || s_allowEmpty) s_result = WifiPassResult::OK; break;
         case K_NONE:  break;
         default:
             if (s_len < s_limit) { s_buf[s_len++] = ch; s_buf[s_len] = '\0'; s_typedAt = now; }
@@ -266,7 +268,7 @@ void drawAll(TFT_eSPI& t, uint32_t now) {
     Theme::bodyFontOn(t);
     t.setTextColor(Theme::VAPOR_PINK, Theme::BG);
     t.setCursor(BACK_X + BACK_W + 8, BACK_Y + 1);
-    t.print(s_textMode?"LOCATION LABEL":"PASSWORD FOR");
+    t.print(s_prompt);
     t.setTextColor(Theme::CYAN, Theme::BG);
     const int sx = BACK_X + BACK_W + 8 + (big ? t.textWidth("PASSWORD FOR ") : 0);
     t.setCursor(sx, big ? BACK_Y + 1 : BACK_Y + 11);
@@ -285,7 +287,7 @@ void drawAll(TFT_eSPI& t, uint32_t now) {
 }  // namespace
 
 void uiWifiPassInit(TFT_eSPI& t, const char* ssid) {
-    s_textMode=false;s_limit=PASS_MAX;
+    s_textMode=false;s_limit=PASS_MAX;s_prompt="PASSWORD FOR";s_allowEmpty=false;
     strncpy(s_ssid, ssid ? ssid : "", sizeof s_ssid - 1);
     s_ssid[sizeof s_ssid - 1] = '\0';
     uiWifiPassClear();
@@ -299,7 +301,7 @@ void uiWifiPassInit(TFT_eSPI& t, const char* ssid) {
 }
 
 void uiWifiTextInit(TFT_eSPI& t,const char* title,const char* initial){
-    uiWifiPassInit(t,title);s_textMode=true;s_show=true;s_limit=24;
+    uiWifiPassInit(t,title);s_textMode=true;s_show=true;s_limit=24;s_prompt="LOCATION LABEL";
     snprintf(s_buf,sizeof s_buf,"%.24s",initial?initial:"");s_len=strlen(s_buf);s_full=true;
 }
 
@@ -374,4 +376,17 @@ const char*    uiWifiPassSsid()   { return s_ssid; }
 void uiWifiPassClear() {
     memset(s_buf, 0, sizeof s_buf);
     s_len = 0;
+}
+
+void uiWifiPassInitText(TFT_eSPI& t, const char* prompt, const char* subject, const char* initial,
+                        uint8_t maxLen, bool allowEmpty) {
+    uiWifiPassInit(t, subject);
+    s_prompt     = prompt ? prompt : "";
+    s_limit        = maxLen && maxLen < PASS_MAX ? maxLen : PASS_MAX;
+    s_allowEmpty = allowEmpty;
+    s_show       = true;
+    if (initial) {
+        snprintf(s_buf, (size_t)s_limit + 1, "%s", initial);
+        s_len = (uint8_t)strlen(s_buf);
+    }
 }

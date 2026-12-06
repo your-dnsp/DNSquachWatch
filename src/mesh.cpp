@@ -19,6 +19,7 @@
 #include "meshmsg.h"
 #include "meshtalk.h"
 #include <string.h>
+#include <atomic>
 
 namespace Mesh {
 
@@ -56,6 +57,20 @@ static uint8_t  s_squadMac[SQUAD_N][6];
 static uint32_t s_squadSeen[SQUAD_N];
 static bool     s_squadLive[SQUAD_N];
 static SquachMesh::Peer s_squadPeer[SQUAD_N];   // what each one looks like
+
+// A goblin from Network Goblin Scout (goblin.h): the first one heard, until
+// it has been quiet for PEER_STALE_MS. Written in the BLE task, read in the
+// loop, like the peer above. Its ID is the only thing that says it is the
+// same goblin, and it is kept only while it is here.
+static Goblin::Visitor s_goblin{};
+// BLE only publishes a bounded pending copy. Drawing reads the main-task
+// copy, so a new advert cannot tear a name/level halfway through a frame.
+static Goblin::Visitor s_goblinPending{};
+static uint32_t s_goblinPendingAt=0;
+static bool s_goblinPendingLive=false;
+static std::atomic_flag s_goblinGuard=ATOMIC_FLAG_INIT;
+static uint32_t        s_goblinSeen = 0;
+static bool            s_haveGoblin = false;
 
 // The visitor somebody picked on the SQUAD screen, if any. RAM only.
 static uint8_t  s_preferMac[6] = { 0 };
@@ -164,6 +179,7 @@ const SquachMesh::Peer* peer() {
     return s_havePeer ? &s_peer : nullptr;
 }
 const uint8_t* peerMac() { return s_peerMac; }
+const Goblin::Visitor* goblin() { return s_haveGoblin ? &s_goblin : nullptr; }
 
 // What we look like, read fresh each time rather than cached: the outfit and
 // the name can both change while this is running, and a peer drawing a stale
@@ -195,6 +211,22 @@ bool onManufacturerData(const uint8_t* d, size_t len, const uint8_t* mac, uint32
     if (len < 2 + SquachMesh::LEN_INDEXED) return false;
     const uint16_t cid = (uint16_t)(d[0] | ((uint16_t)d[1] << 8));
     if (cid != SquachMesh::COMPANY_ID) return false;
+
+    // A goblin. 'N' 'G' where SquachMesh has 'S' 'Q' 'M' '1', so neither
+    // decoder believes the other's advert. Consumed here either way: a goblin
+    // is a visitor, and must never reach the signature tables.
+    {
+        Goblin::Visitor g;
+        if (Goblin::decode(d + 2, len - 2, g)) {
+            if (!s_goblinGuard.test_and_set(std::memory_order_acquire)) {
+                s_goblinPending = g;
+                s_goblinPendingAt = now;
+                s_goblinPendingLive = true;
+                s_goblinGuard.clear(std::memory_order_release);
+            }
+            return true;
+        }
+    }
 
     // A message frame rather than an advert. Queued raw for the loop task:
     // this runs in the BLE host task and the cipher lives on the loop, so no
@@ -252,7 +284,17 @@ void tick(uint32_t now) {
     // Detecting is its own switch now, and off means no visitor at all --
     // not "advertise less". A peer already on screen is dropped rather than
     // frozen there.
-    if (!Settings::meshDetect()) { s_havePeer = false; return; }
+    if (!s_goblinGuard.test_and_set(std::memory_order_acquire)) {
+        if (s_goblinPendingLive) {
+            if (Settings::meshDetect() && (!s_haveGoblin || s_goblin.id==s_goblinPending.id)) {
+                s_goblin=s_goblinPending; s_goblinSeen=s_goblinPendingAt; s_haveGoblin=true;
+            }
+            s_goblinPendingLive=false;
+        }
+        s_goblinGuard.clear(std::memory_order_release);
+    }
+    if (!Settings::meshDetect()) { s_havePeer = false; s_haveGoblin = false; return; }
+    if (s_haveGoblin && (int32_t)(now - s_goblinSeen) > (int32_t)PEER_STALE_MS) s_haveGoblin = false;
 
     // SIGNED. s_peerSeen is stamped in the BLE task with its own millis(),
     // which can be later than this loop pass's `now`; unsigned, that age was

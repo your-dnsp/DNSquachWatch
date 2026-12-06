@@ -23,3 +23,6 @@ bool uiHuntHitStop(int x, int y, int screenW, int screenH);
 // it so the catch shows from the back of the board too.
 bool uiHuntCaught();
 
+
+void uiHuntOffer(TFT_eSPI& t, const HuntHandoff::Offer& offer);
+int uiHuntOfferHit(int x, int y, int width, int height);

@@ -23,7 +23,7 @@ struct Device {
     const char*   title;     // the MORE INFO heading; 13 characters at most
     const char*   vendors;   // "A|B": vendor labels that mean this device, exact; or nullptr
     const char*   names;     // "A|B": advertised-name prefixes, any case; or nullptr
-    const char*   text;      // fits the panel in portrait: seven lines of 34
+    uint16_t      text;      // versioned extended-description record ID
 };
 
 extern const Device  kDevices[];
@@ -33,6 +33,9 @@ extern const uint8_t kDeviceCount;
 // the caller then falls back to the type's own paragraph. A name rule is
 // checked before a vendor rule, so a device that is only identifiable by its
 // name wins over the generic label its type gets.
+// Uses a cached extended paragraph or concise built-in help. Reads are
+// scheduled through ExtendedText::tick, never performed by this getter.
+const char* description(const Device& d);
 const Device* find(DetectionType t, const char* vendor, const char* name);
 
 }

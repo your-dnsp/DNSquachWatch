@@ -16,6 +16,9 @@ jobs:
       - run: bash tools/check_emissions.sh
       - run: make -C test -j2
       - run: python3 test/version_consistency_test.py
+      - run: python3 test/display_targets_test.py
+      - run: python3 test/flash_layout_test.py
+      - run: python3 test/runtime_display_test.py
       - run: python3 test/coex_size_test.py
       - run: python3 test/runtime_touch_test.py
       - run: python3 test/runtime_sd_test.py
@@ -23,6 +26,9 @@ jobs:
       - run: python3 test/installer_test.py
       - run: python3 test/install_tools_test.py
       - run: python3 tools/check_language_content.py
+      - run: python3 test/extended_text_test.py
+      - run: python3 test/render_scale_test.py
+      - run: python3 test/runtime_format_test.py
   firmware:
     runs-on: ubuntu-latest
     steps:
@@ -31,6 +37,7 @@ jobs:
           persist-credentials: false
       - run: python3 -m pip install platformio==6.1.18
       - run: pio run -e cyd-fast
+      - run: python3 test/runtime_format_test.py
       - run: python3 test/runtime_touch_test.py
       - run: python3 test/runtime_sd_test.py
       - run: python3 test/runtime_timezone_scan_test.py

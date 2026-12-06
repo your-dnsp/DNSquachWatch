@@ -6,7 +6,7 @@ namespace ContentContract {
 inline bool supported(const char* json){
  if(!json)return false;const char* key="\"required_content\"";const char* p=strstr(json,key);if(!p||strstr(p+strlen(key),key))return false;
  p+=strlen(key);while(*p&&isspace((unsigned char)*p))++p;if(*p++!=':')return false;
- while(*p&&isspace((unsigned char)*p))++p;return !strncmp(p,"\"v1.5\"",6);
+ while(*p&&isspace((unsigned char)*p))++p;return !strncmp(p,"\"v1.5\"",6)||!strncmp(p,"\"v1.11\"",7);
 }
 inline bool imageDigest(const char* json,unsigned char out[32]) {
  const char* key="\"signed_image_sha256\"";const char* p=strstr(json,key);

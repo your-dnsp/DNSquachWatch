@@ -21,7 +21,7 @@ def entries(root, manifest):
     result=[]
     for name, expected in manifest['files'].items():
         rel=PurePosixPath(name)
-        if rel.is_absolute() or '..' in rel.parts or '\\' in name or rel.parts[:2]!=('DNSP Content','v1.5'):
+        if rel.is_absolute() or '..' in rel.parts or '\\' in name or not (rel.parts[:2]==('DNSP Content','v1.5') or rel.parts==('DNSP Content','v1.11','extended-text.bin')):
             raise ValueError('Unsafe manifest path')
         path=root.joinpath(*rel.parts)
         if path.is_symlink() or not path.is_file() or root.resolve() not in path.resolve().parents:

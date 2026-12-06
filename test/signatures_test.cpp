@@ -117,8 +117,8 @@ int main() {
     // 00:0E:58 sat in the ALPR block as "Vigilant" for eleven releases. It
     // is registered to Sonos, Inc. and was removed; this is here so it
     // cannot come back by copy-paste from an older detector.
-    ck("00:0E:58 no longer matches anything",
-       lookup(0x00, 0x0E, 0x58, &conf) == DetectionType::UNKNOWN);
+    ck("00:0E:58 is a speaker, never ALPR",
+       lookup(0x00, 0x0E, 0x58, &conf) == DetectionType::LISTENER);
 
     suite("Flock-You's additions (issue #15)");
     ck("a Liteon block from the field list is FLOCK", lookup(0x74, 0x4C, 0xA1, &conf) == DetectionType::FLOCK);

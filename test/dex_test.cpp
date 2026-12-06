@@ -22,7 +22,7 @@ bool     night()    { return g_night; }
 
 int main() {
     suite("Every type has a card, in order");
-    ck("every detection type has an entry", Dex::ENTRIES == (uint8_t)DetectionType::COUNT - 1);
+    ck("every catalogue type has an entry; user patterns are excluded", Dex::ENTRIES == (uint8_t)DetectionType::COUNT - 2);
     bool order = true, filled = true, fits = true;
     for (uint8_t i = 0; i < Dex::ENTRIES; i++) {
         const DetectionType t = Dex::typeAt(i);

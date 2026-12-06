@@ -391,6 +391,21 @@ Fail begin(uint32_t size, const uint8_t* sig, uint8_t sigLen) {
     if (!sig || sigLen == 0 || sigLen > sizeof s_sig) return Fail::BAD_SIGNATURE;
     Serial.printf("[ota] receiving %lu bytes into %s\n", (unsigned long)size, target->label);
 
+    // Remove the old trust record before any flash mutation. If NVS cannot
+    // confirm removal, refuse this transfer rather than leave SWITCH TO unsafe.
+    Preferences p;
+    if (!p.begin(NVS_NS, false)) return Fail::WRITE_ERROR;
+    char key[16];
+    bool cleared = true;
+    for (const char prefix : {'v', 'e'}) {
+        snprintf(key, sizeof key, "%c_%s", prefix, target->label);
+        if (p.isKey(key) && !p.remove(key)) cleared = false;
+        if (p.isKey(key)) cleared = false;
+    }
+    p.end();
+    s_otherOk = false;
+    s_otherVer[0] = '\0';
+    if (!cleared) return Fail::WRITE_ERROR;
     lock();
     // Erase as the writes arrive, a sector at a time -- NOT the whole image up
     // front. v1.7.2 erased all ~1.6 MB in one call, which held the flash long
@@ -469,9 +484,14 @@ Fail finish() {
         }
         Serial.printf("[ota] the image says it is %s\n", s_imgVer);
     } else {
-        // A release from before the marker existed. Its signature still has
-        // to check out; there is simply no version in it to compare.
-        Serial.println("[ota] the image carries no version marker");
+        // No marker that reads: a release from before the marker worked
+        // (v1.19.0 and older), so older than anything that runs this code.
+        // Taken as one, it was the gap in the rule above -- somebody on the
+        // network could answer with an old, genuinely signed release and it
+        // went in, since there was no version to compare.
+        Serial.printf("[ota] refused: the image carries no version marker, so it predates %s\n", runningVersion());
+        abort();
+        return Fail::TOO_OLD;
     }
 
     // esp_ota_end() checks the image itself: its segments and its own hash.

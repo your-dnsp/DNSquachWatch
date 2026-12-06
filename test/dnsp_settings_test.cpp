@@ -13,9 +13,9 @@ int main() {
     mkdir("out",0755);mkdir("out/dnspnvs",0755);
     setenv("SQUACHSIM_NVS","out/dnspnvs",1);remove("out/dnspnvs/settings.nvs");
     suite("Alert duration migration and persistence");
-    Settings::load();ck("existing installs default to thirty seconds",Settings::alertSeconds()==30);
+    Settings::load();ck("upgrades keep the plain alert by default",Settings::alertSkin()==0);ck("existing installs default to thirty seconds",Settings::alertSeconds()==30);
     ck("fresh install locks landscape rotation",Settings::rotationLocked()&&Settings::rotation()==3);
-    ck("only iBeacon and Tile default off",!Settings::typeEnabled(DetectionType::IBEACON)&&!Settings::typeEnabled(DetectionType::TILE)&&Settings::enabledTypeCount()==uint8_t(DetectionType::COUNT)-3);
+    ck("iBeacon, Tile and Listener default off",!Settings::typeEnabled(DetectionType::IBEACON)&&!Settings::typeEnabled(DetectionType::TILE)&&!Settings::typeEnabled(DetectionType::LISTENER)&&Settings::enabledTypeCount()==uint8_t(DetectionType::COUNT)-5);
     Settings::toggleType(DetectionType::TILE);Settings::load();ck("explicit Tile opt-in survives reload",Settings::typeEnabled(DetectionType::TILE));
     Settings::saveRotation(1);Settings::toggleRotationLock();Settings::markColorChecked();Settings::load();
     ck("explicit orientation survives upgrade/reload",Settings::rotation()==1&&!Settings::rotationLocked());

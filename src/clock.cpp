@@ -113,6 +113,7 @@ static bool        s_synced   = false;
 static uint32_t    s_born     = 0;
 static uint32_t    s_greeted  = 0;
 static uint32_t    s_mileSaid = 0;
+static uint8_t s_guessBoots=0;
 static bool        s_guess    = false;   // running from the note to self
 static uint32_t    s_lastNote = 0;       // millis() of the last note written
 #if defined(ARDUINO_ARCH_ESP32)
@@ -179,6 +180,7 @@ bool isSet() {
 }
 bool trusted() { return isSet() && !s_guess; }
 bool guessed() { return isSet() && s_guess; }
+uint8_t guessBoots(){return s_guessBoots;}
 
 uint32_t nowEpoch() {
     const uint32_t t = rawNow();
@@ -215,6 +217,7 @@ bool setEpoch(uint32_t epoch) {
     // A real answer, from wherever: the guess is over, and the note is
     // brought up to date at once rather than ten minutes from now.
     setGuess(false);
+    if(s_guessBoots && s_begun){s_guessBoots=0;s_prefs.putUChar("gboots",0);}
     writeSystemClock(epoch);
     noteKnown();
     if (s_begun) { s_prefs.putUInt("last", epoch); s_lastNote = millis(); }
@@ -482,6 +485,7 @@ void begin() {
     if (s_begun) return;
     s_prefs.begin("clock", false);
     s_begun    = true;
+    s_guessBoots=s_prefs.getUChar("gboots",0);
     s_born     = s_prefs.getUInt("born", 0);
     s_greeted  = s_prefs.getUInt("greet", 0);
     s_mileSaid = s_prefs.getUInt("mile", 0);
@@ -503,6 +507,7 @@ void begin() {
     if (last > kPlausible) {
         writeSystemClock(last);
         setGuess(true);
+        if(s_guessBoots<255)s_prefs.putUChar("gboots",++s_guessBoots);
         char buf[40];
         formatClock(buf, sizeof buf);
         Serial.printf("[clock] no clock; starting from the last note: %s\n", buf);

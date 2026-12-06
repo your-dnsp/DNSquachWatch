@@ -10,6 +10,9 @@
 #include "privacy.h"
 #include "location_label.h"
 #include "settings.h"
+#include "my_alerts.h"
+#include "encounters.h"
+#include "alert_skin.h"
 #include "security.h"
 #include "ignore_list.h"
 #include "squachy.h"
@@ -77,17 +80,21 @@ static const SettingsRow ALL_ROWS[] = {
 };
 static const SettingsRow ALERT_ROWS[] = {
     SettingsRow::ALERT_DURATION, SettingsRow::SNOOZE_ALL, SettingsRow::SNOOZE_INBOX, SettingsRow::CONFIDENCE, SettingsRow::AUTO_QUIET,
-    SettingsRow::DETECTION_FILTER, SettingsRow::DETECTION_PROFILE, SettingsRow::SET_LOCATION, SettingsRow::ALERT_HISTORY, SettingsRow::ALERT_RULES, SettingsRow::IGNORED_DEVICES, SettingsRow::TROUBLESHOOT,
+    SettingsRow::MY_ALERTS, SettingsRow::DETECTION_FILTER, SettingsRow::DETECTION_PROFILE, SettingsRow::SET_LOCATION, SettingsRow::ALERT_HISTORY, SettingsRow::ALERT_RULES, SettingsRow::IGNORED_DEVICES, SettingsRow::TROUBLESHOOT,
 };
 static const SettingsRow FUN_ROWS[] = {
     SettingsRow::SQUACHY_SIZE, SettingsRow::OUTFIT, SettingsRow::PET,
     SettingsRow::SHADES_COLOR, SettingsRow::BANTER, SettingsRow::AURA,
-    SettingsRow::BINGO, SettingsRow::DEX, SettingsRow::VIEW_DIARY,
+    SettingsRow::CRYPTID_GUIDE, SettingsRow::JOURNAL, SettingsRow::BINGO, SettingsRow::DEX, SettingsRow::VIEW_DIARY,
     SettingsRow::SHOW_OFF, SettingsRow::REPLAY_INTRO, SettingsRow::BORING_MODE,
 };
 static const SettingsRow DNSP_ROWS[] = {SettingsRow::BREAKOUT, SettingsRow::SCREEN_LIGHT, SettingsRow::RANDOMIZER, SettingsRow::TIMER_COUNTER, SettingsRow::POCKET_READER, SettingsRow::READABLE_LOGS, SettingsRow::DNSP_GUIDE, SettingsRow::PRACTICE, SettingsRow::GIFT_PREP, SettingsRow::REMINGTON};
 static const SettingsRow FPV_ROWS[] = {SettingsRow::FPV_PIT, SettingsRow::DRONE_READINGS, SettingsRow::DRONE_SEARCH, SettingsRow::DRONE_DIAG, SettingsRow::DRONE_CAPTURE, SettingsRow::DRONE_LIMITS};
-static const SettingsRow DATA_ROWS[] = {SettingsRow::RESEARCH, SettingsRow::DEVICE_RESEARCH, SettingsRow::RADIO_ACTIVITY, SettingsRow::FIELD_REPORT, SettingsRow::TELEMETRY, SettingsRow::SENSORS};
+static const SettingsRow DATA_ROWS[] = {SettingsRow::RESEARCH, SettingsRow::DEVICE_RESEARCH, SettingsRow::RADIO_ACTIVITY,
+#if defined(SENSE_CYD_APP)
+    SettingsRow::HUMAN_SENSING,
+#endif
+    SettingsRow::FIELD_REPORT, SettingsRow::TELEMETRY, SettingsRow::SENSORS};
 static const SettingsRow ACCESS_ROWS[] = {SettingsRow::ACCESSIBILITY, SettingsRow::LANGUAGE};
 static const SettingsRow STORAGE_ROWS[] = {SettingsRow::SD_STATUS, SettingsRow::AUTO_HISTORY, SettingsRow::BACKUP, SettingsRow::MICROSD_RECOVERY};
 static const uint8_t ALL_ROWS_N = sizeof(ALL_ROWS) / sizeof(ALL_ROWS[0]);
@@ -97,7 +104,7 @@ static const uint8_t ALL_ROWS_N = sizeof(ALL_ROWS) / sizeof(ALL_ROWS[0]);
 // to put out.
 static const SettingsRow APPEARANCE_ROWS[] = {
     SettingsRow::THEME, SettingsRow::BACKGROUND, SettingsRow::BACKGROUND_LOCK, SettingsRow::BRIGHTNESS, SettingsRow::AMBIENT_LIGHT,
-    SettingsRow::GLITCH_EFFECTS, SettingsRow::DET_STYLE, SettingsRow::INVERT, SettingsRow::RGB_SWAP, SettingsRow::ROTATION_LOCK,
+    SettingsRow::SEASONAL, SettingsRow::ALERT_CARD, SettingsRow::TERMINAL_MODE, SettingsRow::GLITCH_EFFECTS, SettingsRow::DET_STYLE, SettingsRow::INVERT, SettingsRow::RGB_SWAP, SettingsRow::ROTATION_LOCK,
     // And the one light that is not on the screen at all.
     SettingsRow::STATUS_LIGHT,
     // How big the words are, on a page of its own.
@@ -177,6 +184,8 @@ static const uint8_t APPEARANCE_ROWS_N = sizeof(APPEARANCE_ROWS) / sizeof(APPEAR
 // It used to be the main one, until that list lost its NICKNAME row and
 // the APPEARANCE page outgrew it.
 static constexpr uint8_t LIST_MAX_N = 20;
+static const SettingsRow ALERT_CARD_ROWS[] = {SettingsRow::ALERT_STYLE,SettingsRow::ALERT_MOTION,SettingsRow::ALERT_DESK};
+static const SettingsRow JOURNAL_ROWS[] = {SettingsRow::ENCOUNTERS,SettingsRow::FREE_ROLL,SettingsRow::JOURNAL_0,SettingsRow::JOURNAL_1,SettingsRow::JOURNAL_2,SettingsRow::JOURNAL_3,SettingsRow::JOURNAL_4,SettingsRow::JOURNAL_5,SettingsRow::JOURNAL_6,SettingsRow::JOURNAL_7,SettingsRow::JOURNAL_8,SettingsRow::JOURNAL_9};
 struct MenuPage { const SettingsRow* rows; uint8_t count; const char* title; };
 #define MENU_PAGE(rows,title) { rows, uint8_t(sizeof(rows)/sizeof(rows[0])), title }
 static const MenuPage MENU_PAGES[] = {
@@ -186,11 +195,13 @@ static const MenuPage MENU_PAGES[] = {
     MENU_PAGE(DNSP_ROWS,"DNSP'S TOOLS"), MENU_PAGE(FPV_ROWS,"FPV & DRONES"),
     MENU_PAGE(DATA_ROWS,"RESEARCH & DATA"), MENU_PAGE(ACCESS_ROWS,"ACCESSIBILITY & LANGUAGE"),
     MENU_PAGE(STORAGE_ROWS,"STORAGE & RECOVERY"), MENU_PAGE(FONT_ROWS,"FONTS"),
+    MENU_PAGE(ALERT_CARD_ROWS,"ALERT CARD"), MENU_PAGE(JOURNAL_ROWS,"FIELD JOURNAL"),
 };
 #undef MENU_PAGE
 static_assert(sizeof(MENU_PAGES)/sizeof(MENU_PAGES[0]) == PAGE_COUNT,"menu page table");
 static_assert(sizeof(ALL_ROWS)/sizeof(ALL_ROWS[0])<=LIST_MAX_N,"main menu capacity");
 static_assert(sizeof(SYSTEM_ROWS)/sizeof(SYSTEM_ROWS[0])<=LIST_MAX_N,"system menu capacity");
+static_assert(sizeof(APPEARANCE_ROWS)/sizeof(APPEARANCE_ROWS[0])<=LIST_MAX_N,"appearance menu capacity");
 static_assert(sizeof(FUN_ROWS)/sizeof(FUN_ROWS[0])<=LIST_MAX_N,"squachy menu capacity");
 // Kept as a thin shim over s_page so nothing that reads it has to change.
 #define s_appearance (s_page == SettingsPage::APPEARANCE)
@@ -721,6 +732,9 @@ struct ConfirmText {
     const char* verb;     // the button that goes through with it
 };
 static const ConfirmText CONFIRMS[] = {
+    { SettingsRow::HUMAN_SENSING, "HUMAN SENSING?",
+      "Pings WiFi; detection is paused.",
+      "Restarts; OFF restores scanning.", "START" },
     { SettingsRow::CALIBRATE, "RECALIBRATE?",
       "Replaces the touch calibration",
       "you are using right now.", "CALIBRATE" },
@@ -839,7 +853,7 @@ void uiSettingsOpenPage(SettingsPage p) {
 
 SettingsPage uiSettingsCurrentPage() { return s_page; }
 SettingsPage uiSettingsParentPage() {
-    return s_page == SettingsPage::FONTS ? SettingsPage::APPEARANCE : SettingsPage::MAIN;
+    return s_page == SettingsPage::FONTS || s_page == SettingsPage::ALERT_CARD ? SettingsPage::APPEARANCE : s_page == SettingsPage::JOURNAL ? SettingsPage::FUN : SettingsPage::MAIN;
 }
 
 void uiSettingsOpenAppearance(bool open) {
@@ -1098,6 +1112,26 @@ static void rowContent(SettingsRow r, const DetectionEngine& eng, char* valBuf, 
     danger = false;
     value  = nullptr;
     switch (r) {
+        case SettingsRow::MY_ALERTS: label = "MY WIFI ALERTS"; value = "OPEN"; break;
+        case SettingsRow::CRYPTID_GUIDE: label = "CRYPTID FIELD GUIDE"; value = "OPEN"; break;
+        case SettingsRow::JOURNAL: label = "FIELD JOURNAL"; value = "OPEN"; break;
+        case SettingsRow::ENCOUNTERS: label = "RANDOM ENCOUNTERS"; value = Encounters::levelName(); break;
+        case SettingsRow::FREE_ROLL: label = "FREE ROLL"; value = Encounters::freeReady() ? "READY" : "EARNING"; break;
+        case SettingsRow::SEASONAL: label = "SEASONAL"; value = Settings::seasonal() ? "AUTO" : "OFF"; break;
+        case SettingsRow::ALERT_CARD: label = "ALERT CARD"; value = "OPEN"; break;
+        case SettingsRow::ALERT_STYLE: label = "STYLE"; value = AlertSkin::name(Settings::alertSkin()); break;
+        case SettingsRow::ALERT_MOTION: label = "OPEN WITH ANIMATION"; value = Settings::alertAnimate() ? "YES" : "NO"; break;
+        case SettingsRow::ALERT_DESK: label = "SUNSET BEHIND"; value = Settings::alertSunset() ? "YES" : "NO"; break;
+        case SettingsRow::JOURNAL_0: case SettingsRow::JOURNAL_1: case SettingsRow::JOURNAL_2:
+        case SettingsRow::JOURNAL_3: case SettingsRow::JOURNAL_4: case SettingsRow::JOURNAL_5:
+        case SettingsRow::JOURNAL_6: case SettingsRow::JOURNAL_7: case SettingsRow::JOURNAL_8: case SettingsRow::JOURNAL_9: {
+            const auto k = (Encounters::Kind)((uint8_t)r - (uint8_t)SettingsRow::JOURNAL_0);
+            label = Encounters::met(k) ? Encounters::name(k) : "???";
+            snprintf(valBuf, valBufN, "%u / %u SHINY", (unsigned)Encounters::met(k), (unsigned)Encounters::shinies(k));
+            value = valBuf; break;
+        }
+        case SettingsRow::TERMINAL_MODE: label="TERMINAL MODE"; value=Settings::terminalMode()?"ON":"OFF"; break;
+        case SettingsRow::HUMAN_SENSING: label="HUMAN SENSING"; value=">"; break;
         case SettingsRow::DNSP_MENU: label="DNSP'S TOOLS"; value=">"; break;
         case SettingsRow::DATA_MENU: label="RESEARCH & DATA"; value=">"; break;
         case SettingsRow::ACCESS_MENU: label="ACCESSIBILITY & LANGUAGE"; value=">"; break;

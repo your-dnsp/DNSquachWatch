@@ -277,7 +277,7 @@ bool push(TFT_eSPI& tft, const uint8_t* src, int32_t w, int32_t h, int32_t x, in
     s_frameNo++;
 
     // Hash every row, and mark the ones to send. Full: all of them.
-    static bool changed[MAX_ROWS];
+    bool changed[MAX_ROWS];
     int32_t nChanged = 0;
     SQW_PUSH_CLOCK(tHash);
     for (int32_t r = 0; r < h; r++) {
@@ -292,8 +292,10 @@ bool push(TFT_eSPI& tft, const uint8_t* src, int32_t w, int32_t h, int32_t x, in
         // Exactly what pushSprite() -> pushImage() does around its own loop:
         // one transaction, chip select held low, the data/command line left
         // on data after each window. 512 bits per kick, as the library does.
-        static RowSpan spans[96];
-        int n = frameSpans(changed, h, align, spans, 96);
+        // Nine spans already trigger coalescing. The last span absorbs
+        // any additional changed rows so a larger array is unnecessary.
+        RowSpan spans[9];
+        int n = frameSpans(changed, h, align, spans, 9);
         n = coalesceSpans(spans, n, nChanged, h);
         // Belt and braces: a span that is not whole bursts (it cannot be,
         // for the sizes this is built for) becomes a full push.

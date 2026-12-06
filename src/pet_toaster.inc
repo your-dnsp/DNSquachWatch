@@ -10,55 +10,55 @@
 //
 // Lines are three balloon lines of 24 characters at most, 72 in all.
 static const char* const TOAST_TIPS[] = {
-    "I'm on guard. You rest, Master.",
-    "I'm not scared. Are you scared? I'm not.",
-    "Toast is ready when danger is.",
-    "I checked behind us. Twice.",
-    "Nothing nearby. I'm still watching.",
-    "I was left on a counter once. Never again.",
-    "Crumbs are just tiny medals.",
-    "If it beeps, I'll go first.",
-    "Two slots. One for you, one for courage.",
-    "I counted the cameras. There are some.",
+    "\036D01E3",
+    "\036D01E4",
+    "\036D01E5",
+    "\036D01E6",
+    "\036D01E7",
+    "\036D01E8",
+    "\036D01E9",
+    "\036D01EA",
+    "\036D01EB",
+    "\036D01EC",
 };
 static const uint8_t TOAST_TIPS_N = sizeof(TOAST_TIPS) / sizeof(TOAST_TIPS[0]);
 static const char* const TOAST_NIGHT[] = {
-    "It's dark. I'll glow a bit. For you.",
-    "Night watch. I'm the night watch.",
+    "\036D01ED",
+    "\036D01EE",
 };
 static const char* const TOAST_SQUAD[] = {
-    "A friend! I'll make them toast too.",
-    "Visitor. Stand behind me. Both of you.",
+    "\036D01EF",
+    "\036D01F0",
 };
 static const char* const TOAST_POKE[] = {
-    "Reporting for duty!",
-    "I'm fine. That's just the heating element.",
-    "Don't poke the toaster. The toaster is brave.",
+    "\036D01F1",
+    "\036D01F2",
+    "\036D01F3",
 };
 // People will throw him. A lot. So there is a dozen of these.
 static const char* const TOAST_THROWN[] = {
-    "I meant to do that.",
-    "Still brave.",
-    "Ow. Bravely.",
-    "Which way is the kitchen?",
-    "That counts as flying. I flew.",
-    "Note to self: toasters don't bounce.",
-    "Master, I saw the whole screen from up there.",
-    "My crumbs! Those were mine.",
-    "Again! No. Yes. No.",
-    "I kept my toast in. Mostly.",
-    "Was that a test? Did I pass?",
-    "Brave toasters land on their feet. Eventually.",
-    "Is the floor meant to spin?",
+    "\036D01F4",
+    "\036D01F5",
+    "\036D01F6",
+    "\036D01F7",
+    "\036D01F8",
+    "\036D01F9",
+    "\036D01FA",
+    "\036D01FB",
+    "\036D01FC",
+    "\036D01FD",
+    "\036D01FE",
+    "\036D01FF",
+    "\036D0200",
 };
 static const uint8_t TOAST_THROWN_N = sizeof(TOAST_THROWN) / sizeof(TOAST_THROWN[0]);
 static const char* const TOAST_FLIPPED[] = {
-    "Little help?",
-    "I'm fine down here. Very brave.",
-    "The ceiling is lovely. Help.",
-    "I can see my own cord from here.",
-    "This is a tactical position.",
-    "Right side up is overrated.",
+    "\036D0201",
+    "\036D0202",
+    "\036D0203",
+    "\036D0204",
+    "\036D0205",
+    "\036D0206",
 };
 static const uint8_t TOAST_FLIPPED_N = sizeof(TOAST_FLIPPED) / sizeof(TOAST_FLIPPED[0]);
 // Thrown again within a minute of the last one, and he starts counting.
@@ -86,9 +86,9 @@ static const char* toastStreakLine(uint32_t now) {
 }
 // When it is Squachy who gets thrown past.
 static const char* const TOAST_SQTHROWN[] = {
-    "MASTER! I'm not scared! You fly! I'm fine!",
-    "I'll catch you! I have no arms!",
-    "Brave landing, Master. Very brave.",
+    "\036D0207",
+    "\036D0208",
+    "\036D0209",
 };
 // What Squachy says back, in his own bubble, after a tip has had its turn.
 static const char* const TOAST_BACK[] = {

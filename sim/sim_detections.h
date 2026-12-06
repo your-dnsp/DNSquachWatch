@@ -120,6 +120,18 @@ inline const SimDetectionProfile kSimProfiles[] = {
     { DetectionType::HACKER,      {0x06, 0x50, 0x49}, "Pineapple",   "",               -60, true,  "WiFi Pineapple" },
     { DetectionType::HACKER,      {0x06, 0xDE, 0xA7}, "Deauther",    "",               -57, true,  "ESP deauther" },
     { DetectionType::HACKER,      {0x02, 0xC0, 0xCA}, "Hak5-LA",     "",               -63, true,  "Hak5 address" },
+    { DetectionType::FLOCK,       {0x02, 0xF1, 0x0D}, "Flock-Cam",   "",               -66, true,  "Flock camera hotspot" },
+    { DetectionType::AXON,        {0x02, 0xB3, 0xC0}, "Axon-BWC",    "",               -68, false, "Axon body cam (BWC tag)" },
+    { DetectionType::AXON,        {0x00, 0x09, 0xBC}, "BodyWorn",    "BodyWorn Remote",-71, false, "BodyWorn remote" },
+    { DetectionType::META,        {0x02, 0x06, 0x0C}, "Vuzix",       "",               -66, false, "Vuzix glasses" },
+    { DetectionType::META,        {0x28, 0xE8, 0x88}, "Rokid",       "",               -66, true,  "Rokid glasses" },
+    { DetectionType::CAMERA,      {0xF8, 0x51, 0x28}, "SimpliSafe",  "",               -64, true,  "SimpliSafe" },
+    { DetectionType::CAMERA,      {0x00, 0x25, 0x42}, "BlackVue",    "BlackVue770X-A1B2C3", -63, true, "Dashcam" },
+    { DetectionType::CAMERA,      {0x2C, 0x42, 0x05}, "Lytx",        "",               -72, true,  "Fleet camera" },
+    { DetectionType::CAMERA,      {0x06, 0xCA, 0x3E}, "LookCam",     "ACCQ-046396-NNMPZ", -51, true, "Hidden camera" },
+    { DetectionType::MINE,        {0x02, 0x76, 0x45}, "CITY PD",     "veh912",         -64, true,  "My alert (car WiFi)" },
+    { DetectionType::LISTENER,    {0x34, 0x7E, 0x5C}, "Sonos",       "",               -58, true,  "Sonos speaker" },
+    { DetectionType::LISTENER,    {0x02, 0x00, 0x4C}, "HomePod",     "",               -63, false, "HomePod" },
 };
 inline const size_t kSimProfileCount = sizeof(kSimProfiles) / sizeof(kSimProfiles[0]);
 

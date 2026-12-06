@@ -40,6 +40,21 @@ void uiClearTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng,
 // Boards without a battery never set one, and their screen does not change.
 typedef bool (*BatterySource)(uint8_t& pct, bool& charging);
 void uiClearSetBatterySource(BatterySource fn);
+// The battery as the board reads it now; false on a board with no reading.
+bool uiClearBatteryNow(uint8_t& pct, bool& charging);
+// A tap on the main screen that a random encounter wants (the Lost Signal,
+// the Elder's photo, the free roll's die on the floor). True when it took
+// the tap.
+bool uiClearEncounterTap(int x, int y, uint32_t now);
+// The free roll, for a board with no touch and for the FIELD JOURNAL's row:
+// its die is thrown as soon as the main screen can take it. False when no
+// roll is waiting.
+bool uiClearFreeRoll();
+// For the emulator and the bench: the waiting die's next game with Squachy is
+// due now (it still waits for him to be standing about with nothing on).
+void uiClearDiePlayNow();
+bool uiClearHasBattery();   // a source is set: this board can show a battery
+
 
 #if SQUACH_MESH
 // SPIKE: the peer currently visiting, or nullptr. Owned by whatever discovers
@@ -48,6 +63,10 @@ void uiClearSetBatterySource(BatterySource fn);
 namespace SquachMesh { struct Peer; }
 const SquachMesh::Peer* uiClearGuest();
 void uiClearSetGuest(const SquachMesh::Peer* p);
+// A goblin from Network Goblin Scout to host, from outside the radio: the
+// emulator's --goblin. nullptr goes back to whatever the radio hears.
+namespace Goblin { struct Visitor; }
+void uiClearSetGoblin(const Goblin::Visitor* g);
 // The little speech bubble beside a visitor, which opens the message screen.
 // Its rectangle is filled in by the draw; this reads it.
 bool uiClearBubbleHit(int x, int y);
@@ -125,3 +144,7 @@ void uiClearEmoteTick(uint32_t now);
 // One XP counter tile, lit, at the main screen's scale: the FONTS page's
 // preview of XP TILES. Returns its width.
 int uiClearSampleTile(TFT_eSPI& t, int x, int y, const char* txt, uint16_t iconCol);
+
+// Terminal Mode consumes only its content area; DNSP's menu and action panel remain shared.
+bool uiTerminalTouch(int x,int y,bool valid,bool justDown,uint32_t now);
+bool uiTerminalTakeOpen(uint8_t mac[6], DetectionType& type);

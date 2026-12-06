@@ -1,5 +1,6 @@
 #pragma once
 #include "state.h"
+#include "trail.h"
 #include <cstring>
 
 // A shared observation merger for WiFi and Bluetooth. Returns whether this
@@ -21,6 +22,8 @@ inline bool mergeObservation(Detection& row, const Detection& seen, uint32_t now
     } else if (!row.vendor) row.vendor = seen.vendor;
     const uint8_t at = (uint8_t)(now >> 11);
     if (row.prevAt != at) { row.prevRssi = row.rssi; row.prevAt = at; }
+    Trail::noteSighting(row, seen.rssi, now);
+    Trail::noteOwner(row, seen.owner, now);
     row.rssi = seen.rssi;
     row.channel = seen.channel;
     row.lastSeen = now;

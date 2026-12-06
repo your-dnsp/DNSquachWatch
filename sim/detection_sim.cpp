@@ -142,62 +142,73 @@ void DetectionEngine::startUpdateRadio() {}
 void DetectionEngine::stopUpdateRadio() {}
 
 // ---- watch / hunt ----------------------------------------------------
-void DetectionEngine::watchBle(const uint8_t* mac, const char* name) {
-    _watchKind = WatchKind::BLE;
-    if (mac) memcpy(_watchMac, mac, 6);
-    snprintf(_watchLabel, sizeof(_watchLabel), "%s", name ? name : "");
-    _watchRssiCount = 0;
-}
-void DetectionEngine::watchWifi(const uint8_t* bssid, const char* ssid) {
-    _watchKind = WatchKind::WIFI;
-    if (bssid) memcpy(_watchMac, bssid, 6);
-    snprintf(_watchLabel, sizeof(_watchLabel), "%s", ssid ? ssid : "");
-    _watchRssiCount = 0;
-}
-void DetectionEngine::clearWatch() { _watchKind = WatchKind::NONE; _watchLabel[0] = 0; _watchRssiCount = 0; }
-int8_t DetectionEngine::watchRssiAt(uint8_t idx) const {
-    if (idx >= _watchRssiCount) return 0;
-    uint8_t slot = (uint8_t)((_watchRssiHead + WATCH_RSSI_CAP - _watchRssiCount + idx) % WATCH_RSSI_CAP);
-    return _watchRssiHist[slot];
-}
-bool DetectionEngine::watchHitPending() { bool f = _watchHitFlag; _watchHitFlag = false; return f; }
-void DetectionEngine::checkWatchBle(const uint8_t*, int8_t) {}
-void DetectionEngine::checkWatchWifi(const uint8_t*, int8_t) {}
-void DetectionEngine::recordWatchRssi(int8_t rssi) {
-    _watchRssiHist[_watchRssiHead] = rssi;
-    _watchRssiHead = (uint8_t)((_watchRssiHead + 1) % WATCH_RSSI_CAP);
-    if (_watchRssiCount < WATCH_RSSI_CAP) _watchRssiCount++;
+#include "../src/detection_watch.inc"
+
+void DetectionEngine::skipBleThisBoot() {}
+bool DetectionEngine::bleUp() { return true; }
+
+void DetectionEngine::huntBle(const uint8_t* mac, const char* name, uint8_t kind) {
+    lockHunt();
+    _huntKind = WatchKind::BLE;
+    memcpy(_huntMac, mac, 6);
+    snprintf(_huntLabel, sizeof _huntLabel, "%s", name && name[0] ? name : "Unnamed device");
+    _huntRssiHead = _huntRssiCount = 0;
+    _huntRssiLastMs = 0;
+    _handoff.reset(kind);
+    unlockHunt();
 }
 
-void DetectionEngine::huntBle(const uint8_t* mac, const char* name) {
-    _huntKind = WatchKind::BLE;
-    if (mac) memcpy(_huntMac, mac, 6);
-    snprintf(_huntLabel, sizeof(_huntLabel), "%s", name ? name : "");
-    _huntRssiCount = 0;
-}
 void DetectionEngine::huntWifi(const uint8_t* bssid, const char* ssid) {
+    lockHunt();
     _huntKind = WatchKind::WIFI;
-    if (bssid) memcpy(_huntMac, bssid, 6);
-    snprintf(_huntLabel, sizeof(_huntLabel), "%s", ssid ? ssid : "");
-    _huntRssiCount = 0;
+    memcpy(_huntMac, bssid, 6);
+    snprintf(_huntLabel, sizeof _huntLabel, "%s", ssid && ssid[0] ? ssid : "(hidden)");
+    _huntRssiHead = _huntRssiCount = 0;
+    _huntRssiLastMs = 0;
+    _handoff.reset();
+    unlockHunt();
 }
-void DetectionEngine::clearHunt() { _huntKind = WatchKind::NONE; _huntLabel[0] = 0; _huntRssiCount = 0; }
-int8_t DetectionEngine::huntRssiAt(uint8_t idx) const {
-    if (idx >= _huntRssiCount) return 0;
-    uint8_t slot = (uint8_t)((_huntRssiHead + WATCH_RSSI_CAP - _huntRssiCount + idx) % WATCH_RSSI_CAP);
-    return _huntRssiHist[slot];
+
+void DetectionEngine::clearHunt() {
+    lockHunt();
+    _huntKind = WatchKind::NONE;
+    _huntRssiHead = _huntRssiCount = 0;
+    _handoff.reset();
+    unlockHunt();
 }
-// The emulator has no radio, but a test can hand this samples by hand -- the
-// hunt screen's CAUGHT state is checked that way (main_sim.cpp, "hunt" --pose 1).
-void DetectionEngine::checkHuntBle(const uint8_t* mac, int8_t rssi) {
-    if (_huntKind != WatchKind::BLE || memcmp(mac, _huntMac, 6) != 0) return;
-    recordHuntRssi(rssi);
+
+void DetectionEngine::checkHuntBle(const uint8_t* mac, int8_t rssi, const uint8_t* payload, size_t len) {
+    if (_huntLock.test_and_set(std::memory_order_acquire)) return;
+    if (_huntKind == WatchKind::BLE) {
+        if (!memcmp(mac, _huntMac, 6)) {
+            recordHuntRssi(rssi);
+            if (_handoff.enabled()) _handoff.targetSeen(millis(), rssi);
+        } else if (_handoff.enabled() && payload) {
+            _handoff.observe(mac, rawBleKindOf(payload, len), rssi, millis());
+        }
+    }
+    unlockHunt();
 }
-void DetectionEngine::checkHuntWifi(const uint8_t*, int8_t) {}
+
+void DetectionEngine::checkHuntWifi(const uint8_t* mac, int8_t rssi) {
+    lockHunt();
+    if (_huntKind == WatchKind::WIFI && !memcmp(mac, _huntMac, 6)) recordHuntRssi(rssi);
+    unlockHunt();
+}
+
 void DetectionEngine::recordHuntRssi(int8_t rssi) {
     _huntRssiHist[_huntRssiHead] = rssi;
-    _huntRssiHead = (uint8_t)((_huntRssiHead + 1) % WATCH_RSSI_CAP);
-    if (_huntRssiCount < WATCH_RSSI_CAP) _huntRssiCount++;
+    _huntRssiHead = (_huntRssiHead + 1) % WATCH_RSSI_CAP;
+    if (_huntRssiCount < WATCH_RSSI_CAP) ++_huntRssiCount;
+}
+
+int8_t DetectionEngine::huntRssiAt(uint8_t idx) const {
+    lockHunt();
+    const uint8_t count = _huntRssiCount.load(std::memory_order_relaxed);
+    const uint8_t start = count < WATCH_RSSI_CAP ? 0 : _huntRssiHead;
+    const int8_t value = idx < count ? _huntRssiHist[(start + idx) % WATCH_RSSI_CAP] : 0;
+    unlockHunt();
+    return value;
 }
 
 // ---- housekeeping the real engine runs from loop() -------------------

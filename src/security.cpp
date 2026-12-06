@@ -1,6 +1,7 @@
 // SquachWatch-CYD — the PIN lock. See include/security.h.
 #include "security.h"
 #include "location_label.h"
+#include "my_alerts.h"
 #include "dnsp_sha256.h"
 #include "field_tools.h"
 #include "ignore_list.h"
@@ -122,6 +123,10 @@ bool setPin(const char* digits) {
     s_prefs.putBytes("salt", s_salt, 8);
     s_prefs.putBytes("hash", s_hash, 32);
     s_prefs.putBool("on", true);
+    // A first PIN locks at boot too: otherwise RST, or pulling the cable,
+    // brings the board back unlocked, which is the snoop at the table the
+    // lock is for. Changing an existing PIN leaves the choice as it was.
+    if (!s_enabled) setLockAtBoot(true);
     s_enabled = true;
     s_fails = 0; s_prefs.putUChar("fails", 0);
     return true;
@@ -210,6 +215,8 @@ void wipeSecrets() {
     LocationLabel::wipe();
     Field::wipePrivate();
     clearNamespace("meshtalk");
+    clearNamespace("myalerts");
+    MyAlerts::forget();
     clearNamespace("otawifi");       // the saved WiFi password for updates
     IgnoreList::clear();            // empties RAM and its NVS blob
 }

@@ -1,4 +1,5 @@
 #include "simulation.h"
+#include "extended_text.h"
 // SquachWatch-CYD — detection type explanations
 #include "detection_info.h"
 #include "privacy.h"
@@ -13,45 +14,7 @@ namespace DetectionInfo {
 
 // Indexed by DetectionType -- keep in the exact same order as the enum
 // in state.h (UNKNOWN..DEAUTH), one entry per value up to COUNT.
-static const char* const EXPLAIN_TEXT[] = {
-    // UNKNOWN
-    "Nothing in the signature tables matched this one. It is the fallback the panel falls back TO, so if you are reading it about a real sighting, that sighting got logged under a type with no explanation of its own -- which is a bug worth reporting.",
-    // FLOCK
-    "Flock makes license-plate reader cameras. A radio match is not visual confirmation. Shared hardware prefixes also occur in ordinary electronics. Check WHY THIS MATCHED before identifying a camera.",
-    // AXON
-    "Possible Axon/TASER equipment. Manufacturer and service identifiers can be shared across products. This does not confirm a body camera, its operator or recording status.",
-    // META
-    "Possible camera glasses or another Meta-related radio. A combined signature is more useful than one identifier, but does not prove recording. Glasses can capture without a phone connection; Bluetooth disruption is not reliable protection.",
-    // SKIMMER
-    "A Bluetooth card skimmer, usually wired into an ATM or gas pump reader. It quietly exfiltrates stolen card data over BLE instead of needing physical pickup.",
-    // RAVEN
-    "Raven or ShotSpotter gunshot-sensor clue. WHY THIS MATCHED distinguishes a service signature from a manufacturer prefix. Shared or imitated radio identifiers do not confirm a particular sensor or its activity. Wired or cellular-only sensors may be invisible.",
-    // AIRTAG
-    "An Apple AirTag, riding Apple's Find My network. Legitimate for keys and luggage -- also a known method for tracking a person or vehicle without consent.",
-    // DRONE
-    "Drone-related radio clue: a manufacturer prefix or a decoded Remote ID broadcast. A prefix alone does not prove an aircraft is present or flying. Remote ID identity and position are unauthenticated. FPV & DRONES shows decoded aircraft records. Many FPV whoops emit no Remote ID. No video is received; Bluetooth 5 extended broadcasts are unsupported.",
-    // ALPR
-    "A manufacturer associated with some license-plate readers. A vendor prefix alone does not confirm ALPR. Model-specific support remains experimental; wired or cellular cameras may be invisible.",
-    // CAMERA
-    "A camera-brand WiFi or Bluetooth radio, matched by hardware vendor rather than a specific known network. Could be a doorbell, a security cam, almost anything with a lens.",
-    // SAMSUNG_TAG
-    "A Samsung Galaxy SmartTag, riding Samsung's own item-finder network. Same tracking-without-consent concern as an AirTag, different ecosystem.",
-    // GOOGLE_TAG
-    "Tracker radio clue: Google Find Hub, a DULT unwanted-tracking service, or another listed tracker signature. Radio fields can be imitated. This does not establish ownership, intent or that a person is being tracked.",
-    // TILE
-    "A Tile Bluetooth tracker, one of the original item-finders. Independent of Apple/Google/Samsung's networks, same basic capability either way.",
-    // RING
-    "A Ring doorbell or camera, Amazon's video doorbell line. Often networked into neighborhood-wide sharing through the Neighbors app.",
-    // DEAUTH
-    "Not a hardware identification. This records a burst of WiFi deauth/disassociation frames from one claimed transmitter address. One frame is normal traffic; repeated frames may be a flood, but source addresses can be spoofed and Squachy only samples each channel during its dwell time.",
-    // EVILTWIN
-    "Two different boxes are broadcasting the same network name, and they disagree about security -- one wants a password, the other is wide open. That's how a fake hotspot lures you on. A mesh system never argues with itself about encryption, which is what separates this from your own router.",
-    // IBEACON
-    "A proximity beacon, the kind bolted inside shops, stadiums and airports. It does not track you by itself -- it shouts an ID, and an app you already installed notices and reports where you are. The number shown is which deployment and which unit, so the same first half in two places is the same operator. This is the one detection that ships switched OFF, and about volume rather than importance: one shop can put more beacons in range than this device would otherwise see all week. Turn it on in DETECTION FILTER.",
-    // HACKER
-    "Wireless testing hardware: a Flipper Zero, a Pwnagotchi, a WiFi Pineapple or an ESP deauther. These are legitimate tools and most owners are hobbyists or people paid to break things -- but unlike everything else here, this is gear that transmits at other radios rather than just watching. A Pwnagotchi reports its own name and how many WiFi handshakes it has captured, because it is trying to be seen by others like it. Nothing here flags a bare ESP32 dev board: that would flag half the electronics in the room, and this detector too.",
-    "FPV equipment clue: an ExpressLRS setup or Backpack network name. It may belong to a receiver, controller or accessory. Names can be imitated. This does not confirm a flying drone. Many Air65 whoops do not advertise WiFi during flight. See FPV & DRONES for the pit board and Remote ID readings.",
-};
+static const uint16_t EXPLAIN_TEXT[] = {396, 397, 398, 399, 400, 401, 402, 403, 404, 405, 406, 407, 408, 409, 410, 411, 412, 413, 414, 415, 416};
 static const uint8_t EXPLAIN_TEXT_N = sizeof(EXPLAIN_TEXT) / sizeof(EXPLAIN_TEXT[0]);
 
 // Add a DetectionType without writing its MORE INFO paragraph and this
@@ -64,7 +27,10 @@ static_assert(EXPLAIN_TEXT_N == (uint8_t)DetectionType::COUNT,
 const char* explain(DetectionType t) {
     uint8_t idx = (uint8_t)t;
     if (idx >= EXPLAIN_TEXT_N) idx = 0;
-    return EXPLAIN_TEXT[idx];
+    const char* fallback = t == DetectionType::DEAUTH
+        ? "Burst evidence is in WHY THIS MATCHED. A claimed transmitter address may be spoofed."
+        : "A radio match is a clue, not proof of identity, ownership or recording. See WHY THIS MATCHED. Extended details load from microSD.";
+    return ExtendedText::get(EXPLAIN_TEXT[idx], ExtendedText::Slot::DEVICE, fallback);
 }
 
 const char* explainLive(DetectionType t, const DetectionEngine& eng) {
@@ -99,7 +65,7 @@ const char* explainFor(DetectionType t, const char* vendor, const char* name,
                        const DetectionEngine& eng) {
     if (t == DetectionType::DRONE) return explain(t); // no aircraft MAC here: never attach another aircraft's live position
     const DeviceInfo::Device* d = DeviceInfo::find(t, vendor, name);
-    return d ? d->text : explain(t);
+    return d ? DeviceInfo::description(*d) : explain(t);
 }
 
 const char* titleFor(DetectionType t, const char* vendor, const char* name) {
@@ -129,8 +95,13 @@ static const char* whyBase(const Detection& d) {
             return text;
         case MatchEvidence::BLE_REMOTE_ID: reason = "A Remote ID message was decoded from Bluetooth service data. Broadcast identity and position are not authenticated."; break;
         case MatchEvidence::WIFI_REMOTE_ID: reason = "A structurally valid WiFi Remote ID message pack was received. Broadcast identity and position are not authenticated."; break;
+        case MatchEvidence::USER_SSID: reason = "This WiFi name matches a pattern you entered in MY ALERTS. It confirms the text match, not a device model or owner."; break;
         case MatchEvidence::SSID: reason = "The WiFi network name matches a known naming pattern. Names can be changed or imitated."; break;
-        case MatchEvidence::BLE_PAYLOAD: reason = "The Bluetooth payload contains the BWCDEVICE body-camera signature. Payloads can be imitated; this does not establish recording status."; break;
+        case MatchEvidence::BLE_PAYLOAD:
+            reason = d.type == DetectionType::LISTENER
+                ? "Apple company data contains a Hey Siri frame with the HomePod device class. Broadcast payloads can be imitated; this does not establish recording status."
+                : "The Bluetooth payload contains the BWCDEVICE body-camera signature. Payloads can be imitated; this does not establish recording status.";
+            break;
         case MatchEvidence::BLE_COMPANY: reason = "Bluetooth company data matches a listed manufacturer. It does not prove a particular model."; break;
         case MatchEvidence::BLE_SERVICE: reason = "An advertised Bluetooth service matches the signature list. Other products can share or imitate a service."; break;
         case MatchEvidence::BLE_NAME: reason = "The Bluetooth name matches a listed pattern. Names can be changed or imitated."; break;
@@ -176,7 +147,7 @@ const char* rssiConfidencePrimer() {
     // Trimmed to fit the bigger text size this now renders at --
     // shorter sentences, same two facts.
     return "RSSI measures signal strength, not distance. Walls, antennas and interference change it. "
-           "Confidence is how sure the match is: HIGH is a strong match, MED/LOW are looser guesses.";
+           "Confidence grades the rule match, not identity. WiFi stops are session estimates, not proof of following.";
 }
 
 }

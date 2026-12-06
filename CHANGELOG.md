@@ -1,5 +1,13 @@
 # DNSquachWatch changelog
 
+## v1.11.0
+
+- Review upstream through v1.51.2; preserve DNSP detection evidence, per-source DEAUTH, signed updates, location labels, research submissions and recovery.
+- Add Human Sensing with an explicit radio-mode restart, separate Terminal Mode, and confirmed phone-address handoff in Hunt.
+- Adapt custom Wi-Fi name alerts, session-only estimated stops. Retain alert skins, encounters, seasonal scenes and companion additions.
+
+- Move extended descriptions, DEX prose and optional dialogue to versioned microSD content, with built-in fallbacks. Optimize rendering and formatting to retain the fixed flash layout and every approved feature.
+
 ## v1.9.5
 
 Supersedes v1.9.4 and restores SSID masking in the Wi-Fi scan list.

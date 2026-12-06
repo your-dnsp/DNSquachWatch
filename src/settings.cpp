@@ -1,5 +1,8 @@
 // SquachWatch-CYD — persisted user settings implementation
 #include "settings.h"
+#include "alert_skin.h"   // which alert card skins this board carries
+#include <stdio.h>
+#include <strings.h>
 #include <string.h>
 #include "clock.h"
 #include "theme.h"
@@ -15,6 +18,9 @@ static uint8_t     s_mascotTempo  = 70;    // TEMPO: percent on his durations
 static bool        s_inverted   = false;
 static bool        s_rgbSwapped = false;
 static bool        s_colorChecked = false;
+#if defined(TAB5)
+static bool        s_tab5Flip = false, s_tab5Checked = false;
+#endif
 #if SQUACH_MESH
 // Declared with the other flags: load() reads them long before the accessors
 // below are defined.
@@ -42,6 +48,15 @@ static const bool DEFAULT_ROTATION_LOCK = true;
 static bool        s_rotationLocked = DEFAULT_ROTATION_LOCK;
 static bool        s_aura = true;
 static bool        s_detXp = true;
+static bool        s_lavaLamp = true;
+static bool        s_seasonal = true;     // SEASONAL: AUTO (the December look) or OFF
+static uint16_t    s_seasonAsk = 0;       // the year the HOLIDAY MODE card last asked
+// Preserve the plain alert as the default on DNSP's CYD. Optional skins are
+// selected explicitly, so updating does not add motion to an existing setup.
+static const uint8_t DEFAULT_ALERT_SKIN = 0; // TRAIL
+static uint8_t     s_alertSkin = DEFAULT_ALERT_SKIN;
+static bool       s_alertAnimate = true;
+static bool        s_alertSunset = true;
 // Eight is the ceiling because the radio's own squad ring holds eight (see
 // SQUAD_N in mesh.cpp). A menu that offered thirty would be offering something
 // the hardware cannot hear: the ninth board in the room evicts the first, and
@@ -69,7 +84,9 @@ static bool        s_backgroundLocked = false;
 static uint8_t     s_deskBg     = 255;     // 255: not picked yet, follow s_background
 static bool        s_deskActive = false;
 static uint8_t     s_clockFont     = 0;   // 0 segments, 1 Bangers
-static uint8_t     s_clockSize     = 1;   // 0 small, 1 medium, 2 large
+static uint8_t     s_clockSize     = 1;   // 0 small, 1 medium, 2 large, 3 XL
+static bool        s_deskAlertFull = false;   // a desk detection opens the full ALERT by itself
+static bool        s_deskAlertBig  = false;   // the desk alert: a near full-screen box, not the small card
 static uint8_t     s_clockBackdrop = 0;   // 0 plain, 1 rain, 2 snow, 3 toasters, 4 fire, 5 stars, 6 fireflies
 static bool        s_clock24Hour   = false;
 // FONTS: per kind of text, 0..4 for -2..+2 around the built size (2 is as
@@ -90,13 +107,13 @@ static const uint8_t CLOCK_BG_N  = 7;
 // rather than on type, so with an exact-match signature every one of them
 // would take over the display. Off by default, one tap away in DETECTION
 // FILTER, and everything about the detection itself is honest either way.
-static const uint32_t DEFAULT_OFF = (1u << (uint8_t)DetectionType::IBEACON) | (1u << (uint8_t)DetectionType::TILE);
+static const uint32_t DEFAULT_OFF = (1u << (uint8_t)DetectionType::LISTENER) | (1u << (uint8_t)DetectionType::IBEACON) | (1u << (uint8_t)DetectionType::TILE);
 
 // typeEnabled()'s comment. Default has bits 1..(COUNT-1) set (every real
 // type on), computed once at namespace-init time rather than a hand-
 // maintained literal so it can never drift out of sync with COUNT.
 // 32-bit, not 16. DetectionType::COUNT reached 17 when IBEACON was added
-// (and 18 with HACKER),
+// (18 with HACKER, 19 with LORAWAN),
 // and bit 16 does not exist in a uint16_t -- the shift is undefined and the
 // last type silently loses its switch. NVS has always stored this through
 // putUInt/getUInt, so the saved format is unchanged and nothing migrates.
@@ -116,6 +133,7 @@ static constexpr uint8_t DEFAULT_DISPLAY_MHZ = 40;
 #endif
 static Confidence  s_minConf    = Confidence::LOW_CONF;
 static bool        s_boringMode = false;
+static bool s_terminalMode = false;
 static bool        s_glitchEffects = true;
 
 // ---- power saver ---------------------------------------------------------
@@ -398,25 +416,28 @@ void adjustSoundVolume(int8_t delta) {
 uint8_t loraMode()  { return s_loraMode; }
 void cycleLoraMode() { s_loraMode = (uint8_t)((s_loraMode + 1) % 3); s_prefs.putUChar("loraMode", s_loraMode); }
 uint8_t loraListen() { return s_loraListen; }
-// BOTH, MESHTASTIC, MESHCORE, OFF, and round.
+// BOTH, MESHTASTIC, MESHCORE, LORAWAN, OFF, and round. 0-3 are a bit each
+// for the two meshes, which the LORA page reads as such; 4 is neither of
+// them: the radio parked on LoRaWAN's downlink channel, where the meshes are
+// not heard and the LORAWAN detection is.
 void cycleLoraListen() {
-    static const uint8_t NEXT[4] = { 3, 2, 0, 1 };
-    s_loraListen = NEXT[s_loraListen & 3];
+    static const uint8_t NEXT[5] = { 3, 2, 4, 1, 0 };
+    s_loraListen = NEXT[s_loraListen <= 4 ? s_loraListen : 0];
     s_prefs.putUChar("loraLstn", s_loraListen);
 }
-void setLoraListen(uint8_t v) { s_loraListen = v & 3; s_prefs.putUChar("loraLstn", s_loraListen); }
+void setLoraListen(uint8_t v) { s_loraListen = v > 4 ? 3 : v; s_prefs.putUChar("loraLstn", s_loraListen); }
 const char* loraListenName() {
-    static const char* const N[4] = { "OFF", "MESHTASTIC", "MESHCORE", "BOTH" };
-    return N[s_loraListen & 3];
+    static const char* const N[5] = { "OFF", "MESHTASTIC", "MESHCORE", "BOTH", "LORAWAN" };
+    return N[s_loraListen <= 4 ? s_loraListen : 3];
 }
 uint8_t loraTxDbm() { return s_loraTx; }
 void cycleLoraTx() {
-    s_loraTx = s_loraTx == 0 ? 10 : s_loraTx == 10 ? 20 : 0;
+    s_loraTx = s_loraTx == 0 ? 10 : s_loraTx == 10 ? 20 : s_loraTx == 20 ? 22 : 0;
     s_prefs.putUChar("loraTx", s_loraTx);
 }
-const char* loraTxName() { return s_loraTx == 0 ? "OFF" : s_loraTx == 10 ? "10 dBm" : "20 dBm"; }
+const char* loraTxName() { return s_loraTx == 0 ? "OFF" : s_loraTx == 10 ? "10 dBm" : s_loraTx == 20 ? "20 dBm" : "22 dBm"; }
 uint8_t loraRegion() { return s_loraRegion; }
-void setLoraRegion(uint8_t r) { s_loraRegion = r > 2 ? 0 : r; s_prefs.putUChar("loraRgn", s_loraRegion); }
+void setLoraRegion(uint8_t r) { s_loraRegion = r > 3 ? 0 : r; s_prefs.putUChar("loraRgn", s_loraRegion); }   // 0 AUTO, 1 EU, 2 US, 3 AU
 uint8_t loraFocus() { return s_loraFocus; }
 void setLoraFocus(uint8_t ix) { s_loraFocus = ix; s_prefs.putUChar("loraFocus", ix); }
 // Keys: 8, 9, 9 and 9 characters, inside NVS's limit of 15, and none of them is
@@ -490,6 +511,10 @@ void load() {
     s_inverted   = s_prefs.getBool("inv", false);
     s_rgbSwapped = s_prefs.getBool("rgbswap", false);
     s_colorChecked = s_prefs.getBool("colorchk", false);
+#if defined(TAB5)
+    s_tab5Flip    = s_prefs.getBool("t5flip", false);
+    s_tab5Checked = s_prefs.getBool("t5chk", false);
+#endif
     // 120 and 70: chosen by eye on two boards the day the frame rate doubled
     // (2026-09-20), against 62 and 100, and kept.
     s_mascotPace   = (uint16_t)s_prefs.getUInt("pace", 120);
@@ -526,15 +551,27 @@ void load() {
     // anything about the aura, and should see it once before deciding.
     s_aura           = s_prefs.getBool("aura", true);
     s_detXp          = s_prefs.getBool("detxp", true);
+    s_lavaLamp       = s_prefs.getBool("lavalamp", true);
+    s_seasonal       = s_prefs.getBool("seasonal", true);
+    s_seasonAsk      = (uint16_t)s_prefs.getUInt("seasonAsk", 0);
+    s_alertSkin      = s_prefs.getUChar("askin", DEFAULT_ALERT_SKIN);
+    // A pick this board does not carry (a settings file from a bigger board,
+    // or a list that has since shrunk) comes up as the default instead.
+    if (!AlertSkin::available(s_alertSkin)) s_alertSkin = DEFAULT_ALERT_SKIN;
+    // Stored as it was when it had three steps: 2 was OFF.
+    s_alertAnimate   = s_prefs.getUChar("amotion", 0) != 2;
+    s_alertSunset    = s_prefs.getBool("asunset", true);
     s_rotation = s_prefs.getUChar("rot", DEFAULT_ROTATION);
     if (s_rotation > 3) s_rotation = DEFAULT_ROTATION;
-#if defined(TDECK_PLUS)
-    s_rotation = DEFAULT_ROTATION;   // landscape, keyboard down: the one way the T-Deck is held
+#if defined(TDECK_PLUS) || defined(MEOWKIT)
+    s_rotation = DEFAULT_ROTATION;   // landscape: the one way the T-Deck (keyboard down) and the MeowKit (controls either side) are held
 #endif
     s_backgroundLocked = s_prefs.getBool("bglock", false);
     s_deskBg = s_prefs.getUChar("deskBg", 255);
     s_clockFont     = s_prefs.getUChar("clkfont", 0);
     s_clockSize     = s_prefs.getUChar("clksize", 1);
+    s_deskAlertBig  = s_prefs.getBool("dskabig", false);
+    s_deskAlertFull = s_prefs.getBool("dskafull", false);
     for (int i = 0; i < (int)FontKind::COUNT; i++) {
         s_fontStep[i] = s_prefs.getUChar(FONT_KEYS[i], 2);
         if (s_fontStep[i] > 4) s_fontStep[i] = 2;
@@ -544,7 +581,7 @@ void load() {
     s_clockBackdrop = s_prefs.getUChar("clkbg", 0);
     s_clock24Hour   = s_prefs.getBool("clk24", false);
     if (s_clockFont > 1)     s_clockFont = 0;
-    if (s_clockSize > 2)     s_clockSize = 1;
+    if (s_clockSize > 3)     s_clockSize = 1;
     if (s_clockBackdrop >= CLOCK_BG_N) s_clockBackdrop = 0;
     if (s_deskBg != 255 && s_deskBg >= BACKGROUND_COUNT) s_deskBg = 255;
     s_displayMhz = s_prefs.getUChar("dispMHz", DEFAULT_DISPLAY_MHZ);
@@ -560,6 +597,7 @@ void load() {
     s_minConf    = (Confidence)s_prefs.getUChar("conf", (uint8_t)Confidence::LOW_CONF);
     if ((uint8_t)s_minConf > (uint8_t)Confidence::HIGH_CONF) s_minConf = Confidence::LOW_CONF;
     s_boringMode = s_prefs.getBool("boring", false);
+    s_terminalMode = s_prefs.getBool("terminal", false);
     s_glitchEffects = s_prefs.getBool("glitchfx", true);
     // BLACK only exists while boring mode does. A board that saved it and
     // then had boring mode turned off -- or one restored from someone
@@ -621,10 +659,10 @@ void load() {
     s_loraFocus    = s_prefs.getUChar("loraFocus", 0);
     s_loraRegion   = s_prefs.getUChar("loraRgn", 0);
     s_loraListen   = s_prefs.getUChar("loraLstn", 3);
-    if (s_loraListen > 3) s_loraListen = 3;
+    if (s_loraListen > 4) s_loraListen = 3;
     s_loraTx = s_prefs.getUChar("loraTx", 0);
-    if (s_loraTx != 10 && s_loraTx != 20) s_loraTx = 0;
-    if (s_loraRegion > 2) s_loraRegion = 0;
+    if (s_loraTx != 10 && s_loraTx != 20 && s_loraTx != 22) s_loraTx = 0;   // 22 came with #138 and was lost at every restart
+    if (s_loraRegion > 3) s_loraRegion = 0;
     // False, every time, unless somebody has said otherwise on this board.
     s_loraLookups  = s_prefs.getBool("loraLkup", false);
     s_loraLkCall   = s_prefs.getBool("loraLkCal", false);
@@ -723,8 +761,19 @@ uint8_t     clockFont()         { return s_clockFont; }
 const char* clockFontName()     { return s_clockFont ? "BANGERS" : "DIGITAL"; }
 void        cycleClockFont()    { s_clockFont = (uint8_t)((s_clockFont + 1) % 2); s_prefs.putUChar("clkfont", s_clockFont); }
 uint8_t     clockSize()         { return s_clockSize; }
-const char* clockSizeName()     { static const char* const N[3] = { "SMALL", "MEDIUM", "LARGE" }; return N[s_clockSize]; }
-void        cycleClockSize()    { s_clockSize = (uint8_t)((s_clockSize + 1) % 3); s_prefs.putUChar("clksize", s_clockSize); }
+const char* clockSizeName()     { static const char* const N[4] = { "SMALL", "MEDIUM", "LARGE", "X-LARGE" }; return N[s_clockSize]; }
+void        cycleClockSize()    { s_clockSize = (uint8_t)((s_clockSize + 1) % 4); s_prefs.putUChar("clksize", s_clockSize); }
+bool        deskAlertBig()      { return s_deskAlertBig; }
+bool        deskAlertFull()     { return s_deskAlertFull; }
+// CARD -> BIG CARD -> FULL SCREEN -> CARD, kept as the two switches.
+void        cycleDeskAlert() {
+    if (s_deskAlertFull)     { s_deskAlertFull = false; s_deskAlertBig = false; }
+    else if (s_deskAlertBig) { s_deskAlertFull = true; }
+    else                     { s_deskAlertBig = true; }
+    s_prefs.putBool("dskafull", s_deskAlertFull);
+    s_prefs.putBool("dskabig", s_deskAlertBig);
+}
+const char* deskAlertName() { return s_deskAlertFull ? "FULL SCREEN" : s_deskAlertBig ? "BIG CARD" : "CARD"; }
 uint8_t     clockBackdrop()     { return s_clockBackdrop; }
 const char* clockBackdropName() {
     static const char* const N[CLOCK_BG_N] = { "PLAIN", "RAIN", "SNOW", "TOASTERS", "FIRE", "STARFIELD", "FIREFLIES" };
@@ -765,12 +814,18 @@ bool previewBackground(Background b) {
     return true;
 }
 
+// A tap on the screen edge steps the background, and a flash write in the
+// same frame stalls the very frame that should show the new one (and a
+// row of taps is a row of writes). The choice is saved once the taps stop.
+static const uint32_t BG_SAVE_AFTER_MS = 1500;
+static uint32_t s_bgDirtyAt = 0;   // 0 = saved
+
 void cycleBackground() {
     for (uint8_t i = 0; i < BACKGROUND_COUNT; i++) {
         s_background = (Background)(((uint8_t)s_background + 1) % BACKGROUND_COUNT);
         if (backgroundSelectable(s_background)) break;
     }
-    s_prefs.putUChar("bg", (uint8_t)s_background);
+    s_bgDirtyAt = millis() | 1u;
 }
 
 void cyclePrevBackground() {
@@ -778,7 +833,14 @@ void cyclePrevBackground() {
         s_background = (Background)(((uint8_t)s_background + BACKGROUND_COUNT - 1) % BACKGROUND_COUNT);
         if (backgroundSelectable(s_background)) break;
     }
-    s_prefs.putUChar("bg", (uint8_t)s_background);
+    s_bgDirtyAt = millis() | 1u;
+}
+
+void tick(uint32_t now) {
+    if (s_bgDirtyAt && now - s_bgDirtyAt >= BG_SAVE_AFTER_MS) {
+        s_bgDirtyAt = 0;
+        s_prefs.putUChar("bg", (uint8_t)s_background);
+    }
 }
 
 bool inverted() { return s_inverted; }
@@ -801,6 +863,17 @@ void markColorChecked() {
     s_colorChecked = true;
     s_prefs.putBool("colorchk", true);
 }
+
+#if defined(TAB5)
+bool tab5Flip() { return s_tab5Flip; }
+void setTab5Flip(bool on) { s_tab5Flip = on; s_prefs.putBool("t5flip", on); }
+bool tab5Checked() { return s_tab5Checked; }
+void markTab5Checked() { s_tab5Checked = true; s_prefs.putBool("t5chk", true); }
+void resetTab5Check() {
+    s_tab5Checked = false; s_prefs.putBool("t5chk", false);
+    s_tab5Flip = false;    s_prefs.putBool("t5flip", false);
+}
+#endif
 
 bool infoPrimerShown() { return s_infoPrimerShown; }
 
@@ -848,6 +921,50 @@ void setFontStep(FontKind k, uint8_t step) {
 void toggleDetXp() {
     s_detXp = !s_detXp;
     s_prefs.putBool("detxp", s_detXp);
+}
+
+uint8_t alertSkin() { return s_alertSkin; }
+void setAlertSkin(uint8_t id) {
+    if (!AlertSkin::available(id)) id = DEFAULT_ALERT_SKIN;
+    s_alertSkin = id;
+    s_prefs.putUChar("askin", s_alertSkin);
+}
+// The next (or the one before) of the skins this board carries.
+void cycleAlertSkin(bool back) {
+    uint8_t id = s_alertSkin;
+    for (uint8_t k = 0; k < AlertSkin::COUNT; k++) {
+        id = (uint8_t)((id + (back ? AlertSkin::COUNT - 1 : 1)) % AlertSkin::COUNT);
+        if (AlertSkin::available(id)) break;
+    }
+    setAlertSkin(id);
+}
+bool alertAnimate() { return s_alertAnimate; }
+void toggleAlertAnimate() {
+    s_alertAnimate = !s_alertAnimate;
+    s_prefs.putUChar("amotion", s_alertAnimate ? 0 : 2);
+}
+bool alertSunset() { return s_alertSunset; }
+void toggleAlertSunset() {
+    s_alertSunset = !s_alertSunset;
+    s_prefs.putBool("asunset", s_alertSunset);
+}
+
+bool seasonal() { return s_seasonal; }
+void setSeasonal(bool on) {
+    s_seasonal = on;
+    s_prefs.putBool("seasonal", s_seasonal);
+}
+void toggleSeasonal() { setSeasonal(!s_seasonal); }
+uint16_t seasonAskedYear() { return s_seasonAsk; }
+void setSeasonAskedYear(uint16_t y) {
+    s_seasonAsk = y;
+    s_prefs.putUInt("seasonAsk", s_seasonAsk);
+}
+
+bool lavaLamp() { return s_lavaLamp; }
+void toggleLavaLamp() {
+    s_lavaLamp = !s_lavaLamp;
+    s_prefs.putBool("lavalamp", s_lavaLamp);
 }
 
 void toggleAura() {
@@ -930,6 +1047,8 @@ void stepTimeZone(int dir) {
     Clock::applyZone(s_timeZone);
 }
 
+bool terminalMode() { return s_terminalMode; }
+void toggleTerminalMode() { s_terminalMode = !s_terminalMode; s_prefs.putBool("terminal", s_terminalMode); }
 bool boringMode() { return s_boringMode; }
 
 void toggleBoringMode() {
@@ -1162,12 +1281,15 @@ void cycleSquachySize() {
 bool typeEnabled(DetectionType t) {
     uint8_t idx = (uint8_t)t;
     if (idx == 0 || idx >= (uint8_t)DetectionType::COUNT) return true;  // UNKNOWN, or out of range -- never gated
+    // MY ALERTS has no row in TYPE FILTER: the list is its switch, and an
+    // empty list matches nothing.
+    if (t == DetectionType::MINE) return true;
     return (s_typeMask & (1u << idx)) != 0;
 }
 
 void toggleType(DetectionType t) {
     uint8_t idx = (uint8_t)t;
-    if (idx == 0 || idx >= (uint8_t)DetectionType::COUNT) return;
+    if (idx == 0 || idx >= (uint8_t)DetectionType::COUNT || t == DetectionType::MINE) return;
     s_typeMask ^= (1u << idx);
     s_prefs.putUInt("typemask", s_typeMask);
     // Stamped alongside the mask so a later firmware can tell which
@@ -1177,8 +1299,8 @@ void toggleType(DetectionType t) {
 
 uint8_t enabledTypeCount() {
     uint8_t n = 0;
-    for (uint8_t t = 1; t < (uint8_t)DetectionType::COUNT; t++) {
-        if (s_typeMask & (1u << t)) n++;
+    for (uint8_t i = 0; i < CATALOGUE_N; i++) {
+        if (s_typeMask & (1u << (uint8_t)catalogueAt(i))) n++;
     }
     return n;
 }

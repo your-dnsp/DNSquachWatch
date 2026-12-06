@@ -51,7 +51,7 @@ namespace Settings {
     void       cyclePalette();       // advances+wraps, persists, applies to Theme
 
     Background background();
-    void       cycleBackground();    // advances+wraps, persists
+    void       cycleBackground();    // advances+wraps, persists (saved by tick() once the taps stop)
     // For the bench: this session only, NOT saved, so the owner's own pick
     // is back at the next boot. Refuses a background the menu cannot reach.
     bool       previewBackground(Background b);
@@ -70,7 +70,8 @@ namespace Settings {
     Background deskBackground();
 
     // The desk clock. FONT: 0 the segment digits, 1 Bangers. SIZE: 0 small,
-    // 1 medium (the size it has always been), 2 large. BACKDROP: what plays
+    // 1 medium (the size it has always been), 2 large, 3 X-LARGE (half as big
+    // again as medium, held back where it would not fit). BACKDROP: what plays
     // inside its plate -- 0 plain, 1 digital rain, 2 snow, 3 flying toasters,
     // 4 fire, 5 starfield, 6 fireflies. The time format is 12 or 24 hour.
     uint8_t     clockFont();
@@ -79,6 +80,15 @@ namespace Settings {
     uint8_t     clockSize();
     const char* clockSizeName();
     void        cycleClockSize();
+    // DESK ALERT, what a catch does on the desk (PR #112 by GreyFox01):
+    // CARD, the small card at the bottom left (the default, as it always was);
+    // BIG CARD, a box filling most of the screen for its few seconds; FULL
+    // SCREEN, straight to the ALERT screen as CLEAR does. A tap on either card
+    // opens the full alert.
+    bool        deskAlertFull();
+    bool        deskAlertBig();
+    void        cycleDeskAlert();
+    const char* deskAlertName();
     uint8_t     clockBackdrop();
     const char* clockBackdropName();
     void        cycleClockBackdrop();
@@ -86,6 +96,7 @@ namespace Settings {
     bool        clock24Hour();
     void        toggleClock24Hour();
     void       cyclePrevBackground(); // same, but backward
+    void       tick(uint32_t now);    // from loop(): writes a background choice once the taps stop
 
     // Disables the two CLEAR-screen gestures that cycle background
     // (the left/right edge-zone tap, and boring mode's "tap anywhere"
@@ -120,6 +131,17 @@ namespace Settings {
     bool       colorChecked();
     void       markColorChecked();
 
+#if defined(TAB5)
+    // The Tab5's SCREEN CHECK (main.cpp, runTab5ScreenCheck): whether the
+    // picture is turned half a turn (some units show ours upside down), and
+    // whether the check has been finished. Both survive a reboot.
+    bool       tab5Flip();
+    void       setTab5Flip(bool on);
+    bool       tab5Checked();
+    void       markTab5Checked();
+    void       resetTab5Check();    // forget the answer and the flip: the check runs again
+#endif
+
     // Whether the RSSI/confidence primer (see DetectionInfo::
     // rssiConfidencePrimer()) has ever been shown -- gates it to
     // appear exactly once, the first time anyone taps MORE INFO on a
@@ -151,6 +173,33 @@ namespace Settings {
     // the full counter rows at the bottom, as before v1.31.0).
     bool       detXp();
     void       toggleDetXp();
+    // LAVA LAMP on the APPEARANCE page, on boards with a battery: the home
+    // screen's battery lamp, on (the default) or off (issue #132).
+    bool       lavaLamp();
+    void       toggleLavaLamp();
+    // SEASONAL on the APPEARANCE page: AUTO shows the December look from
+    // December 1 to 26 (december.h); OFF never does. The HOLIDAY MODE card
+    // asks once a year, and the year it last asked is kept so it does not
+    // ask again.
+    bool       seasonal();
+    void       setSeasonal(bool on);
+    void       toggleSeasonal();
+    uint16_t   seasonAskedYear();
+    void       setSeasonAskedYear(uint16_t year);
+
+    // ALERT CARD on the APPEARANCE page (see alert_skin.h): which window the
+    // alert card is drawn in (0 is the TRAIL card itself, then the eleven
+    // operating-system skins), whether the window opens with its animation,
+    // and whether the skins that sit on a desk show the sunset behind the
+    // window or a plain colour. Panels too small for a window keep TRAIL
+    // whatever the pick.
+    uint8_t    alertSkin();
+    void       setAlertSkin(uint8_t id);
+    void       cycleAlertSkin(bool back);
+    bool       alertAnimate();
+    void       toggleAlertAnimate();
+    bool       alertSunset();
+    void       toggleAlertSunset();
 
     // FONTS on the APPEARANCE page: a slider per kind of text, around the
     // size each board was built with. 0..4 for -2..+2; 2 is as built. Theme
@@ -176,6 +225,8 @@ namespace Settings {
     // this only turns off Squachy's on-screen presence (the CLEAR-
     // screen mascot/animations/speech bubbles and the boot-splash
     // cameo) for anyone who just wants a plain detector.
+    bool       terminalMode();
+    void       toggleTerminalMode();
     bool       boringMode();
     void       toggleBoringMode();
 
@@ -344,13 +395,13 @@ namespace Settings {
     // default: the radio takes turns between the two). Applied by
     // Lora::applyListen().
     uint8_t     loraListen();
-    void        setLoraListen(uint8_t v);   // 0 off, 1 Meshtastic, 2 MeshCore, 3 both
+    void        setLoraListen(uint8_t v);   // 0 off, 1 Meshtastic, 2 MeshCore, 3 both, 4 LoRaWAN
     void        cycleLoraListen();
     const char* loraListenName();
     // LORA TX (the T-Deck): what the chats' compose line sends at. 0 = off,
     // else dBm. Off by default: a sniffer that talks is opt-in.
     uint8_t     loraTxDbm();
-    void        cycleLoraTx();         // OFF -> 10 dBm -> 20 dBm -> OFF
+    void        cycleLoraTx();         // OFF -> 10 dBm -> 20 dBm -> 22 dBm -> OFF
     const char* loraTxName();
     uint8_t     loraRegion();
     void        setLoraRegion(uint8_t r);

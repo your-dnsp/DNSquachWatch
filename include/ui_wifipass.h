@@ -29,3 +29,5 @@ const char*    uiWifiPassSsid();
 void           uiWifiPassClear();
 
 void uiWifiPassRedrawAll();
+
+void uiWifiPassInitText(TFT_eSPI&,const char*,const char*,const char*,uint8_t,bool);

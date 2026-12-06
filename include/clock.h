@@ -127,3 +127,5 @@ void pollSerial();
 
 }  // namespace Clock
 
+
+namespace Clock { uint8_t guessBoots(); }

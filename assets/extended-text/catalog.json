@@ -1,0 +1,2094 @@
+{
+  "format": 1,
+  "content_version": "v1.11",
+  "records": [
+    {
+      "key": "device/FPV/FPV EQUIPMENT",
+      "text": "An ExpressLRS setup or Backpack network. It can belong to a receiver or transmitter accessory. Names can be imitated. This is an equipment clue, not proof of an airborne drone."
+    },
+    {
+      "key": "device/HACKER/FLIPPER ZERO",
+      "text": "A Flipper Zero: a pocket tool for radio, NFC, RFID and infrared. Mostly a hobby toy, but it can replay signals, copy badges and flood phones with fake Bluetooth popups."
+    },
+    {
+      "key": "device/HACKER/PWNAGOTCHI",
+      "text": "A Pwnagotchi: a tiny computer that collects WiFi handshakes so passwords can be cracked later. It broadcasts its own name and catch count to find others like it -- that is what matched."
+    },
+    {
+      "key": "device/HACKER/PINEAPPLE",
+      "text": "A Hak5 WiFi Pineapple, spotted by its setup network. It pretends to be WiFi your phone already trusts and watches whatever joins. Security testers carry them; so do people up to no good."
+    },
+    {
+      "key": "device/HACKER/DEAUTHER",
+      "text": "An ESP8266 or ESP32 deauther, spotted by its default network name, \"pwned\". It kicks devices off WiFi on command. Popular with hobbyists -- or it is just somebody's joke network name."
+    },
+    {
+      "key": "device/HACKER/HAK5 ADDRESS",
+      "text": "A made-up MAC address Hak5 gear likes to use. Anyone can set one, so it is a hint rather than an ID: maybe a Pineapple, maybe a coincidence. Graded low on purpose."
+    },
+    {
+      "key": "device/FLOCK/FLOCK POWER",
+      "text": "The Bluetooth name of a Flock Safety external battery, which runs cameras on poles with no mains power. A matching name is a clue, not proof: names can be imitated."
+    },
+    {
+      "key": "device/FLOCK/FLOCK SETUP",
+      "text": "A network name matching Flock's setup pattern. It may indicate installation or servicing, but network names can be imitated; confirm the camera separately."
+    },
+    {
+      "key": "device/FLOCK/FLOCK CAMERA",
+      "text": "The MAC prefix matches Flock Safety's registered block. This is stronger evidence than a shared chip prefix, but does not prove the model, owner, or presence of a camera."
+    },
+    {
+      "key": "device/FLOCK/FLOCK BLE",
+      "text": "Bluetooth from Flock gear: a XUNTONG radio (Flock's supplier), Flock's own accessory service, or a battery pack named by a bare serial number. XUNTONG sells to others and a number is just a number -- a lead."
+    },
+    {
+      "key": "device/FLOCK/FLOCK HOTSPOT",
+      "text": "A network called Flock Camera net., which a Flock camera has been caught putting up. This is a naming-pattern clue; SSIDs can be copied."
+    },
+    {
+      "key": "device/FLOCK/LITEON CHIP",
+      "text": "A Liteon wireless module. Flock hardware has used them, and so have millions of laptops. A maybe, not a match."
+    },
+    {
+      "key": "device/FLOCK/WIFI MODULE",
+      "text": "A USI or Silicon Labs wireless module. Other Flock detectors have caught Flock cameras on these blocks, and the same modules sit in plenty of other gadgets. A maybe, not a match."
+    },
+    {
+      "key": "device/FLOCK/FACTORY MAC",
+      "text": "An address still set to the Qualcomm chip's factory default, which a Flock camera's WiFi chip ships with. Most finished products replace it, so it is rare to see -- but not only Flock forgets to."
+    },
+    {
+      "key": "device/FLOCK/FLOCK MAYBE",
+      "text": "An address other Flock detectors list, but whose registration does not say Flock -- or names nobody. Kept because it has turned up on Flock gear; graded low because nothing proves it."
+    },
+    {
+      "key": "device/AXON/AXON BODY 2",
+      "text": "An Axon body camera's own WiFi, up while it pairs or offloads video. Worn by police officers: it means a camera is near, not necessarily one pointed at you."
+    },
+    {
+      "key": "device/AXON/AXON BODY 3",
+      "text": "An Axon body camera's own WiFi, up while it pairs or offloads video. Worn by police officers: it means a camera is near, not necessarily one pointed at you."
+    },
+    {
+      "key": "device/AXON/AXON BODY 4",
+      "text": "An Axon body camera's own WiFi, up while it pairs or offloads video. Worn by police officers: it means a camera is near, not necessarily one pointed at you."
+    },
+    {
+      "key": "device/AXON/AXON NETWORK",
+      "text": "A network named AXON-, which Axon uses on its field equipment. It points to police gear nearby: a camera, a charging dock or an in-car system."
+    },
+    {
+      "key": "device/AXON/AXON TASER",
+      "text": "A radio on Axon's own registered block, from its days as TASER International. Axon body cameras and TASERs both carry these."
+    },
+    {
+      "key": "device/AXON/AXON BODYCAM",
+      "text": "An address other detectors tie to modern Axon body cameras. A lead rather than proof, so it is graded low."
+    },
+    {
+      "key": "device/AXON/AXON SIGNAL",
+      "text": "Axon Signal: small Bluetooth sensors on holsters and patrol cars that tell nearby body cameras to start recording when a gun is drawn or the lights go on. Graded low."
+    },
+    {
+      "key": "device/AXON/AXON BODY CAM",
+      "text": "An Axon body camera, by the BWCDEVICE tag it puts in its own Bluetooth broadcast. Real cams carried it in field tests, and it survives Axon changing addresses. The tag does not report whether the camera is recording."
+    },
+    {
+      "key": "device/AXON/BODYWORN",
+      "text": "Utility's BodyWorn: a police body camera system. This is its activation remote, which officers clip on to start the camera recording."
+    },
+    {
+      "key": "device/AXON/WATCHGUARD",
+      "text": "A radio on WatchGuard Video's block: Motorola's police body cameras and in-car video. Not the firewall company of the same name."
+    },
+    {
+      "key": "device/AXON/DIGITAL ALLY",
+      "text": "A radio on Digital Ally's block: body cameras and in-car video for police, ambulance and security fleets."
+    },
+    {
+      "key": "device/ALPR/MOTOROLA",
+      "text": "A radio on a Motorola Solutions block. Motorola owns Vigilant, a big plate-reader maker, but also makes police radios and much else: a possible plate reader, not a sure one."
+    },
+    {
+      "key": "device/ALPR/GENETEC",
+      "text": "A Genetec vendor-prefix match. Genetec offers AutoVu license-plate readers and other products. This prefix alone does not identify an ALPR camera; model support is unvalidated."
+    },
+    {
+      "key": "device/SKIMMER/HC-05 MODULE",
+      "text": "An HC-series Bluetooth serial module: the $3 part hidden in gas-pump and ATM skimmers. Hobby projects use it too, so where you are matters. At a pump, take it seriously."
+    },
+    {
+      "key": "device/SKIMMER/RN42 MODULE",
+      "text": "An RN42 Bluetooth serial module, common in electronics projects and in older card skimmers. Near a card reader, worth a second look."
+    },
+    {
+      "key": "device/SKIMMER/BT04-A",
+      "text": "A BT04-A Bluetooth serial module, a cheap HC-05 alternative. Fine inside a robot; suspicious inside a card reader."
+    },
+    {
+      "key": "device/SKIMMER/LINVOR",
+      "text": "An HC-06-style module on the prefix its linvor boards use: a Bluetooth serial link of the kind skimmers use to hand over stolen card numbers."
+    },
+    {
+      "key": "device/SKIMMER/BT SERIAL",
+      "text": "Something offering a Bluetooth serial port, the link skimmers use to pass on stolen card data. Printers, scanners and car dongles use it too -- where you are is the tell."
+    },
+    {
+      "key": "device/CAMERA/WYZE",
+      "text": "A Wyze camera or smart-home device, on Wyze's own registered block. Cheap, popular home cameras, often pointed at front doors and driveways."
+    },
+    {
+      "key": "device/CAMERA/SIMPLISAFE",
+      "text": "A SimpliSafe home-security device, on SimpliSafe's own registered block. It may be one of their cameras or their video doorbell, or the alarm's base station or keypad: they all share the block."
+    },
+    {
+      "key": "device/CAMERA/WYZE MODULE",
+      "text": "A wireless module of the kind Wyze builds its cameras around. Other gadgets use it too, so this one is a maybe."
+    },
+    {
+      "key": "device/CAMERA/AMAZON",
+      "text": "A radio on an Amazon block. Could be a Blink camera or a Ring device -- or an Echo, Fire TV or Kindle. Amazon's range is wide, so this is a medium guess."
+    },
+    {
+      "key": "device/CAMERA/HIKVISION",
+      "text": "A Hikvision camera: the world's biggest CCTV maker, barred from US government use over security and human-rights concerns, and common in shops and apartments."
+    },
+    {
+      "key": "device/CAMERA/REALTEK",
+      "text": "A Realtek WiFi chip. Plenty of cheap IP cameras use one -- so do routers, TVs and laptops. A weak camera guess."
+    },
+    {
+      "key": "device/CAMERA/ARLO",
+      "text": "An Arlo wireless security camera, battery powered and usually mounted outside homes."
+    },
+    {
+      "key": "device/CAMERA/BLINK",
+      "text": "A Blink camera or doorbell, Amazon's budget home-camera brand, usually battery powered on porches and windowsills."
+    },
+    {
+      "key": "device/CAMERA/TUYA",
+      "text": "A Tuya-based smart device. Tuya makes the module inside countless no-name cameras, plugs and bulbs sold under hundreds of brands: a camera is one possibility."
+    },
+    {
+      "key": "device/CAMERA/VERKADA",
+      "text": "A Verkada camera: cloud-managed cameras in schools, offices and shops. A 2021 breach exposed live feeds from about 150,000 of them."
+    },
+    {
+      "key": "device/CAMERA/AVIGILON",
+      "text": "An Avigilon camera, Motorola Solutions' business video line, found in offices, campuses and city systems."
+    },
+    {
+      "key": "device/CAMERA/AXIS",
+      "text": "An Axis Communications network camera, from one of the oldest professional CCTV makers. Common in shops, transit and city surveillance."
+    },
+    {
+      "key": "device/CAMERA/I-PRO",
+      "text": "An i-PRO camera: Panasonic's old security business, making CCTV and police body cameras. Found in cities, campuses and patrol cars."
+    },
+    {
+      "key": "device/CAMERA/DASHCAM",
+      "text": "A dashcam's own WiFi, up for its phone app: the car it sits in is close and its camera is rolling. They film whatever is ahead, you included; some film the cabin too. Most only put the network up while the app is open."
+    },
+    {
+      "key": "device/CAMERA/FLEET CAMERA",
+      "text": "A fleet camera of the kind in delivery vans and trucks: road-facing, often driver-facing too, uploading clips over cellular. Samsara's block also covers its plain vehicle trackers, so that one is a weaker guess."
+    },
+    {
+      "key": "device/CAMERA/HIDDEN CAMERA",
+      "text": "A cheap WiFi camera in setup mode, putting up its own network under a name from its app's firmware. The mini and hidden cameras sold for home security do this until paired. In a rental, worth a look round the room."
+    },
+    {
+      "key": "device/AXON/AXON EQUIP",
+      "text": "Experimental Axon/TASER company or service signature. Multiple clues can corroborate it. This does not confirm a body camera, its operator or recording state."
+    },
+    {
+      "key": "device/FLOCK/FLOCK ACCESS",
+      "text": "Experimental battery/accessory signature reported by Flock firmware research. An accessory is not proof of a nearby ALPR camera. Shared radio suppliers alone do not identify a camera."
+    },
+    {
+      "key": "device/FLOCK/FLOCK NAME",
+      "text": "A Flock-like WiFi name, optionally corroborated by the vendor prefix. Names can be imitated. Visually verify nearby equipment before reporting it."
+    },
+    {
+      "key": "device/META/GLASSES",
+      "text": "Experimental combination of Luxottica/Meta fields or a glasses-like name. Not proof of recording. Glasses can capture without a phone connection; Bluetooth disconnection is not reliable protection."
+    },
+    {
+      "key": "device/META/META RADIO",
+      "text": "A Meta-related Bluetooth identifier. Other Meta products or software may share it. This single clue does not confirm camera glasses or recording."
+    },
+    {
+      "key": "device/META/RAY-BAN META",
+      "text": "Ray-Ban Meta glasses, matched on the Bluetooth ID only they send. They take photos and video from the wearer's eye line; a small white LED is the only warning."
+    },
+    {
+      "key": "device/META/META DEVICE",
+      "text": "A Bluetooth radio from Meta. It could be camera glasses -- or a Quest headset or controller, which carry the same ID. Look for glasses before worrying."
+    },
+    {
+      "key": "device/META/LUXOTTICA",
+      "text": "A radio from Luxottica, the eyewear giant behind Ray-Ban and Oakley, which builds Meta's camera glasses."
+    },
+    {
+      "key": "device/META/SPECTACLES",
+      "text": "Snap Spectacles: camera glasses from Snapchat's maker that record clips from the wearer's point of view."
+    },
+    {
+      "key": "device/META/ROKID",
+      "text": "A radio on the block registered to Rokid's parent company. Rokid Glasses carry a camera; its other headsets do not. A weak guess, graded low."
+    },
+    {
+      "key": "device/META/VUZIX",
+      "text": "Vuzix smart glasses, sold mostly to warehouses, hospitals and police. Many models have a camera."
+    },
+    {
+      "key": "dex/FLOCK/lore",
+      "text": "A plate-reading camera on a pole, sold to towns by the subscription. Photographs every car that passes, keeps the plate, and shares the list with anyone else who pays."
+    },
+    {
+      "key": "dex/FLOCK/habitat",
+      "text": "Intersections. Car park exits. The one road into a subdivision."
+    },
+    {
+      "key": "dex/FLOCK/quip",
+      "text": "It photographs cars. I am not a car. Checkmate, Flock."
+    },
+    {
+      "key": "dex/FLOCK/hint",
+      "text": "Looks at every car that passes. On a pole, with a solar panel."
+    },
+    {
+      "key": "dex/AXON/lore",
+      "text": "The body camera on an officer's chest, and the holster that wakes it up. Talks Bluetooth to the phone on their belt, which is how it gives itself away."
+    },
+    {
+      "key": "dex/AXON/habitat",
+      "text": "Traffic stops. Anywhere with a badge in it."
+    },
+    {
+      "key": "dex/AXON/quip",
+      "text": "Say nothing. Say it slowly. I have practiced this."
+    },
+    {
+      "key": "dex/AXON/hint",
+      "text": "Worn on a chest. Comes with a badge attached."
+    },
+    {
+      "key": "dex/META/lore",
+      "text": "Sunglasses with a camera in the hinge, always paired to a phone. A small light says it is recording. The light is small on purpose."
+    },
+    {
+      "key": "dex/META/habitat",
+      "text": "Coffee shops. Tourist spots. The face of someone keen to tell you."
+    },
+    {
+      "key": "dex/META/quip",
+      "text": "They built cameras into glasses. I built a better hiding spot."
+    },
+    {
+      "key": "dex/META/hint",
+      "text": "Somebody is wearing this one. Look for the tiny light."
+    },
+    {
+      "key": "dex/SKIMMER/lore",
+      "text": "A card reader hiding inside a real one, usually at a pump. A cheap Bluetooth module inside so the thief can collect the cards from the car park without touching it."
+    },
+    {
+      "key": "dex/SKIMMER/habitat",
+      "text": "Fuel pumps. The cash machine nobody else uses."
+    },
+    {
+      "key": "dex/SKIMMER/quip",
+      "text": "Card skimmer! Do not swipe there. Do not swipe anywhere. Barter."
+    },
+    {
+      "key": "dex/SKIMMER/hint",
+      "text": "Lives inside a card slot. Named like a hobby kit."
+    },
+    {
+      "key": "dex/RAVEN/lore",
+      "text": "A gunshot detector. Microphones on a pole listen for bangs and tell a control room where they came from. It is also listening the rest of the time."
+    },
+    {
+      "key": "dex/RAVEN/habitat",
+      "text": "Street lights in the parts of town that got picked."
+    },
+    {
+      "key": "dex/RAVEN/quip",
+      "text": "Never seen one. Never heard one. That is kind of its whole deal."
+    },
+    {
+      "key": "dex/RAVEN/hint",
+      "text": "Listens for loud bangs. On poles in cities that can afford it."
+    },
+    {
+      "key": "dex/AIRTAG/lore",
+      "text": "Apple's little white puck. Chirps every two seconds to every iPhone in earshot, so Apple can tell its owner where it went. Changes its address every fifteen minutes to keep strangers guessing."
+    },
+    {
+      "key": "dex/AIRTAG/habitat",
+      "text": "Keychains. Luggage. The bottom of your car, if you are unlucky."
+    },
+    {
+      "key": "dex/AIRTAG/quip",
+      "text": "Not one of these was lost. Suspicious."
+    },
+    {
+      "key": "dex/AIRTAG/hint",
+      "text": "Small, white, round. Half the airport has one."
+    },
+    {
+      "key": "dex/DRONE/lore",
+      "text": "A drone announcing its own serial number, position and pilot, because the law now says it has to. The DEX reads it straight off the air."
+    },
+    {
+      "key": "dex/DRONE/habitat",
+      "text": "Parks. Beaches. Above your fence."
+    },
+    {
+      "key": "dex/DRONE/quip",
+      "text": "Who keeps launching those things? Tell me. I can take it."
+    },
+    {
+      "key": "dex/DRONE/hint",
+      "text": "Flies. Tells you where its pilot is standing. Rude, honestly."
+    },
+    {
+      "key": "dex/ALPR/lore",
+      "text": "A plate reader that is not a Flock: the older kind on a police car or a tow truck, reading every plate it drives past and keeping the ones it wants."
+    },
+    {
+      "key": "dex/ALPR/habitat",
+      "text": "The roof of a patrol car. The back of a tow truck."
+    },
+    {
+      "key": "dex/ALPR/quip",
+      "text": "Plate reader spotted. Classic. I have no plate. Classic."
+    },
+    {
+      "key": "dex/ALPR/hint",
+      "text": "Reads plates from a moving car. Motorola makes a lot of them."
+    },
+    {
+      "key": "dex/CAMERA/lore",
+      "text": "A network camera of the ordinary kind, from a vendor known for making them. Some watch a driveway. Some watch a whole car park. All of them are online."
+    },
+    {
+      "key": "dex/CAMERA/habitat",
+      "text": "Doorframes. Eaves. The corner of every shop."
+    },
+    {
+      "key": "dex/CAMERA/quip",
+      "text": "Camera detected. Smile, legend. Or do not. Your call."
+    },
+    {
+      "key": "dex/CAMERA/hint",
+      "text": "The plain kind. Under an eave, pointed at a door."
+    },
+    {
+      "key": "dex/SAMSUNG_TAG/lore",
+      "text": "Samsung's answer to the AirTag, found by every Galaxy phone that walks past. Same trick, different network, same rolling address."
+    },
+    {
+      "key": "dex/SAMSUNG_TAG/habitat",
+      "text": "Keyrings. Bags. Dog collars."
+    },
+    {
+      "key": "dex/SAMSUNG_TAG/quip",
+      "text": "Same trick as the apple one. I am fooled twice a day by it."
+    },
+    {
+      "key": "dex/SAMSUNG_TAG/hint",
+      "text": "A tracker that phones home through Galaxy phones."
+    },
+    {
+      "key": "dex/GOOGLE_TAG/lore",
+      "text": "A tracker on Google's Find My Device network: Chipolo, Pebblebee, Moto Tag. Every Android phone in range reports it, whether its owner is anywhere near."
+    },
+    {
+      "key": "dex/GOOGLE_TAG/habitat",
+      "text": "Wallets. Bikes. The remote."
+    },
+    {
+      "key": "dex/GOOGLE_TAG/quip",
+      "text": "Third network, same idea. Everyone wants to find the keys."
+    },
+    {
+      "key": "dex/GOOGLE_TAG/hint",
+      "text": "Found by Android phones. Several brands, one network."
+    },
+    {
+      "key": "dex/TILE/lore",
+      "text": "The tracker that came before the others. A small square that chirps when its app asks, and announces itself to every phone with the app installed."
+    },
+    {
+      "key": "dex/TILE/habitat",
+      "text": "Keys. Wallets. Attached to a cat, at least once."
+    },
+    {
+      "key": "dex/TILE/quip",
+      "text": "A tile. Not a floor tile. I checked. Twice."
+    },
+    {
+      "key": "dex/TILE/hint",
+      "text": "The square one. Older than the apple."
+    },
+    {
+      "key": "dex/RING/lore",
+      "text": "A doorbell with a camera in it, and the floodlight kind on the garage. Owned by Amazon. Footage has been handed to police without the owner being asked."
+    },
+    {
+      "key": "dex/RING/habitat",
+      "text": "Front doors. The whole street, one door at a time."
+    },
+    {
+      "key": "dex/RING/quip",
+      "text": "Doorbell camera. I do not knock. I loom."
+    },
+    {
+      "key": "dex/RING/hint",
+      "text": "On a front door. Has a button. Watches the street."
+    },
+    {
+      "key": "dex/DEAUTH/lore",
+      "text": "Not a device identification: repeated disconnect frames from one claimed transmitter. This can be a flood, but addresses can be spoofed and the observation does not prove intent."
+    },
+    {
+      "key": "dex/DEAUTH/habitat",
+      "text": "Busy WiFi, maintenance, testing, or deliberate disruption."
+    },
+    {
+      "key": "dex/DEAUTH/quip",
+      "text": "Go-away frames from one claimed address. Suspicious, not proof."
+    },
+    {
+      "key": "dex/DEAUTH/hint",
+      "text": "A burst of go-away frames. The source address may be disguised."
+    },
+    {
+      "key": "dex/EVILTWIN/lore",
+      "text": "A network wearing another network's name from a second, different box. Phones join it because the name matches, and then everything they send goes through the imposter."
+    },
+    {
+      "key": "dex/EVILTWIN/habitat",
+      "text": "Airports. Cafes. Anywhere a free network is expected."
+    },
+    {
+      "key": "dex/EVILTWIN/quip",
+      "text": "A network in disguise. I know a disguise when I see one. I am one."
+    },
+    {
+      "key": "dex/EVILTWIN/hint",
+      "text": "Two networks, one name, two different boxes."
+    },
+    {
+      "key": "dex/IBEACON/lore",
+      "text": "A proximity beacon. Shops and venues plant them so an app on your phone knows which aisle you are standing in. It exists to notice you walk past."
+    },
+    {
+      "key": "dex/IBEACON/habitat",
+      "text": "Shelves. Museum walls. Stadium concourses."
+    },
+    {
+      "key": "dex/IBEACON/quip",
+      "text": "It is not following me. It is waiting for me. That is worse."
+    },
+    {
+      "key": "dex/IBEACON/hint",
+      "text": "Fixed to a shelf or a wall. Waits for phones."
+    },
+    {
+      "key": "dex/HACKER/lore",
+      "text": "Radio-attack hardware announcing itself: a Flipper Zero, a Pwnagotchi, a WiFi Pineapple, an ESP deauther. Exact signatures only, so a match means the tool is in the room."
+    },
+    {
+      "key": "dex/HACKER/habitat",
+      "text": "Conferences. The back of a hoodie. Two tables over."
+    },
+    {
+      "key": "dex/HACKER/quip",
+      "text": "A radio-attack tool is in the room. Act natural. I am a lamp."
+    },
+    {
+      "key": "dex/HACKER/hint",
+      "text": "A pocket toy for attacking radios. It announces itself."
+    },
+    {
+      "key": "dex/FPV/lore",
+      "text": "An ExpressLRS setup network from a receiver, transmitter or backpack. An equipment clue, not proof of a drone in flight. Normal ELRS control traffic is not decoded here."
+    },
+    {
+      "key": "dex/FPV/habitat",
+      "text": "Workbenches. Flight bags. Pilots setting up their own equipment."
+    },
+    {
+      "key": "dex/FPV/quip",
+      "text": "Tiny aircraft, enormous enthusiasm. Mind the propellers."
+    },
+    {
+      "key": "dex/FPV/hint",
+      "text": "A setup network. Not a flight detector or video receiver."
+    },
+    {
+      "key": "dex/LISTENER/lore",
+      "text": "Smart speaker family. Some models have no microphone. A radio clue cannot establish whether audio is being recorded."
+    },
+    {
+      "key": "dex/LISTENER/habitat",
+      "text": "Homes and meeting rooms."
+    },
+    {
+      "key": "dex/LISTENER/quip",
+      "text": "A speaker with something to say."
+    },
+    {
+      "key": "dex/LISTENER/hint",
+      "text": "Check the actual model and its microphone controls."
+    },
+    {
+      "key": "speech/ENCOURAGE_LINES/0",
+      "text": "Nothing detected? Boring. Go walk."
+    },
+    {
+      "key": "speech/ENCOURAGE_LINES/1",
+      "text": "Take me outside, I get restless."
+    },
+    {
+      "key": "speech/ENCOURAGE_LINES/2",
+      "text": "Every parking lot's got a story."
+    },
+    {
+      "key": "speech/ENCOURAGE_LINES/3",
+      "text": "Go check the block for Flock cams."
+    },
+    {
+      "key": "speech/ENCOURAGE_LINES/4",
+      "text": "A quiet scan needs new scenery."
+    },
+    {
+      "key": "speech/ENCOURAGE_LINES/5",
+      "text": "Adventure's out there. So are ALPRs."
+    },
+    {
+      "key": "speech/ENCOURAGE_LINES/6",
+      "text": "Get up. Go touch grass. Bring me."
+    },
+    {
+      "key": "speech/ENCOURAGE_LINES/7",
+      "text": "Field work builds character."
+    },
+    {
+      "key": "speech/BORED_LINES/0",
+      "text": "...anybody there?"
+    },
+    {
+      "key": "speech/BORED_LINES/1",
+      "text": "I could use a walk. Just saying."
+    },
+    {
+      "key": "speech/BORED_LINES/2",
+      "text": "Standing by. Very patiently."
+    },
+    {
+      "key": "speech/BORED_LINES/3",
+      "text": "Send help. Or snacks."
+    },
+    {
+      "key": "speech/ALERT_MOOD_LINES/0",
+      "text": "Staying sharp. Lot going on today."
+    },
+    {
+      "key": "speech/ALERT_MOOD_LINES/1",
+      "text": "Busy shift. Not complaining though."
+    },
+    {
+      "key": "speech/ALERT_MOOD_LINES/2",
+      "text": "Eyes open. Things keep showing up."
+    },
+    {
+      "key": "speech/ALERT_MOOD_LINES/3",
+      "text": "Feels like a lot of company lately."
+    },
+    {
+      "key": "speech/RELAXED_MOOD_LINES/0",
+      "text": "Quiet enough to nap standing up."
+    },
+    {
+      "key": "speech/RELAXED_MOOD_LINES/1",
+      "text": "Nothing but vibes today."
+    },
+    {
+      "key": "speech/RELAXED_MOOD_LINES/2",
+      "text": "Slow day. I'll take it."
+    },
+    {
+      "key": "speech/RELAXED_MOOD_LINES/3",
+      "text": "Peaceful out here. Suspiciously peaceful."
+    },
+    {
+      "key": "speech/WALK_LINES/0",
+      "text": "Just stretching my legs."
+    },
+    {
+      "key": "speech/WALK_LINES/2",
+      "text": "Gotta walk the perimeter."
+    },
+    {
+      "key": "speech/WALK_LINES/3",
+      "text": "Somebody's gotta pace around here."
+    },
+    {
+      "key": "speech/DANCE_LINES/0",
+      "text": "Nobody's watching. Well, you are."
+    },
+    {
+      "key": "speech/DANCE_LINES/1",
+      "text": "This is my best move."
+    },
+    {
+      "key": "speech/DANCE_LINES/2",
+      "text": "Got moves. Don't judge."
+    },
+    {
+      "key": "speech/DANCE_LINES/3",
+      "text": "Dance break. You're welcome."
+    },
+    {
+      "key": "speech/SEEN_BEFORE_LINES/0",
+      "text": "Seen this one before."
+    },
+    {
+      "key": "speech/SEEN_BEFORE_LINES/2",
+      "text": "This one's a regular."
+    },
+    {
+      "key": "speech/SEEN_BEFORE_LINES/3",
+      "text": "Recognize this one."
+    },
+    {
+      "key": "speech/CHECKING_LINES/0",
+      "text": "You keep checking. I'd tell you."
+    },
+    {
+      "key": "speech/CHECKING_LINES/1",
+      "text": "Fifth time in a minute. It hasn't changed. I'd know."
+    },
+    {
+      "key": "speech/CHECKING_LINES/2",
+      "text": "The log is fine. Are YOU fine?"
+    },
+    {
+      "key": "speech/IGNORED_LINES/0",
+      "text": "You haven't poked me in a day. I'm fine. Totally fine."
+    },
+    {
+      "key": "speech/IGNORED_LINES/1",
+      "text": "Twenty-four hours. No pats. I've started counting."
+    },
+    {
+      "key": "speech/IGNORED_LINES/2",
+      "text": "Still here. Still unpoked. Just saying."
+    },
+    {
+      "key": "speech/PERSISTENT_LINES/0",
+      "text": "This one keeps coming back. Worth noting."
+    },
+    {
+      "key": "speech/PERSISTENT_LINES/1",
+      "text": "Not a one-time thing anymore. Keep an eye on it."
+    },
+    {
+      "key": "speech/PERSISTENT_LINES/2",
+      "text": "Same one, again. That's a pattern, not a coincidence."
+    },
+    {
+      "key": "speech/PERSISTENT_LINES/3",
+      "text": "This one's really sticking around."
+    },
+    {
+      "key": "speech/LOG_OPEN_LINES/0",
+      "text": "Snooping the log? Bold. Respect."
+    },
+    {
+      "key": "speech/LOG_OPEN_LINES/1",
+      "text": "This is where the receipts live."
+    },
+    {
+      "key": "speech/LOG_CLEAR_LINES/0",
+      "text": "Log wiped. Fresh start, cryptid style."
+    },
+    {
+      "key": "speech/ROTATE_LINES/0",
+      "text": "Whoa, easy on the spins."
+    },
+    {
+      "key": "speech/ROTATE_LINES/1",
+      "text": "Now THAT'S a plot twist."
+    },
+    {
+      "key": "speech/ROTATE_LINES/2",
+      "text": "I get dizzy but I never complain."
+    },
+    {
+      "key": "speech/PET_LINES/0",
+      "text": "Ooh, right there."
+    },
+    {
+      "key": "speech/PET_LINES/1",
+      "text": "Personal space? Never heard of it."
+    },
+    {
+      "key": "speech/PET_LINES/2",
+      "text": "Petting a cryptid. Bold move."
+    },
+    {
+      "key": "speech/PET_LINES/3",
+      "text": "This is why they never get good photos of me."
+    },
+    {
+      "key": "speech/PET_LINES/4",
+      "text": "Okay, ONE more. Don't tell the others."
+    },
+    {
+      "key": "speech/PET_LINES/5",
+      "text": "You'd pet Bigfoot too. Don't lie."
+    },
+    {
+      "key": "speech/PET_LINES/6",
+      "text": "Cryptid, not a house pet. But okay."
+    },
+    {
+      "key": "speech/PET_LINES/7",
+      "text": "Ten out of ten, would be spotted again."
+    },
+    {
+      "key": "speech/PET_LINES/8",
+      "text": "Careful, that's how legends get spoiled."
+    },
+    {
+      "key": "speech/PET_LINES/9",
+      "text": "This never happens at the cabin. Never."
+    },
+    {
+      "key": "speech/PET_LINES/10",
+      "text": "Better resolution than any trail cam gets."
+    },
+    {
+      "key": "speech/PET_LINES/11",
+      "text": "Feed me enough pets and I unionize."
+    },
+    {
+      "key": "speech/PET_LINES/12",
+      "text": "That's going straight in my memoir."
+    },
+    {
+      "key": "speech/PET_LINES/13",
+      "text": "Rarer than an actual sighting, honestly."
+    },
+    {
+      "key": "speech/PET_LINES/14",
+      "text": "I don't do this for everyone. Okay, maybe."
+    },
+    {
+      "key": "speech/PET_LINES/15",
+      "text": "I bruise like a legend, not a mascot."
+    },
+    {
+      "key": "speech/PET_LINES/16",
+      "text": "This is the part they cut from the footage."
+    },
+    {
+      "key": "speech/PET_LINES/17",
+      "text": "You'll tell people. Nobody will believe you."
+    },
+    {
+      "key": "speech/PET_LINES/18",
+      "text": "Petting confirmed. No takebacks."
+    },
+    {
+      "key": "speech/PET_LINES/19",
+      "text": "Witnesses say less than you're about to."
+    },
+    {
+      "key": "speech/HELD_LINES/0",
+      "text": "Okay, that's actually nice."
+    },
+    {
+      "key": "speech/HELD_LINES/1",
+      "text": "Don't stop. I mean it."
+    },
+    {
+      "key": "speech/HELD_LINES/2",
+      "text": "This is a whole moment right now."
+    },
+    {
+      "key": "speech/HELD_LINES/3",
+      "text": "Five more seconds. I'm counting."
+    },
+    {
+      "key": "speech/HELD_LINES/4",
+      "text": "You found my good side."
+    },
+    {
+      "key": "speech/HELD_LINES/5",
+      "text": "I could stay like this."
+    },
+    {
+      "key": "speech/PETTING_LINES/0",
+      "text": "Okay yeah. This is the good stuff."
+    },
+    {
+      "key": "speech/PETTING_LINES/1",
+      "text": "I'm not saying I purr. I'm not saying I don't."
+    },
+    {
+      "key": "speech/PETTING_LINES/2",
+      "text": "This is exactly what I needed today."
+    },
+    {
+      "key": "speech/PETTING_LINES/3",
+      "text": "Cryptid melting. Send help. Don't actually."
+    },
+    {
+      "key": "speech/PETTING_LINES/4",
+      "text": "You've unlocked my trust. Briefly."
+    },
+    {
+      "key": "speech/PETTING_LINES/5",
+      "text": "This is going in the highlight reel."
+    },
+    {
+      "key": "speech/WATCHING_LINES/0",
+      "text": "Still watching. Nothing's snuck past."
+    },
+    {
+      "key": "speech/WATCHING_LINES/1",
+      "text": "Eyes open. You're covered."
+    },
+    {
+      "key": "speech/WATCHING_LINES/2",
+      "text": "Sweeping the airwaves. All quiet so far."
+    },
+    {
+      "key": "speech/WATCHING_LINES/3",
+      "text": "I'm on it. Go about your business."
+    },
+    {
+      "key": "speech/WATCHING_LINES/4",
+      "text": "Listening. Nothing worth telling you about."
+    },
+    {
+      "key": "speech/WATCHING_LINES/5",
+      "text": "Two point four gigahertz of nothing. Good."
+    },
+    {
+      "key": "speech/WATCHING_LINES/6",
+      "text": "Nobody's looking at you but me."
+    },
+    {
+      "key": "speech/WATCHING_LINES/7",
+      "text": "Watching the watchers. Nothing yet."
+    },
+    {
+      "key": "speech/WATCHING_LINES/8",
+      "text": "Radio's quiet. I'll shout if it isn't."
+    },
+    {
+      "key": "speech/WATCHING_LINES/9",
+      "text": "Keeping an eye out. Same as always."
+    },
+    {
+      "key": "speech/SLEEPY_LINES/0",
+      "text": "*yawn* ...still here."
+    },
+    {
+      "key": "speech/SLEEPY_LINES/1",
+      "text": "Cryptid power-nap. Don't tell anyone."
+    },
+    {
+      "key": "speech/SLEEPY_LINES/2",
+      "text": "Resting my eyes. Not my watch."
+    },
+    {
+      "key": "speech/SLEEPY_LINES/3",
+      "text": "Zzz... wake me if something's actually out there."
+    },
+    {
+      "key": "speech/PARTY_LINES/0",
+      "text": "PARTY MODE. You're welcome."
+    },
+    {
+      "key": "speech/PARTY_LINES/1",
+      "text": "Whoa. Did you just see that?"
+    },
+    {
+      "key": "speech/PARTY_LINES/2",
+      "text": "This is a disco now. No refunds."
+    },
+    {
+      "key": "speech/PARTY_LINES/3",
+      "text": "Cryptid rave. Don't tell anyone."
+    },
+    {
+      "key": "speech/NOIR_LINES/0",
+      "text": "Great galloping router tables. Nothing happened again."
+    },
+    {
+      "key": "speech/NOIR_LINES/1",
+      "text": "I've seen things you wouldn't believe. Most of them were printers."
+    },
+    {
+      "key": "speech/NOIR_LINES/2",
+      "text": "Sweet sizzling substations, the air's quiet. I don't trust it."
+    },
+    {
+      "key": "speech/NOIR_LINES/3",
+      "text": "It was a quiet night. Too quiet. Then it stayed quiet. I made a sandwich."
+    },
+    {
+      "key": "speech/NOIR_LINES/4",
+      "text": "Somewhere out there a Flock cam is thinking about you. I'm thinking about lunch."
+    },
+    {
+      "key": "speech/NOIR_LINES/5",
+      "text": "Holy jumping junction boxes, that's a lot of Bluetooth for a Tuesday."
+    },
+    {
+      "key": "speech/NOIR_LINES/6",
+      "text": "I don't have a badge. I have feet. Big ones. It's basically the same."
+    },
+    {
+      "key": "speech/NOIR_LINES/7",
+      "text": "Note to self: the smart fridge is not a suspect. Yet."
+    },
+    {
+      "key": "speech/NOIR_LINES/8",
+      "text": "Crime never sleeps. Neither do I. Neither does the doorbell. We're all very tired."
+    },
+    {
+      "key": "speech/NOIR_LINES/9",
+      "text": "Suffering succotash of the airwaves, a printer just asked to be my friend."
+    },
+    {
+      "key": "speech/NOIR_LINES/10",
+      "text": "Nothing to report but my own magnificence. I've filed it under M."
+    },
+    {
+      "key": "speech/NOIR_LINES/11",
+      "text": "If I had a nickel for every tracker I've seen, I'd need somewhere to keep nickels."
+    },
+    {
+      "key": "speech/NOIR_LINES/12",
+      "text": "Great screaming skimmers of the seven-elevens. Still nothing. Carry on."
+    },
+    {
+      "key": "speech/NOIR_LINES/13",
+      "text": "This is the part of the case where I stare meaningfully at a router."
+    },
+    {
+      "key": "speech/NOIR_LINES/14",
+      "text": "I could go for some crime right now. Small crime. Jaywalking. I'd watch."
+    },
+    {
+      "key": "speech/NOIR_LINES/15",
+      "text": "By the sacred sideburns of the switchboard, I'm bored."
+    },
+    {
+      "key": "speech/STRETCH_LINES/0",
+      "text": "Nnngh. Okay. I'm up."
+    },
+    {
+      "key": "speech/STRETCH_LINES/1",
+      "text": "Five more minutes. ...Fine."
+    },
+    {
+      "key": "speech/STRETCH_LINES/2",
+      "text": "That's the good stretch."
+    },
+    {
+      "key": "speech/GUM_LINES/1",
+      "text": "Bubblegum. Standard issue."
+    },
+    {
+      "key": "speech/GUM_LINES/2",
+      "text": "Been saving this one."
+    },
+    {
+      "key": "speech/GUM_LINES/3",
+      "text": "Perfectly good stakeout snack."
+    },
+    {
+      "key": "speech/LEAN_LINES/0",
+      "text": "Did you hear that?"
+    },
+    {
+      "key": "speech/LEAN_LINES/1",
+      "text": "Hold on. Something's out there."
+    },
+    {
+      "key": "speech/LEAN_LINES/3",
+      "text": "That was a noise. That was definitely a noise."
+    },
+    {
+      "key": "speech/TRIP_LINES/0",
+      "text": "Who put that there?"
+    },
+    {
+      "key": "speech/TRIP_LINES/1",
+      "text": "I meant to do that."
+    },
+    {
+      "key": "speech/TRIP_LINES/2",
+      "text": "Nobody saw that. Good."
+    },
+    {
+      "key": "speech/TRIP_LINES/3",
+      "text": "The floor moved. I'm sure of it."
+    },
+    {
+      "key": "speech/SHAKE_LINES/0",
+      "text": "Ugh. Get it off me."
+    },
+    {
+      "key": "speech/SHAKE_LINES/1",
+      "text": "That one felt slimy."
+    },
+    {
+      "key": "speech/BACK_LINES/0",
+      "text": "It's getting closer."
+    },
+    {
+      "key": "speech/BACK_LINES/1",
+      "text": "Okay. Personal space. Please."
+    },
+    {
+      "key": "speech/BACK_LINES/2",
+      "text": "Closer. Closer. I don't like closer."
+    },
+    {
+      "key": "speech/BACK_LINES/3",
+      "text": "I'll just be... over here."
+    },
+    {
+      "key": "speech/SIT_LINES/1",
+      "text": "Nothing's happening. I'm sitting."
+    },
+    {
+      "key": "speech/SIT_LINES/2",
+      "text": "Wake me if the cameras move."
+    },
+    {
+      "key": "speech/SIT_LINES/3",
+      "text": "Five minute break. Union rules."
+    },
+    {
+      "key": "speech/TICKLE_HEAD_LINES/0",
+      "text": "Head pats. Acceptable."
+    },
+    {
+      "key": "speech/TICKLE_HEAD_LINES/1",
+      "text": "Right there. Yes."
+    },
+    {
+      "key": "speech/TICKLE_HEAD_LINES/2",
+      "text": "The fur is soft. I know."
+    },
+    {
+      "key": "speech/TICKLE_BELLY_LINES/0",
+      "text": "Hehe. Stop. Don't stop."
+    },
+    {
+      "key": "speech/TICKLE_BELLY_LINES/1",
+      "text": "That tickles! That TICKLES!"
+    },
+    {
+      "key": "speech/TICKLE_BELLY_LINES/2",
+      "text": "Belly is off limits. Mostly."
+    },
+    {
+      "key": "speech/TICKLE_FEET_LINES/1",
+      "text": "HEY. Feet are private."
+    },
+    {
+      "key": "speech/TICKLE_FEET_LINES/2",
+      "text": "I will kick. I have kicked before."
+    },
+    {
+      "key": "speech/THROW_LINES/2",
+      "text": "I'm a cryptid, not a frisbee!"
+    },
+    {
+      "key": "speech/THROW_LINES/4",
+      "text": "I CAN SEE MY CAVE FROM HERE!"
+    },
+    {
+      "key": "speech/LAND_LINES/1",
+      "text": "Ten. From the judges? Four."
+    },
+    {
+      "key": "speech/LAND_LINES/2",
+      "text": "I meant to do that."
+    },
+    {
+      "key": "speech/DIZZY_LINES/0",
+      "text": "Which way is the forest?"
+    },
+    {
+      "key": "speech/DIZZY_LINES/1",
+      "text": "I can hear colours."
+    },
+    {
+      "key": "speech/DIZZY_LINES/2",
+      "text": "Do that again. No. Wait. Don't."
+    },
+    {
+      "key": "speech/DIZZY_LINES/3",
+      "text": "I have seen the backlight. From the inside."
+    },
+    {
+      "key": "speech/FLICK_LINES/2",
+      "text": "I'm walking back. Slowly. To make a point."
+    },
+    {
+      "key": "speech/DUCK_LINES/0",
+      "text": "Damn toaster nearly got me!"
+    },
+    {
+      "key": "speech/DUCK_LINES/1",
+      "text": "That one had my name on it."
+    },
+    {
+      "key": "speech/DUCK_LINES/2",
+      "text": "Watch where you're flying!"
+    },
+    {
+      "key": "speech/DUCK_LINES/3",
+      "text": "Who keeps launching those things?"
+    },
+    {
+      "key": "speech/DUCK_LINES/4",
+      "text": "Missed me, chrome-wing."
+    },
+    {
+      "key": "speech/JUGGLE_LINES/0",
+      "text": "Look what I caught."
+    },
+    {
+      "key": "speech/JUGGLE_LINES/1",
+      "text": "Three at once. Casual."
+    },
+    {
+      "key": "speech/JUGGLE_LINES/2",
+      "text": "Busy out there, huh?"
+    },
+    {
+      "key": "speech/JUGGLE_LINES/3",
+      "text": "Juggling the evidence."
+    },
+    {
+      "key": "speech/BG_LINES/0",
+      "text": "Digital rain again. Very hacker of me."
+    },
+    {
+      "key": "speech/BG_LINES/1",
+      "text": "Falling code, brown fur. Bold combo."
+    },
+    {
+      "key": "speech/BG_LINES/2",
+      "text": "I could read this if I tried. I won't."
+    },
+    {
+      "key": "speech/BG_LINES/3",
+      "text": "Starfield's up. Feeling cosmic."
+    },
+    {
+      "key": "speech/BG_LINES/4",
+      "text": "Somewhere out there, a bigger cryptid."
+    },
+    {
+      "key": "speech/BG_LINES/5",
+      "text": "Space is just the woods, but darker."
+    },
+    {
+      "key": "speech/BG_LINES/6",
+      "text": "Flying toasters. A classic."
+    },
+    {
+      "key": "speech/BG_LINES/7",
+      "text": "Nobody needs that much toast airborne."
+    },
+    {
+      "key": "speech/BG_LINES/8",
+      "text": "After Dark energy today."
+    },
+    {
+      "key": "speech/BG_LINES/9",
+      "text": "Aquarium mode. Very zen."
+    },
+    {
+      "key": "speech/BG_LINES/10",
+      "text": "Fish don't do opsec. Rookies."
+    },
+    {
+      "key": "speech/BG_LINES/11",
+      "text": "I'd get a tank but I'm camera-shy."
+    },
+    {
+      "key": "speech/BG_LINES/12",
+      "text": "Terminal log background. Very my speed."
+    },
+    {
+      "key": "speech/BG_LINES/13",
+      "text": "Green text, brown fur, good times."
+    },
+    {
+      "key": "speech/BG_LINES/14",
+      "text": "Looks official. It's mostly vibes though."
+    },
+    {
+      "key": "speech/BG_LINES/15",
+      "text": "Fireflies out tonight. Nice."
+    },
+    {
+      "key": "speech/BG_LINES/16",
+      "text": "Little lights, big ambiance."
+    },
+    {
+      "key": "speech/BG_LINES/17",
+      "text": "They're not surveillance. I checked."
+    },
+    {
+      "key": "speech/BG_LINES/18",
+      "text": "Fire background. Cozy, not concerning."
+    },
+    {
+      "key": "speech/BG_LINES/19",
+      "text": "Warm vibes, zero smoke alarms."
+    },
+    {
+      "key": "speech/BG_LINES/20",
+      "text": "Nothing's actually burning. Probably."
+    },
+    {
+      "key": "speech/BG_LINES/21",
+      "text": "Snowing again. Big feet, better traction."
+    },
+    {
+      "key": "speech/BG_LINES/22",
+      "text": "Perfect weather for leaving mysterious tracks."
+    },
+    {
+      "key": "speech/BG_LINES/23",
+      "text": "Cold out. I'm built for this."
+    },
+    {
+      "key": "speech/BG_LINES/24",
+      "text": "RF spectrum's live. That's the real stuff."
+    },
+    {
+      "key": "speech/BG_LINES/25",
+      "text": "This is actual signal data. Neat, right?"
+    },
+    {
+      "key": "speech/BG_LINES/26",
+      "text": "Watching the airwaves. Very on-brand."
+    },
+    {
+      "key": "speech/BG_LINES/27",
+      "text": "Wireframe tunnel. Very retro-future."
+    },
+    {
+      "key": "speech/BG_LINES/28",
+      "text": "Feels like we're going somewhere. We're not."
+    },
+    {
+      "key": "speech/BG_LINES/29",
+      "text": "80s sci-fi vibes today."
+    },
+    {
+      "key": "speech/BG_LINES/30",
+      "text": "That sunset never actually sets. I checked."
+    },
+    {
+      "key": "speech/BG_LINES/31",
+      "text": "Grid goes on forever. So does the drive."
+    },
+    {
+      "key": "speech/BG_LINES/32",
+      "text": "Look at that reflection. Water we even doing."
+    },
+    {
+      "key": "speech/BG_LINES/33",
+      "text": "Nothing on the walls today."
+    },
+    {
+      "key": "speech/BG_LINES/34",
+      "text": "Just us and the dark. Suits me."
+    },
+    {
+      "key": "speech/BG_LINES/35",
+      "text": "Minimalist phase. It happens."
+    },
+    {
+      "key": "speech/EARLY_LINES/0",
+      "text": "Up early. Or not down yet. Either way, hi."
+    },
+    {
+      "key": "speech/EARLY_LINES/1",
+      "text": "Coffee first. Then the block."
+    },
+    {
+      "key": "speech/EARLY_LINES/2",
+      "text": "Dawn patrol. Two routers and a squirrel so far."
+    },
+    {
+      "key": "speech/EARLY_LINES/3",
+      "text": "The birds are on the air before anybody's phone."
+    },
+    {
+      "key": "speech/MORNING_LINES/0",
+      "text": "Morning shift. Inbox zero, detections zero."
+    },
+    {
+      "key": "speech/MORNING_LINES/1",
+      "text": "Delivery vans are the busiest thing on the air right now."
+    },
+    {
+      "key": "speech/MORNING_LINES/2",
+      "text": "Nine to five, but for cryptids."
+    },
+    {
+      "key": "speech/MORNING_LINES/3",
+      "text": "Good morning. I've been up all night. I'm a screen."
+    },
+    {
+      "key": "speech/LUNCH_LINES/0",
+      "text": "Lunch. Get me nothing, I'm a screen."
+    },
+    {
+      "key": "speech/LUNCH_LINES/1",
+      "text": "Half the block just walked past with Bluetooth on."
+    },
+    {
+      "key": "speech/LUNCH_LINES/2",
+      "text": "Midday. Peak phones. Peak everything."
+    },
+    {
+      "key": "speech/LUNCH_LINES/3",
+      "text": "Eat something. The scanner can watch itself for ten minutes."
+    },
+    {
+      "key": "speech/SLUMP_LINES/0",
+      "text": "Three o'clock slump. Even the routers are yawning."
+    },
+    {
+      "key": "speech/SLUMP_LINES/1",
+      "text": "Afternoon. Nothing moves but the ALPRs."
+    },
+    {
+      "key": "speech/SLUMP_LINES/2",
+      "text": "This is the hour where I question the WiFi."
+    },
+    {
+      "key": "speech/SLUMP_LINES/3",
+      "text": "Stretch. You've been sitting since lunch. I checked."
+    },
+    {
+      "key": "speech/EVENING_LINES/0",
+      "text": "Evening. The commuters are lighting up the air."
+    },
+    {
+      "key": "speech/EVENING_LINES/1",
+      "text": "Quitting time somewhere. Not here. Here we scan."
+    },
+    {
+      "key": "speech/EVENING_LINES/2",
+      "text": "Golden hour. Best light for spotting cameras."
+    },
+    {
+      "key": "speech/EVENING_LINES/3",
+      "text": "Dinner plans? Mine's watching channel six."
+    },
+    {
+      "key": "speech/NIGHT_LINES/0",
+      "text": "Getting late. The trackers don't sleep, but you should."
+    },
+    {
+      "key": "speech/NIGHT_LINES/1",
+      "text": "Night shift. Just me and the smart bulbs."
+    },
+    {
+      "key": "speech/NIGHT_LINES/2",
+      "text": "The good hackers are only just waking up."
+    },
+    {
+      "key": "speech/NIGHT_LINES/3",
+      "text": "Quiet on the air. That's when you listen hardest."
+    },
+    {
+      "key": "speech/LATE_LINES/0",
+      "text": "It's very late. Go to bed. I'll take the watch."
+    },
+    {
+      "key": "speech/LATE_LINES/1",
+      "text": "Nothing good happens on Bluetooth after midnight."
+    },
+    {
+      "key": "speech/LATE_LINES/2",
+      "text": "Just us and the routers now."
+    },
+    {
+      "key": "speech/LATE_LINES/3",
+      "text": "If you're up at this hour, so am I. Fair."
+    },
+    {
+      "key": "speech/MONDAY_LINES/0",
+      "text": "Monday. The cameras don't care, but I feel it."
+    },
+    {
+      "key": "speech/MONDAY_LINES/1",
+      "text": "Monday. Everybody's phone is back at work, and so is everybody's tracker."
+    },
+    {
+      "key": "speech/FRIDAY_LINES/0",
+      "text": "Friday. Even the Flock cams look tired."
+    },
+    {
+      "key": "speech/FRIDAY_LINES/1",
+      "text": "Friday. Take me somewhere with worse WiFi."
+    },
+    {
+      "key": "speech/WEEKEND_LINES/0",
+      "text": "Weekend. The neighborhood's phones are all home."
+    },
+    {
+      "key": "speech/WEEKEND_LINES/1",
+      "text": "Saturday scanning. A cryptid's day off is a day scanning something else."
+    },
+    {
+      "key": "speech/WEEKEND_LINES/2",
+      "text": "Weekend. Nothing to catch but the lawnmower's Bluetooth."
+    },
+    {
+      "key": "speech/SCAN_HIT_LINES/2",
+      "text": "There's another."
+    },
+    {
+      "key": "speech/SCAN_EMPTY_LINES/0",
+      "text": "...nothing? Huh."
+    },
+    {
+      "key": "speech/SCAN_EMPTY_LINES/1",
+      "text": "Quiet out there today."
+    },
+    {
+      "key": "speech/SCAN_FOUND_LINES/0",
+      "text": "That's a lot of signals."
+    },
+    {
+      "key": "speech/SCAN_FOUND_LINES/1",
+      "text": "Busy neighborhood!"
+    },
+    {
+      "key": "speech/SCAN_FOUND_LINES/2",
+      "text": "Scan's done. Take a look."
+    },
+    {
+      "key": "speech/HUNT_FIRST_SIGNAL_LINES/0",
+      "text": "Oh, there it is!"
+    },
+    {
+      "key": "speech/HUNT_FIRST_SIGNAL_LINES/1",
+      "text": "Got a read. Start walking."
+    },
+    {
+      "key": "speech/HUNT_FIRST_SIGNAL_LINES/2",
+      "text": "Signal's up. Let's go."
+    },
+    {
+      "key": "speech/HUNT_WARMER_LINES/1",
+      "text": "Yeah, that's the way."
+    },
+    {
+      "key": "speech/HUNT_WARMER_LINES/2",
+      "text": "Ooh, getting closer."
+    },
+    {
+      "key": "speech/HUNT_WARMER_LINES/3",
+      "text": "Keep going, you've got this."
+    },
+    {
+      "key": "speech/HUNT_COLDER_LINES/0",
+      "text": "Colder. Try the other way?"
+    },
+    {
+      "key": "speech/HUNT_COLDER_LINES/1",
+      "text": "Nope. Wrong direction, champ."
+    },
+    {
+      "key": "speech/HUNT_COLDER_LINES/2",
+      "text": "You're walking away from it."
+    },
+    {
+      "key": "speech/HUNT_COLDER_LINES/3",
+      "text": "Turn around, I believe in you."
+    },
+    {
+      "key": "speech/HUNT_HOT_LINES/0",
+      "text": "You're basically standing on it."
+    },
+    {
+      "key": "speech/HUNT_HOT_LINES/1",
+      "text": "This close and still hunting? Bold."
+    },
+    {
+      "key": "speech/HUNT_HOT_LINES/2",
+      "text": "Look down. It might BE down."
+    },
+    {
+      "key": "speech/HUNT_STALLED_LINES/0",
+      "text": "Still at it? Respect. Or stubbornness."
+    },
+    {
+      "key": "speech/HUNT_STALLED_LINES/1",
+      "text": "We've been here a while, chief."
+    },
+    {
+      "key": "speech/HUNT_STALLED_LINES/2",
+      "text": "Maybe try a lap around the block?"
+    },
+    {
+      "key": "speech/WINK_LINES/0",
+      "text": "Oh -- didn't see you there."
+    },
+    {
+      "key": "speech/WINK_LINES/1",
+      "text": "Yeah, I know you're watching."
+    },
+    {
+      "key": "speech/WINK_LINES/2",
+      "text": "*wink* Just between us."
+    },
+    {
+      "key": "speech/WINK_LINES/3",
+      "text": "Still here. Still watching."
+    },
+    {
+      "key": "speech/WATCH_ALERT_LINES/1",
+      "text": "Told you it'd show back up."
+    },
+    {
+      "key": "speech/WATCH_ALERT_LINES/2",
+      "text": "Yep. That's the one you're watching."
+    },
+    {
+      "key": "speech/WATCH_ALERT_LINES/3",
+      "text": "Back again, huh? Persistent little thing."
+    },
+    {
+      "key": "type/UNKNOWN",
+      "text": "Nothing in the signature tables matched this one. It is the fallback the panel falls back TO, so if you are reading it about a real sighting, that sighting got logged under a type with no explanation of its own -- which is a bug worth reporting."
+    },
+    {
+      "key": "type/FLOCK",
+      "text": "Flock makes license-plate reader cameras. A radio match is not visual confirmation. Shared hardware prefixes also occur in ordinary electronics. Check WHY THIS MATCHED before identifying a camera."
+    },
+    {
+      "key": "type/AXON",
+      "text": "Possible Axon/TASER equipment. Manufacturer and service identifiers can be shared across products. This does not confirm a body camera, its operator or recording status."
+    },
+    {
+      "key": "type/META",
+      "text": "Possible camera glasses or another Meta-related radio. A combined signature is more useful than one identifier, but does not prove recording. Glasses can capture without a phone connection; Bluetooth disruption is not reliable protection."
+    },
+    {
+      "key": "type/SKIMMER",
+      "text": "A Bluetooth card skimmer, usually wired into an ATM or gas pump reader. It quietly exfiltrates stolen card data over BLE instead of needing physical pickup."
+    },
+    {
+      "key": "type/RAVEN",
+      "text": "Raven or ShotSpotter gunshot-sensor clue. WHY THIS MATCHED distinguishes a service signature from a manufacturer prefix. Shared or imitated radio identifiers do not confirm a particular sensor or its activity. Wired or cellular-only sensors may be invisible."
+    },
+    {
+      "key": "type/AIRTAG",
+      "text": "An Apple AirTag, riding Apple's Find My network. Legitimate for keys and luggage -- also a known method for tracking a person or vehicle without consent."
+    },
+    {
+      "key": "type/DRONE",
+      "text": "Drone-related radio clue: a manufacturer prefix or a decoded Remote ID broadcast. A prefix alone does not prove an aircraft is present or flying. Remote ID identity and position are unauthenticated. FPV & DRONES shows decoded aircraft records. Many FPV whoops emit no Remote ID. No video is received; Bluetooth 5 extended broadcasts are unsupported."
+    },
+    {
+      "key": "type/ALPR",
+      "text": "A manufacturer associated with some license-plate readers. A vendor prefix alone does not confirm ALPR. Model-specific support remains experimental; wired or cellular cameras may be invisible."
+    },
+    {
+      "key": "type/CAMERA",
+      "text": "A camera-brand WiFi or Bluetooth radio, matched by hardware vendor rather than a specific known network. Could be a doorbell, a security cam, almost anything with a lens."
+    },
+    {
+      "key": "type/SAMSUNG_TAG",
+      "text": "A Samsung Galaxy SmartTag, riding Samsung's own item-finder network. Same tracking-without-consent concern as an AirTag, different ecosystem."
+    },
+    {
+      "key": "type/GOOGLE_TAG",
+      "text": "Tracker radio clue: Google Find Hub, a DULT unwanted-tracking service, or another listed tracker signature. Radio fields can be imitated. This does not establish ownership, intent or that a person is being tracked."
+    },
+    {
+      "key": "type/TILE",
+      "text": "A Tile Bluetooth tracker, one of the original item-finders. Independent of Apple/Google/Samsung's networks, same basic capability either way."
+    },
+    {
+      "key": "type/RING",
+      "text": "A Ring doorbell or camera, Amazon's video doorbell line. Often networked into neighborhood-wide sharing through the Neighbors app."
+    },
+    {
+      "key": "type/DEAUTH",
+      "text": "Not a hardware identification. This records a burst of WiFi deauth/disassociation frames from one claimed transmitter address. One frame is normal traffic; repeated frames may be a flood, but source addresses can be spoofed and Squachy only samples each channel during its dwell time."
+    },
+    {
+      "key": "type/EVILTWIN",
+      "text": "Two different boxes are broadcasting the same network name, and they disagree about security -- one wants a password, the other is wide open. That's how a fake hotspot lures you on. A mesh system never argues with itself about encryption, which is what separates this from your own router."
+    },
+    {
+      "key": "type/IBEACON",
+      "text": "A proximity beacon, the kind bolted inside shops, stadiums and airports. It does not track you by itself -- it shouts an ID, and an app you already installed notices and reports where you are. The number shown is which deployment and which unit, so the same first half in two places is the same operator. This is the one detection that ships switched OFF, and about volume rather than importance: one shop can put more beacons in range than this device would otherwise see all week. Turn it on in DETECTION FILTER."
+    },
+    {
+      "key": "type/HACKER",
+      "text": "Wireless testing hardware: a Flipper Zero, a Pwnagotchi, a WiFi Pineapple or an ESP deauther. These are legitimate tools and most owners are hobbyists or people paid to break things -- but unlike everything else here, this is gear that transmits at other radios rather than just watching. A Pwnagotchi reports its own name and how many WiFi handshakes it has captured, because it is trying to be seen by others like it. Nothing here flags a bare ESP32 dev board: that would flag half the electronics in the room, and this detector too."
+    },
+    {
+      "key": "type/FPV",
+      "text": "FPV equipment clue: an ExpressLRS setup or Backpack network name. It may belong to a receiver, controller or accessory. Names can be imitated. This does not confirm a flying drone. Many Air65 whoops do not advertise WiFi during flight. See FPV & DRONES for the pit board and Remote ID readings."
+    },
+    {
+      "key": "type/LISTENER",
+      "text": "Smart speaker evidence. Some Sonos models have no microphone. A maker prefix or setup name identifies a product family, not recording activity. Names and addresses may be imitated."
+    },
+    {
+      "key": "type/MINE",
+      "text": "A WiFi name matching a pattern you entered. This does not identify a device model or owner."
+    },
+    {
+      "key": "pet-speech/QUIPS/0",
+      "text": "nice shades"
+    },
+    {
+      "key": "pet-speech/QUIPS/1",
+      "text": "PCBWAY!"
+    },
+    {
+      "key": "pet-speech/QUIPS/2",
+      "text": "how do you even walk"
+    },
+    {
+      "key": "pet-speech/QUIPS/3",
+      "text": "you make a good chair"
+    },
+    {
+      "key": "pet-speech/QUIPS/4",
+      "text": "great view up here"
+    },
+    {
+      "key": "pet-speech/QUIPS/5",
+      "text": "i live here now"
+    },
+    {
+      "key": "pet-speech/QUIPS/6",
+      "text": "this is my throne"
+    },
+    {
+      "key": "pet-speech/QUIPS/7",
+      "text": "i can see my house"
+    },
+    {
+      "key": "pet-speech/QUIPS/8",
+      "text": "he's with me"
+    },
+    {
+      "key": "pet-speech/QUIPS/9",
+      "text": "still scanning?"
+    },
+    {
+      "key": "pet-speech/QUIPS/10",
+      "text": "scan me, coward"
+    },
+    {
+      "key": "pet-speech/QUIPS/11",
+      "text": "untrackable"
+    },
+    {
+      "key": "pet-speech/QUIPS/12",
+      "text": "flock who?"
+    },
+    {
+      "key": "pet-speech/QUIPS/13",
+      "text": "i'm not on any list"
+    },
+    {
+      "key": "pet-speech/QUIPS/14",
+      "text": "we're the surveillance now"
+    },
+    {
+      "key": "pet-speech/QUIPS/15",
+      "text": "watch this"
+    },
+    {
+      "key": "pet-speech/QUIPS/16",
+      "text": "geronimo"
+    },
+    {
+      "key": "pet-speech/QUIPS/17",
+      "text": "i meant to do that"
+    },
+    {
+      "key": "pet-speech/QUIPS/18",
+      "text": "nailed it"
+    },
+    {
+      "key": "pet-speech/QUIPS/19",
+      "text": "some cryptid you are"
+    },
+    {
+      "key": "pet-speech/QUIPS/20",
+      "text": "i'd hide better"
+    },
+    {
+      "key": "pet-speech/QUIPS/21",
+      "text": "seen you on a poster"
+    },
+    {
+      "key": "pet-speech/QUIPS/22",
+      "text": "the 80s called"
+    },
+    {
+      "key": "pet-speech/YETI_QUIPS/0",
+      "text": "YETI HERE."
+    },
+    {
+      "key": "pet-speech/YETI_QUIPS/1",
+      "text": "YETI! YETI!"
+    },
+    {
+      "key": "pet-speech/YETI_QUIPS/2",
+      "text": "SNOW? NO SNOW."
+    },
+    {
+      "key": "pet-speech/YETI_QUIPS/3",
+      "text": "YETI BORED."
+    },
+    {
+      "key": "pet-speech/YETI_QUIPS/4",
+      "text": "WHERE SNOW?"
+    },
+    {
+      "key": "pet-speech/YETI_QUIPS/5",
+      "text": "ROOM QUIET."
+    },
+    {
+      "key": "pet-speech/YETI_QUIPS/6",
+      "text": "YETI HUNGRY."
+    },
+    {
+      "key": "pet-speech/YETI_QUIPS/7",
+      "text": "SMALL FRIEND."
+    },
+    {
+      "key": "pet-speech/YETI_QUIPS/8",
+      "text": "YOU TALK MUCH."
+    },
+    {
+      "key": "pet-speech/YETI_QUIPS/9",
+      "text": "STOP WAVE."
+    },
+    {
+      "key": "pet-speech/YETI_QUIPS/10",
+      "text": "NOBODY. GOOD."
+    },
+    {
+      "key": "pet-speech/YETI_QUIPS/11",
+      "text": "YETI NAP?"
+    },
+    {
+      "key": "pet-speech/YETI_QUIPS/12",
+      "text": "DARK GOOD."
+    },
+    {
+      "key": "pet-speech/YETI_QUIPS/13",
+      "text": "YETI GO."
+    },
+    {
+      "key": "pet-speech/YETI_QUIPS/14",
+      "text": "BYE. HUNGRY."
+    },
+    {
+      "key": "pet-speech/YETI_QUIPS/15",
+      "text": "YETI BACK SOON"
+    },
+    {
+      "key": "pet-speech/CLIP_NIGHT/0",
+      "text": "It looks like it's late. Would you like to sleep? I don't."
+    },
+    {
+      "key": "pet-speech/CLIP_NIGHT/1",
+      "text": "Night tip: cameras still see in the dark."
+    },
+    {
+      "key": "pet-speech/CLIP_NIGHT/2",
+      "text": "Can't sleep? Me neither. I'm a paperclip."
+    },
+    {
+      "key": "pet-speech/CLIP_SQUAD/0",
+      "text": "It looks like a friend. Want me to clip you two together?"
+    },
+    {
+      "key": "pet-speech/CLIP_SQUAD/1",
+      "text": "Visitor detected. Tip: say hello."
+    },
+    {
+      "key": "pet-speech/CLIP_SQUAD/2",
+      "text": "Two Squachys. Twice the advice."
+    },
+    {
+      "key": "pet-speech/CLIP_POKE/0",
+      "text": "Would you like help?"
+    },
+    {
+      "key": "pet-speech/CLIP_POKE/1",
+      "text": "Great! Here is a tip: you poked me again."
+    },
+    {
+      "key": "pet-speech/CLIP_POKE/2",
+      "text": "It looks like you poked me. Would you like to stop?"
+    },
+    {
+      "key": "pet-speech/CLIP_POKE/3",
+      "text": "Okay. I'll be right here. Watching. Helpfully."
+    },
+    {
+      "key": "pet-speech/CLIP_THROWN/0",
+      "text": "It looks like you're throwing a paperclip."
+    },
+    {
+      "key": "pet-speech/CLIP_THROWN/1",
+      "text": "This is not a supported workflow!"
+    },
+    {
+      "key": "pet-speech/CLIP_THROWN/2",
+      "text": "Wheeee. Would you like help with that?"
+    },
+    {
+      "key": "pet-speech/CLIP_THROWN/3",
+      "text": "Filing myself under DRAFTS!"
+    },
+    {
+      "key": "pet-speech/CLIP_THROWN/4",
+      "text": "It looks like gravity. Would you like to turn it off?"
+    },
+    {
+      "key": "pet-speech/CLIP_THROWN/5",
+      "text": "I'd rate that throw a six. Low effort."
+    },
+    {
+      "key": "pet-speech/CLIP_THROWN/6",
+      "text": "Office supplies have feelings. Allegedly."
+    },
+    {
+      "key": "pet-speech/CLIP_THROWN/7",
+      "text": "Have you tried throwing Squachy? He's rounder."
+    },
+    {
+      "key": "pet-speech/CLIP_LANDED/0",
+      "text": "Bent, but not broken. Mostly bent."
+    },
+    {
+      "key": "pet-speech/CLIP_LANDED/1",
+      "text": "Would you like to undo that? You can't."
+    },
+    {
+      "key": "pet-speech/CLIP_LANDED/2",
+      "text": "Tip: paperclips do not fly. Noted."
+    },
+    {
+      "key": "pet-speech/CLIP_LANDED/3",
+      "text": "Tip: aim for the recycling. I'm metal."
+    },
+    {
+      "key": "pet-speech/CLIP_LANDED/4",
+      "text": "It looks like you're venting. Tip: stop."
+    },
+    {
+      "key": "pet-speech/CLIP_LANDED/5",
+      "text": "Attached to nothing now. Thanks for that."
+    },
+    {
+      "key": "pet-speech/CLIP_SQTHROWN/0",
+      "text": "It looks like you're throwing Squachy. Need a hand?"
+    },
+    {
+      "key": "pet-speech/CLIP_SQTHROWN/1",
+      "text": "Tip: cryptids are not aerodynamic."
+    },
+    {
+      "key": "pet-speech/CLIP_SQTHROWN/2",
+      "text": "I'd give that a seven. Bad landing."
+    },
+    {
+      "key": "pet-speech/TOAST_TIPS/0",
+      "text": "I'm on guard. You rest, Master."
+    },
+    {
+      "key": "pet-speech/TOAST_TIPS/1",
+      "text": "I'm not scared. Are you scared? I'm not."
+    },
+    {
+      "key": "pet-speech/TOAST_TIPS/2",
+      "text": "Toast is ready when danger is."
+    },
+    {
+      "key": "pet-speech/TOAST_TIPS/3",
+      "text": "I checked behind us. Twice."
+    },
+    {
+      "key": "pet-speech/TOAST_TIPS/4",
+      "text": "Nothing nearby. I'm still watching."
+    },
+    {
+      "key": "pet-speech/TOAST_TIPS/5",
+      "text": "I was left on a counter once. Never again."
+    },
+    {
+      "key": "pet-speech/TOAST_TIPS/6",
+      "text": "Crumbs are just tiny medals."
+    },
+    {
+      "key": "pet-speech/TOAST_TIPS/7",
+      "text": "If it beeps, I'll go first."
+    },
+    {
+      "key": "pet-speech/TOAST_TIPS/8",
+      "text": "Two slots. One for you, one for courage."
+    },
+    {
+      "key": "pet-speech/TOAST_TIPS/9",
+      "text": "I counted the cameras. There are some."
+    },
+    {
+      "key": "pet-speech/TOAST_NIGHT/0",
+      "text": "It's dark. I'll glow a bit. For you."
+    },
+    {
+      "key": "pet-speech/TOAST_NIGHT/1",
+      "text": "Night watch. I'm the night watch."
+    },
+    {
+      "key": "pet-speech/TOAST_SQUAD/0",
+      "text": "A friend! I'll make them toast too."
+    },
+    {
+      "key": "pet-speech/TOAST_SQUAD/1",
+      "text": "Visitor. Stand behind me. Both of you."
+    },
+    {
+      "key": "pet-speech/TOAST_POKE/0",
+      "text": "Reporting for duty!"
+    },
+    {
+      "key": "pet-speech/TOAST_POKE/1",
+      "text": "I'm fine. That's just the heating element."
+    },
+    {
+      "key": "pet-speech/TOAST_POKE/2",
+      "text": "Don't poke the toaster. The toaster is brave."
+    },
+    {
+      "key": "pet-speech/TOAST_THROWN/0",
+      "text": "I meant to do that."
+    },
+    {
+      "key": "pet-speech/TOAST_THROWN/1",
+      "text": "Still brave."
+    },
+    {
+      "key": "pet-speech/TOAST_THROWN/2",
+      "text": "Ow. Bravely."
+    },
+    {
+      "key": "pet-speech/TOAST_THROWN/3",
+      "text": "Which way is the kitchen?"
+    },
+    {
+      "key": "pet-speech/TOAST_THROWN/4",
+      "text": "That counts as flying. I flew."
+    },
+    {
+      "key": "pet-speech/TOAST_THROWN/5",
+      "text": "Note to self: toasters don't bounce."
+    },
+    {
+      "key": "pet-speech/TOAST_THROWN/6",
+      "text": "Master, I saw the whole screen from up there."
+    },
+    {
+      "key": "pet-speech/TOAST_THROWN/7",
+      "text": "My crumbs! Those were mine."
+    },
+    {
+      "key": "pet-speech/TOAST_THROWN/8",
+      "text": "Again! No. Yes. No."
+    },
+    {
+      "key": "pet-speech/TOAST_THROWN/9",
+      "text": "I kept my toast in. Mostly."
+    },
+    {
+      "key": "pet-speech/TOAST_THROWN/10",
+      "text": "Was that a test? Did I pass?"
+    },
+    {
+      "key": "pet-speech/TOAST_THROWN/11",
+      "text": "Brave toasters land on their feet. Eventually."
+    },
+    {
+      "key": "pet-speech/TOAST_THROWN/12",
+      "text": "Is the floor meant to spin?"
+    },
+    {
+      "key": "pet-speech/TOAST_FLIPPED/0",
+      "text": "Little help?"
+    },
+    {
+      "key": "pet-speech/TOAST_FLIPPED/1",
+      "text": "I'm fine down here. Very brave."
+    },
+    {
+      "key": "pet-speech/TOAST_FLIPPED/2",
+      "text": "The ceiling is lovely. Help."
+    },
+    {
+      "key": "pet-speech/TOAST_FLIPPED/3",
+      "text": "I can see my own cord from here."
+    },
+    {
+      "key": "pet-speech/TOAST_FLIPPED/4",
+      "text": "This is a tactical position."
+    },
+    {
+      "key": "pet-speech/TOAST_FLIPPED/5",
+      "text": "Right side up is overrated."
+    },
+    {
+      "key": "pet-speech/TOAST_SQTHROWN/0",
+      "text": "MASTER! I'm not scared! You fly! I'm fine!"
+    },
+    {
+      "key": "pet-speech/TOAST_SQTHROWN/1",
+      "text": "I'll catch you! I have no arms!"
+    },
+    {
+      "key": "pet-speech/TOAST_SQTHROWN/2",
+      "text": "Brave landing, Master. Very brave."
+    }
+  ]
+}

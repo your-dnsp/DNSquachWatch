@@ -13,7 +13,7 @@ Usage:
         --bin cyd-fast-firmware.bin --out cyd-fast-firmware.sig
 
 Needs only the openssl command line tool. The output is a DER ECDSA signature,
-which is what the board's mbedtls_pk_verify() reads.
+which the board checks with mbedtls_ecdsa_read_signature().
 """
 import argparse
 import os

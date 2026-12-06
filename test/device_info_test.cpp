@@ -134,7 +134,7 @@ int main() {
         for (uint8_t i = 0; i < DeviceInfo::kDeviceCount; i++) {
             const Device& dv = DeviceInfo::kDevices[i];
             // Portrait: a 208 px text column is 34 characters, seven lines.
-            const int n = wrapLines(dv.text, 34);
+            const int n = wrapLines(DeviceInfo::description(dv), 34);
             if (n > 7) { printf("    %s runs to %d lines in portrait\n", dv.title, n); text = false; }
             if (strlen(dv.title) > 13 || !bangersOk(dv.title)) {
                 printf("    title \"%s\" is too long or has a character Bangers skips\n", dv.title);

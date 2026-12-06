@@ -95,6 +95,11 @@ enum class SettingsRow : uint8_t {
     READABLE_LOGS, SET_LOCATION, REMINGTON, AUTO_HISTORY, DEVICE_RESEARCH,
     DET_STYLE, EXT_SCREEN,
     CLOCK_FORMAT, FONTS, FONT_MENUS, FONT_TEXT, FONT_BUTTONS, FONT_BUBBLES, FONT_PETS, FONT_XP, FONT_PREVIEW,
+    TERMINAL_MODE, HUMAN_SENSING,
+    MY_ALERTS, CRYPTID_GUIDE, JOURNAL, ENCOUNTERS, FREE_ROLL,
+    JOURNAL_0, JOURNAL_1, JOURNAL_2, JOURNAL_3, JOURNAL_4,
+    JOURNAL_5, JOURNAL_6, JOURNAL_7, JOURNAL_8, JOURNAL_9,
+    SEASONAL, ALERT_CARD, ALERT_STYLE, ALERT_MOTION, ALERT_DESK,
     COUNT,
     NONE = 255
 };
@@ -110,7 +115,7 @@ void uiSettingsScroll(int delta);     // positive = scroll down
 // Each page keeps its OWN scroll position, so leaving a page and coming back
 // puts you where you were instead of at the top -- the list is long enough
 // that losing your place was the most-felt annoyance on this screen.
-enum class SettingsPage : uint8_t { MAIN = 0, APPEARANCE = 1, SYSTEM = 2, DESK = 3, ALERTS = 4, FUN = 5, DNSP, FPV, DATA, ACCESS, STORAGE, FONTS, COUNT };
+enum class SettingsPage : uint8_t { MAIN = 0, APPEARANCE = 1, SYSTEM = 2, DESK = 3, ALERTS = 4, FUN = 5, DNSP, FPV, DATA, ACCESS, STORAGE, FONTS, ALERT_CARD, JOURNAL, COUNT };
 SettingsPage uiSettingsParentPage();
 void         uiSettingsOpenPage(SettingsPage p);
 SettingsPage uiSettingsCurrentPage();

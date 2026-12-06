@@ -1,5 +1,7 @@
 // SquachWatch-CYD — Squachy implementation
 #include "squachy.h"
+#include "model_units.h"
+#include "extended_text.h"
 #include "sound.h"
 #include "theme.h"
 #include "signatures.h"
@@ -29,6 +31,7 @@ static inline uint32_t tempo(uint32_t ms) { return ms * s_tempoPct / 100; }
 #endif
 #include <Arduino.h>
 #include <Preferences.h>
+#include "december.h"
 // -DSQW_SQUACHY_LAPS splits his draw time onto the [frame] line's x slots:
 // x6 tick() before drawBody, x1 drawBody's start, x2 the fur colours, x3 a
 // costume's back layer, x4 the aura, x5 everything from the outline to the
@@ -201,54 +204,54 @@ static const char* const IDLE_LINES[] = {
 };
 
 static const char* const ENCOURAGE_LINES[] = {
-    "Nothing detected? Boring. Go walk.",
-    "Take me outside, I get restless.",
-    "Every parking lot's got a story.",
-    "Go check the block for Flock cams.",
-    "A quiet scan needs new scenery.",
-    "Adventure's out there. So are ALPRs.",
-    "Get up. Go touch grass. Bring me.",
-    "Field work builds character.",
+    "\036D0088",
+    "\036D0089",
+    "\036D008A",
+    "\036D008B",
+    "\036D008C",
+    "\036D008D",
+    "\036D008E",
+    "\036D008F",
 };
 
 static const char* const BORED_LINES[] = {
-    "...anybody there?",
-    "I could use a walk. Just saying.",
-    "Standing by. Very patiently.",
-    "Send help. Or snacks.",
+    "\036D0090",
+    "\036D0091",
+    "\036D0092",
+    "\036D0093",
 };
 
 // Biased in for a while after real detection activity, instead of the
 // usual idle pool — see s_activityHeat. Makes idle chatter read as
 // connected to what the device is actually doing.
 static const char* const ALERT_MOOD_LINES[] = {
-    "Staying sharp. Lot going on today.",
-    "Busy shift. Not complaining though.",
-    "Eyes open. Things keep showing up.",
-    "Feels like a lot of company lately.",
+    "\036D0094",
+    "\036D0095",
+    "\036D0096",
+    "\036D0097",
 };
 
 // The opposite bias — a long stretch of nothing at all.
 static const char* const RELAXED_MOOD_LINES[] = {
-    "Quiet enough to nap standing up.",
-    "Nothing but vibes today.",
-    "Slow day. I'll take it.",
-    "Peaceful out here. Suspiciously peaceful.",
+    "\036D0098",
+    "\036D0099",
+    "\036D009A",
+    "\036D009B",
 };
 
 // A little wander — see the Mood::WALK handling in tick()/drawBody().
 static const char* const WALK_LINES[] = {
-    "Just stretching my legs.",
+    "\036D009C",
     "Patrol time.",
-    "Gotta walk the perimeter.",
-    "Somebody's gotta pace around here.",
+    "\036D009D",
+    "\036D009E",
 };
 
 static const char* const DANCE_LINES[] = {
-    "Nobody's watching. Well, you are.",
-    "This is my best move.",
-    "Got moves. Don't judge.",
-    "Dance break. You're welcome.",
+    "\036D009F",
+    "\036D00A0",
+    "\036D00A1",
+    "\036D00A2",
 };
 
 // "Seen you before" reactions — see trigger()'s DETECTION case. Keyed
@@ -256,10 +259,10 @@ static const char* const DANCE_LINES[] = {
 // that's matched a handful of times is a real pattern, not a
 // coincidence, so it gets called out distinctly from a fresh sighting.
 static const char* const SEEN_BEFORE_LINES[] = {
-    "Seen this one before.",
+    "\036D00A3",
     "We meet again.",
-    "This one's a regular.",
-    "Recognize this one.",
+    "\036D00A4",
+    "\036D00A5",
 };
 
 // The regulars: a device seen on three different days has a name, and he
@@ -306,22 +309,22 @@ static const char* const CLOSEST_LINES[] = {
 
 // You keep opening the LOG. He would say if there were anything.
 static const char* const CHECKING_LINES[] = {
-    "You keep checking. I'd tell you.",
-    "Fifth time in a minute. It hasn't changed. I'd know.",
-    "The log is fine. Are YOU fine?",
+    "\036D00A6",
+    "\036D00A7",
+    "\036D00A8",
 };
 // A whole day without a poke.
 static const char* const IGNORED_LINES[] = {
-    "You haven't poked me in a day. I'm fine. Totally fine.",
-    "Twenty-four hours. No pats. I've started counting.",
-    "Still here. Still unpoked. Just saying.",
+    "\036D00A9",
+    "\036D00AA",
+    "\036D00AB",
 };
 
 static const char* const PERSISTENT_LINES[] = {
-    "This one keeps coming back. Worth noting.",
-    "Not a one-time thing anymore. Keep an eye on it.",
-    "Same one, again. That's a pattern, not a coincidence.",
-    "This one's really sticking around.",
+    "\036D00AC",
+    "\036D00AD",
+    "\036D00AE",
+    "\036D00AF",
 };
 
 static const char* const BOOT_LINES[] = {
@@ -352,12 +355,12 @@ static const uint8_t  ONBOARD_N        = sizeof(ONBOARD_LINES) / sizeof(ONBOARD_
 static const uint32_t ONBOARD_STEP_MS  = 11000; // auto-advances if nobody taps
 
 static const char* const LOG_OPEN_LINES[] = {
-    "Snooping the log? Bold. Respect.",
-    "This is where the receipts live.",
+    "\036D00B0",
+    "\036D00B1",
 };
 
 static const char* const LOG_CLEAR_LINES[] = {
-    "Log wiped. Fresh start, cryptid style.",
+    "\036D00B2",
 };
 // Counted rather than hard-coded at the call site. pick() indexes with
 // random(0, n), so a literal that outlives an edit to the list above walks
@@ -365,57 +368,57 @@ static const char* const LOG_CLEAR_LINES[] = {
 static const uint8_t LOG_CLEAR_N = sizeof(LOG_CLEAR_LINES) / sizeof(LOG_CLEAR_LINES[0]);
 
 static const char* const ROTATE_LINES[] = {
-    "Whoa, easy on the spins.",
-    "Now THAT'S a plot twist.",
-    "I get dizzy but I never complain.",
+    "\036D00B3",
+    "\036D00B4",
+    "\036D00B5",
 };
 
 // Tap-to-pet reactions — a minority get the milestone treatment below
 // instead (see PET_MILESTONES).
 static const char* const PET_LINES[] = {
-    "Ooh, right there.",
-    "Personal space? Never heard of it.",
-    "Petting a cryptid. Bold move.",
-    "This is why they never get good photos of me.",
-    "Okay, ONE more. Don't tell the others.",
-    "You'd pet Bigfoot too. Don't lie.",
-    "Cryptid, not a house pet. But okay.",
-    "Ten out of ten, would be spotted again.",
-    "Careful, that's how legends get spoiled.",
-    "This never happens at the cabin. Never.",
-    "Better resolution than any trail cam gets.",
-    "Feed me enough pets and I unionize.",
-    "That's going straight in my memoir.",
-    "Rarer than an actual sighting, honestly.",
-    "I don't do this for everyone. Okay, maybe.",
-    "I bruise like a legend, not a mascot.",
-    "This is the part they cut from the footage.",
-    "You'll tell people. Nobody will believe you.",
-    "Petting confirmed. No takebacks.",
-    "Witnesses say less than you're about to.",
+    "\036D00B6",
+    "\036D00B7",
+    "\036D00B8",
+    "\036D00B9",
+    "\036D00BA",
+    "\036D00BB",
+    "\036D00BC",
+    "\036D00BD",
+    "\036D00BE",
+    "\036D00BF",
+    "\036D00C0",
+    "\036D00C1",
+    "\036D00C2",
+    "\036D00C3",
+    "\036D00C4",
+    "\036D00C5",
+    "\036D00C6",
+    "\036D00C7",
+    "\036D00C8",
+    "\036D00C9",
 };
 
 // A stationary press-and-hold reads as more deliberate than a quick
 // tap -- a beat longer, a bit more sincere, still self-aware about it.
 static const char* const HELD_LINES[] = {
-    "Okay, that's actually nice.",
-    "Don't stop. I mean it.",
-    "This is a whole moment right now.",
-    "Five more seconds. I'm counting.",
-    "You found my good side.",
-    "I could stay like this.",
+    "\036D00CA",
+    "\036D00CB",
+    "\036D00CC",
+    "\036D00CD",
+    "\036D00CE",
+    "\036D00CF",
 };
 
 // An actual dragging/stroking touch is the most affectionate of the
 // three gestures -- leans further into "genuinely enjoying this" than
 // PET_LINES or HELD_LINES do.
 static const char* const PETTING_LINES[] = {
-    "Okay yeah. This is the good stuff.",
-    "I'm not saying I purr. I'm not saying I don't.",
-    "This is exactly what I needed today.",
-    "Cryptid melting. Send help. Don't actually.",
-    "You've unlocked my trust. Briefly.",
-    "This is going in the highlight reel.",
+    "\036D00D0",
+    "\036D00D1",
+    "\036D00D2",
+    "\036D00D3",
+    "\036D00D4",
+    "\036D00D5",
 };
 
 // A yawn/nap moment for when nothing's happened in a long while — a
@@ -429,33 +432,33 @@ static const char* const PETTING_LINES[] = {
 // Deliberately more lines than the other pools. A reassurance you see twice
 // a minute for hours has to not wear out, and four would.
 static const char* const WATCHING_LINES[] = {
-    "Still watching. Nothing's snuck past.",
-    "Eyes open. You're covered.",
-    "Sweeping the airwaves. All quiet so far.",
-    "I'm on it. Go about your business.",
-    "Listening. Nothing worth telling you about.",
-    "Two point four gigahertz of nothing. Good.",
-    "Nobody's looking at you but me.",
-    "Watching the watchers. Nothing yet.",
-    "Radio's quiet. I'll shout if it isn't.",
-    "Keeping an eye out. Same as always.",
+    "\036D00D6",
+    "\036D00D7",
+    "\036D00D8",
+    "\036D00D9",
+    "\036D00DA",
+    "\036D00DB",
+    "\036D00DC",
+    "\036D00DD",
+    "\036D00DE",
+    "\036D00DF",
 };
 static const uint8_t WATCHING_N = sizeof(WATCHING_LINES) / sizeof(WATCHING_LINES[0]);
 
 static const char* const SLEEPY_LINES[] = {
-    "*yawn* ...still here.",
-    "Cryptid power-nap. Don't tell anyone.",
-    "Resting my eyes. Not my watch.",
-    "Zzz... wake me if something's actually out there.",
+    "\036D00E0",
+    "\036D00E1",
+    "\036D00E2",
+    "\036D00E3",
 };
 
 // A few over-the-top lines for the rare full "party mode" flourish
 // (see s_legendary below) — bigger occasion than the plain shimmer.
 static const char* const PARTY_LINES[] = {
-    "PARTY MODE. You're welcome.",
-    "Whoa. Did you just see that?",
-    "This is a disco now. No refunds.",
-    "Cryptid rave. Don't tell anyone.",
+    "\036D00E4",
+    "\036D00E5",
+    "\036D00E6",
+    "\036D00E7",
 };
 
 // The freelance-police register: a calm, faintly formal voice that says
@@ -463,22 +466,22 @@ static const char* const PARTY_LINES[] = {
 // end of the world, ornate mock-oaths, tangents that go nowhere on purpose,
 // and a gleeful streak underneath it. Written new; the rhythm is the debt.
 static const char* const NOIR_LINES[] = {
-    "Great galloping router tables. Nothing happened again.",
-    "I've seen things you wouldn't believe. Most of them were printers.",
-    "Sweet sizzling substations, the air's quiet. I don't trust it.",
-    "It was a quiet night. Too quiet. Then it stayed quiet. I made a sandwich.",
-    "Somewhere out there a Flock cam is thinking about you. I'm thinking about lunch.",
-    "Holy jumping junction boxes, that's a lot of Bluetooth for a Tuesday.",
-    "I don't have a badge. I have feet. Big ones. It's basically the same.",
-    "Note to self: the smart fridge is not a suspect. Yet.",
-    "Crime never sleeps. Neither do I. Neither does the doorbell. We're all very tired.",
-    "Suffering succotash of the airwaves, a printer just asked to be my friend.",
-    "Nothing to report but my own magnificence. I've filed it under M.",
-    "If I had a nickel for every tracker I've seen, I'd need somewhere to keep nickels.",
-    "Great screaming skimmers of the seven-elevens. Still nothing. Carry on.",
-    "This is the part of the case where I stare meaningfully at a router.",
-    "I could go for some crime right now. Small crime. Jaywalking. I'd watch.",
-    "By the sacred sideburns of the switchboard, I'm bored.",
+    "\036D00E8",
+    "\036D00E9",
+    "\036D00EA",
+    "\036D00EB",
+    "\036D00EC",
+    "\036D00ED",
+    "\036D00EE",
+    "\036D00EF",
+    "\036D00F0",
+    "\036D00F1",
+    "\036D00F2",
+    "\036D00F3",
+    "\036D00F4",
+    "\036D00F5",
+    "\036D00F6",
+    "\036D00F7",
 };
 static const uint8_t NOIR_LINES_N = sizeof(NOIR_LINES) / sizeof(NOIR_LINES[0]);
 
@@ -551,6 +554,7 @@ static uint32_t      moodUntil       = 0;
 // How long a double-take runs before SHOCKED settles into its normal
 // pose. See the offset curve in tick().
 static const uint32_t DT_TOTAL_MS_BASE = 900;
+static const uint32_t DT_SETTLE_FROM_MS = 580;   // where the double-take's settle starts
 static uint32_t       DT_TOTAL_MS = 900;
 
 static const uint32_t WALK_CYCLE_MS_BASE = 9000;
@@ -613,6 +617,7 @@ static uint32_t s_legendaryUntil = 0;
 static Preferences s_petPrefs;
 static bool        s_petPrefsLoaded = false;
 static uint32_t    s_petCount       = 0;
+static uint32_t    s_petsDirtyAt    = 0;   // a pet not yet written to flash; 0 = saved
 static uint32_t    s_petFxStart     = 0;
 static uint32_t    s_petFxUntil     = 0;
 
@@ -671,6 +676,8 @@ static const char* s_clippyIntro     = nullptr;
 static bool     s_toasterUnlocked    = false;  // earned by tapping the same flying toaster three times
 static bool     s_ballUnlocked    = false;      // the ball and chain, earned by serving a sentence
 static const char* s_toasterIntro    = nullptr;
+static bool     s_mothmanUnlocked = false;     // earned by tapping the red eyes in the FIREFLIES treeline
+static bool     s_mothmanPowerOutfit = false;  // RED WINGS: earned by tapping Mothman while he is out
 static bool     s_meatyUnlocked    = false;  // earned by knocking three times on the SNOWFALL igloo
 static const char* s_meatyIntro    = nullptr;
 // Whether the card has been shown for him. Kept separately from the unlock
@@ -887,6 +894,12 @@ static const uint32_t FLICK_OUT_MS = 380, FLICK_HOLD_MS = 420, FLICK_BACK_MS = 1
 static uint8_t s_tapZone = 0;
 
 static int   s_lastCx = -10000, s_lastHeadTopY = 0;
+// The distance he still has to walk off rather than jump. See "nobody
+// teleports" in tick().
+static float    s_glide     = 0.0f;
+static int      s_glideLast = -10000;
+static uint32_t s_glideAt   = 0;
+static int      s_glideW    = 0;
 // The head's top for THIS frame, bob and squash included. Deliberately
 // separate from s_lastHeadTopY, which lastFootprint() reports and which is
 // the UN-animated base: a tap target that bobbed would move under a finger
@@ -960,10 +973,13 @@ static uint8_t s_nextTone = 0, s_bubbleTone = 0;
 static Squachy::IdleProvider s_idleProvider = nullptr;
 static const char* s_noticeLine = nullptr;
 static char s_ownedBubble[192];
+static const char* s_externalBubble=nullptr;
 
 static void say(const char* line, uint32_t ms) {
     if (s_idleRoll && Settings::banter() == 0) return;
     if (!line) return;
+    s_externalBubble=ExtendedText::speechId(line)!=0xffff?line:nullptr;
+    line=ExtendedText::speech(line);
     const char* visible = line;
     while (*visible && (unsigned char)*visible <= ' ') ++visible;
     if (!*visible) return; // Never create an empty/whitespace-only bubble.
@@ -990,98 +1006,98 @@ static uint32_t       MIN_BUBBLE_MS = 5000;
 // Curated, cycle-through options rather than free-text entry — there's
 // no keyboard UI on this device worth building just for a nickname.
 static const char* const STRETCH_LINES[] = {
-    "Nnngh. Okay. I'm up.",
-    "Five more minutes. ...Fine.",
-    "That's the good stretch.",
+    "\036D00F8",
+    "\036D00F9",
+    "\036D00FA",
     "Back on watch.",
 };
 static const char* const GUM_LINES[] = {
     "Watch this.",
-    "Bubblegum. Standard issue.",
-    "Been saving this one.",
-    "Perfectly good stakeout snack.",
+    "\036D00FB",
+    "\036D00FC",
+    "\036D00FD",
 };
 static const char* const LEAN_LINES[] = {
-    "Did you hear that?",
-    "Hold on. Something's out there.",
+    "\036D00FE",
+    "\036D00FF",
     "Shh. Listening.",
-    "That was a noise. That was definitely a noise.",
+    "\036D0100",
 };
 static const char* const TRIP_LINES[] = {
-    "Who put that there?",
-    "I meant to do that.",
-    "Nobody saw that. Good.",
-    "The floor moved. I'm sure of it.",
+    "\036D0101",
+    "\036D0102",
+    "\036D0103",
+    "\036D0104",
 };
 static const char* const SHAKE_LINES[] = {
-    "Ugh. Get it off me.",
-    "That one felt slimy.",
+    "\036D0105",
+    "\036D0106",
     "Bad radio. BAD.",
 };
 static const char* const BACK_LINES[] = {
-    "It's getting closer.",
-    "Okay. Personal space. Please.",
-    "Closer. Closer. I don't like closer.",
-    "I'll just be... over here.",
+    "\036D0107",
+    "\036D0108",
+    "\036D0109",
+    "\036D010A",
 };
 static const char* const SIT_LINES[] = {
     "Taking a knee.",
-    "Nothing's happening. I'm sitting.",
-    "Wake me if the cameras move.",
-    "Five minute break. Union rules.",
+    "\036D010B",
+    "\036D010C",
+    "\036D010D",
 };
 static const char* const TICKLE_HEAD_LINES[] = {
-    "Head pats. Acceptable.",
-    "Right there. Yes.",
-    "The fur is soft. I know.",
+    "\036D010E",
+    "\036D010F",
+    "\036D0110",
 };
 static const char* const TICKLE_BELLY_LINES[] = {
-    "Hehe. Stop. Don't stop.",
-    "That tickles! That TICKLES!",
-    "Belly is off limits. Mostly.",
+    "\036D0111",
+    "\036D0112",
+    "\036D0113",
 };
 static const char* const TICKLE_FEET_LINES[] = {
     "Not the feet!",
-    "HEY. Feet are private.",
-    "I will kick. I have kicked before.",
+    "\036D0114",
+    "\036D0115",
 };
 static const char* const THROW_LINES[] = {
     "WHEEEEEE!",
     "Not like THIS!",
-    "I'm a cryptid, not a frisbee!",
+    "\036D0116",
     "Tell my fans I-",
-    "I CAN SEE MY CAVE FROM HERE!",
+    "\036D0117",
 };
 static const char* const LAND_LINES[] = {
     "Stuck it.",
-    "Ten. From the judges? Four.",
-    "I meant to do that.",
+    "\036D0118",
+    "\036D0119",
 };
 static const char* const DIZZY_LINES[] = {
-    "Which way is the forest?",
-    "I can hear colours.",
-    "Do that again. No. Wait. Don't.",
-    "I have seen the backlight. From the inside.",
+    "\036D011A",
+    "\036D011B",
+    "\036D011C",
+    "\036D011D",
 };
 static const char* const FLICK_LINES[] = {
     "HEY!",
     "Rude.",
-    "I'm walking back. Slowly. To make a point.",
+    "\036D011E",
     "Ow. My dignity.",
 };
 
 static const char* const DUCK_LINES[] = {
-    "Damn toaster nearly got me!",
-    "That one had my name on it.",
-    "Watch where you're flying!",
-    "Who keeps launching those things?",
-    "Missed me, chrome-wing.",
+    "\036D011F",
+    "\036D0120",
+    "\036D0121",
+    "\036D0122",
+    "\036D0123",
 };
 static const char* const JUGGLE_LINES[] = {
-    "Look what I caught.",
-    "Three at once. Casual.",
-    "Busy out there, huh?",
-    "Juggling the evidence.",
+    "\036D0124",
+    "\036D0125",
+    "\036D0126",
+    "\036D0127",
 };
 
 static const char* const NICKNAMES[] = {
@@ -1122,6 +1138,8 @@ enum class OutfitId : uint8_t {
     SHAMBLER,
     TH3_0N3,
     STRIPES,
+    MOTH_HOOD,
+    RED_WINGS,
     COUNT
 };
 
@@ -1175,6 +1193,8 @@ static const OutfitDef OUTFITS[] = {
     // Earned by serving ten minutes in them -- the sentence for throwing a
     // pet ten times inside a minute. See jailStart().
     { "STRIPES",        OUTFIT_BY_EVENT },
+    { "MOTH HOOD",      OUTFIT_BY_EVENT },
+    { "RED WINGS",      OUTFIT_BY_EVENT },
 };
 static const uint8_t OUTFITS_N = sizeof(OUTFITS) / sizeof(OUTFITS[0]);
 static_assert(OUTFITS_N == (uint8_t)OutfitId::COUNT, "OUTFITS must match OutfitId");
@@ -1209,6 +1229,8 @@ static bool outfitUnlocked(uint8_t i) {
             case OutfitId::SHAMBLER:   return s_shamblerUnlocked;
             case OutfitId::TH3_0N3:    return s_th3Unlocked;
             case OutfitId::STRIPES:    return s_stripesUnlocked;
+            case OutfitId::MOTH_HOOD:  return s_mothmanUnlocked;
+            case OutfitId::RED_WINGS:  return s_mothmanPowerOutfit;
             default:                   return false;
         }
     }
@@ -1369,24 +1391,24 @@ static const char* buildStatLine() {
 // the wrong row's lines for a while. Folded into idle chatter
 // alongside buildStatLine() (see tick()).
 static const char* const BG_LINES[][3] = {
-    /* DIGITAL   */ { "Digital rain again. Very hacker of me.", "Falling code, brown fur. Bold combo.", "I could read this if I tried. I won't." },
-    /* STARFIELD */ { "Starfield's up. Feeling cosmic.", "Somewhere out there, a bigger cryptid.", "Space is just the woods, but darker." },
-    /* TOASTERS  */ { "Flying toasters. A classic.", "Nobody needs that much toast airborne.", "After Dark energy today." },
-    /* AQUARIUM  */ { "Aquarium mode. Very zen.", "Fish don't do opsec. Rookies.", "I'd get a tank but I'm camera-shy." },
-    /* TERMINAL  */ { "Terminal log background. Very my speed.", "Green text, brown fur, good times.", "Looks official. It's mostly vibes though." },
-    /* FIREFLIES */ { "Fireflies out tonight. Nice.", "Little lights, big ambiance.", "They're not surveillance. I checked." },
-    /* FIRE      */ { "Fire background. Cozy, not concerning.", "Warm vibes, zero smoke alarms.", "Nothing's actually burning. Probably." },
-    /* SNOWFALL  */ { "Snowing again. Big feet, better traction.", "Perfect weather for leaving mysterious tracks.", "Cold out. I'm built for this." },
-    /* SPECTRUM  */ { "RF spectrum's live. That's the real stuff.", "This is actual signal data. Neat, right?", "Watching the airwaves. Very on-brand." },
+    /* DIGITAL   */ { "\036D0128", "\036D0129", "\036D012A" },
+    /* STARFIELD */ { "\036D012B", "\036D012C", "\036D012D" },
+    /* TOASTERS  */ { "\036D012E", "\036D012F", "\036D0130" },
+    /* AQUARIUM  */ { "\036D0131", "\036D0132", "\036D0133" },
+    /* TERMINAL  */ { "\036D0134", "\036D0135", "\036D0136" },
+    /* FIREFLIES */ { "\036D0137", "\036D0138", "\036D0139" },
+    /* FIRE      */ { "\036D013A", "\036D013B", "\036D013C" },
+    /* SNOWFALL  */ { "\036D013D", "\036D013E", "\036D013F" },
+    /* SPECTRUM  */ { "\036D0140", "\036D0141", "\036D0142" },
     // TUNNEL is retired and unreachable; the row stays because the assert
     // below counts rows, and a missing one would silently shift every
     // background after it onto the wrong lines.
-    /* TUNNEL    */ { "Wireframe tunnel. Very retro-future.", "Feels like we're going somewhere. We're not.", "80s sci-fi vibes today." },
-    /* SYNTHWAVE */ { "That sunset never actually sets. I checked.", "Grid goes on forever. So does the drive.", "Look at that reflection. Water we even doing." },
+    /* TUNNEL    */ { "\036D0143", "\036D0144", "\036D0145" },
+    /* SYNTHWAVE */ { "\036D0146", "\036D0147", "\036D0148" },
     // He is switched off in boring mode, so nobody will ever hear these.
     // Written anyway: the assert below wants a row, and a placeholder row
     // is how the last set of stale lines got in.
-    /* BLACK     */ { "Nothing on the walls today.", "Just us and the dark. Suits me.", "Minimalist phase. It happens." },
+    /* BLACK     */ { "\036D0149", "\036D014A", "\036D014B" },
 };
 static_assert(sizeof(BG_LINES) / sizeof(BG_LINES[0]) == Settings::BACKGROUND_COUNT,
               "BG_LINES must have exactly one row per Settings::Background value -- "
@@ -1534,6 +1556,8 @@ static void ensurePrefsLoaded() {
     s_toasterUnlocked    = s_petPrefs.getBool("toaster", false);
     s_ballUnlocked       = s_petPrefs.getBool("ball", false);
     s_meatyUnlocked    = s_petPrefs.getBool("meaty", false);
+    s_mothmanUnlocked  = s_petPrefs.getBool("mothman", false);
+    s_mothmanPowerOutfit = s_petPrefs.getBool("mothWings", false);
     // The master unlock means every pet too, including ones that did not
     // exist when it was entered: a board that has it catches up at boot.
     if (s_allOutfitsUnlocked) {
@@ -1542,6 +1566,8 @@ static void ensurePrefsLoaded() {
         if (!s_toasterUnlocked) { s_toasterUnlocked = true; s_petPrefs.putBool("toaster", true); }
         if (!s_ballUnlocked)    { s_ballUnlocked = true;    s_petPrefs.putBool("ball", true); }
         if (!s_meatyUnlocked) { s_meatyUnlocked = true; s_petPrefs.putBool("meaty", true); }
+        if (!s_mothmanUnlocked) { s_mothmanUnlocked = true; s_petPrefs.putBool("mothman", true); }
+        if (!s_mothmanPowerOutfit) { s_mothmanPowerOutfit = true; s_petPrefs.putBool("mothWings", true); }
     }
     // Defaults ON once earned: somebody who just unlocked a pet wants to
     // see it, not to go and find a switch.
@@ -1792,7 +1818,7 @@ void trigger(Event evt, DetectionType dt, uint32_t lifetimeTotal, uint32_t hitCo
             s_petFxUntil = now + 1900;
             ensurePrefsLoaded();
             s_petCount++;
-            s_petPrefs.putUInt("pets", s_petCount);
+            s_petsDirtyAt = now | 1u;   // saved by tick() once the petting stops
 
             uint32_t hit = 0;
             for (uint8_t i = 0; i < PET_MILESTONES_N; i++) {
@@ -1975,6 +2001,11 @@ void toasterNear(int x, int y) {
 void setTempo(uint8_t pct) {
     s_tempoPct = pct < 50 ? 50 : (pct > 200 ? 200 : pct);
     DT_TOTAL_MS      = tempo(DT_TOTAL_MS_BASE);
+    // Its first three beats are fixed lengths (see the curve in tick()), 580 ms
+    // of them, and only what is left after those is the settle. At the default
+    // 70% that left 50 ms: he whipped round and then was simply back where he
+    // started, twenty pixels away, on the next frame.
+    if (DT_TOTAL_MS < DT_SETTLE_FROM_MS + 260u) DT_TOTAL_MS = DT_SETTLE_FROM_MS + 260u;
     WALK_CYCLE_MS    = tempo(WALK_CYCLE_MS_BASE);
     WALK_DURATION_MS = WALK_CYCLE_MS * WALK_CYCLES;
     WATCH_EVERY_MS   = tempo(WATCH_EVERY_MS_BASE);
@@ -2075,6 +2106,11 @@ bool ownBubble(int& x, int& y, int& w, int& h) {
     return true;
 }
 
+bool reacting() {
+    return (s_ownBW > 0 && s_ownBH > 0) || thrown() || s_grabbed || s_dangle ||
+           (int32_t)(millis() - s_petFxUntil) < 0;
+}
+
 // Everyday speech bubble stays single-line and text-hugging (its
 // original compact look) whenever the line actually fits — most
 // idle/pet-reaction lines do. Only when a line is too wide for a
@@ -2089,6 +2125,12 @@ static char s_renderSpeech[192];
 static const char* prepareSpeech(TFT_eSPI& t, uint32_t now, int& height) {
     height=0;
     if (!bubbleText || !bubbleText[0] || (int32_t)(bubbleUntil-now)<=0) return nullptr;
+    // Keep the stable content reference, not a cache pointer. Once the
+    // queued read arrives, refresh our owned speech buffer on the next frame.
+    if(s_externalBubble) {
+        const char* expanded=ExtendedText::speech(s_externalBubble);
+        if(strcmp(expanded,s_ownedBubble))snprintf(s_ownedBubble,sizeof s_ownedBubble,"%s",expanded);
+    }
     Theme::bubbleFontOn(t);t.setTextSize(1);
     const int width=t.width()-26;
     char lines[2][48];
@@ -2623,59 +2665,59 @@ static void say(const char* line, uint32_t ms);
 // Only ever spoken when the real clock is set (see clock.h). Nothing here
 // changes how he looks: the hour changes what he says, not what he is.
 static const char* const EARLY_LINES[] = {      // five to eight
-    "Up early. Or not down yet. Either way, hi.",
-    "Coffee first. Then the block.",
-    "Dawn patrol. Two routers and a squirrel so far.",
-    "The birds are on the air before anybody's phone.",
+    "\036D014C",
+    "\036D014D",
+    "\036D014E",
+    "\036D014F",
 };
 static const char* const MORNING_LINES[] = {    // eight to eleven
-    "Morning shift. Inbox zero, detections zero.",
-    "Delivery vans are the busiest thing on the air right now.",
-    "Nine to five, but for cryptids.",
-    "Good morning. I've been up all night. I'm a screen.",
+    "\036D0150",
+    "\036D0151",
+    "\036D0152",
+    "\036D0153",
 };
 static const char* const LUNCH_LINES[] = {      // eleven to two
-    "Lunch. Get me nothing, I'm a screen.",
-    "Half the block just walked past with Bluetooth on.",
-    "Midday. Peak phones. Peak everything.",
-    "Eat something. The scanner can watch itself for ten minutes.",
+    "\036D0154",
+    "\036D0155",
+    "\036D0156",
+    "\036D0157",
 };
 static const char* const SLUMP_LINES[] = {      // two to five
-    "Three o'clock slump. Even the routers are yawning.",
-    "Afternoon. Nothing moves but the ALPRs.",
-    "This is the hour where I question the WiFi.",
-    "Stretch. You've been sitting since lunch. I checked.",
+    "\036D0158",
+    "\036D0159",
+    "\036D015A",
+    "\036D015B",
 };
 static const char* const EVENING_LINES[] = {    // five to nine
-    "Evening. The commuters are lighting up the air.",
-    "Quitting time somewhere. Not here. Here we scan.",
-    "Golden hour. Best light for spotting cameras.",
-    "Dinner plans? Mine's watching channel six.",
+    "\036D015C",
+    "\036D015D",
+    "\036D015E",
+    "\036D015F",
 };
 static const char* const NIGHT_LINES[] = {      // nine to eleven
-    "Getting late. The trackers don't sleep, but you should.",
-    "Night shift. Just me and the smart bulbs.",
-    "The good hackers are only just waking up.",
-    "Quiet on the air. That's when you listen hardest.",
+    "\036D0160",
+    "\036D0161",
+    "\036D0162",
+    "\036D0163",
 };
 static const char* const LATE_LINES[] = {       // eleven to five
-    "It's very late. Go to bed. I'll take the watch.",
-    "Nothing good happens on Bluetooth after midnight.",
-    "Just us and the routers now.",
-    "If you're up at this hour, so am I. Fair.",
+    "\036D0164",
+    "\036D0165",
+    "\036D0166",
+    "\036D0167",
 };
 static const char* const MONDAY_LINES[] = {
-    "Monday. The cameras don't care, but I feel it.",
-    "Monday. Everybody's phone is back at work, and so is everybody's tracker.",
+    "\036D0168",
+    "\036D0169",
 };
 static const char* const FRIDAY_LINES[] = {
-    "Friday. Even the Flock cams look tired.",
-    "Friday. Take me somewhere with worse WiFi.",
+    "\036D016A",
+    "\036D016B",
 };
 static const char* const WEEKEND_LINES[] = {
-    "Weekend. The neighborhood's phones are all home.",
-    "Saturday scanning. A cryptid's day off is a day scanning something else.",
-    "Weekend. Nothing to catch but the lawnmower's Bluetooth.",
+    "\036D016C",
+    "\036D016D",
+    "\036D016E",
 };
 
 static const char* pickTimeLine() {
@@ -2772,7 +2814,7 @@ bool consumePetUnlockCard() {
 bool petUnlocked() { ensurePrefsLoaded(); return s_petUnlocked; }
 bool clippyUnlocked() { ensurePrefsLoaded(); return s_clippyUnlocked; }
 bool toasterUnlocked() { ensurePrefsLoaded(); return s_toasterUnlocked; }
-bool anyPetUnlocked() { ensurePrefsLoaded(); return s_petUnlocked || s_clippyUnlocked || s_toasterUnlocked || s_ballUnlocked || s_meatyUnlocked; }
+bool anyPetUnlocked() { ensurePrefsLoaded(); return s_petUnlocked || s_clippyUnlocked || s_toasterUnlocked || s_ballUnlocked || s_meatyUnlocked || s_mothmanUnlocked; }
 bool meatyUnlocked() { ensurePrefsLoaded(); return s_meatyUnlocked; }
 bool ballUnlocked() { ensurePrefsLoaded(); return s_ballUnlocked; }
 bool ballPetOn() { ensurePrefsLoaded(); return s_ballUnlocked && (PetId)s_petSel == PetId::BALL && !s_jailLeft; }
@@ -2793,7 +2835,61 @@ static bool petOutNow() {
     if (p == PetId::TOASTER) return s_toasterUnlocked;
     if (p == PetId::BALL)    return s_ballUnlocked;
     if (p == PetId::MEATY) return s_meatyUnlocked;
+    if (p == PetId::MOTHMAN) return s_mothmanUnlocked;
     return false;
+}
+
+// The small boards never put a newly earned pet out by themselves: the
+// toast says where to find him, and Settings > PET puts him out.
+#if defined(SQW_SMALL)
+static constexpr bool kSmallBoard = true;
+#else
+static constexpr bool kSmallBoard = false;
+#endif
+
+bool mothmanUnlocked() { ensurePrefsLoaded(); return s_mothmanUnlocked; }
+
+// The Field Guide's EQUIP: straight to him, rather than round the PET row.
+void equipMothman() {
+    if (!mothmanUnlocked() || jailed()) return;
+    s_petSel = (uint8_t)PetId::MOTHMAN;
+    s_petPrefs.putUChar("petSel", s_petSel);
+}
+
+// The red eyes in the FIREFLIES treeline, tapped. The pet and MOTH HOOD
+// together; the outfit gets the usual OUTFIT UNLOCKED card on top of the
+// toast, the same as every other costume earned by an event.
+void unlockMothman() {
+    if (mothmanUnlocked()) return;
+    // The same manners as the other pets: out at once when nobody else is.
+    const bool equip = !petOutNow() && !kSmallBoard;
+    s_mothmanUnlocked = true;
+    s_petPrefs.putBool("mothman", true);
+    if (equip) equipMothman();
+    refreshOutfitUnlocks();
+    Theme::showToast("MOTHMAN FOUND", "Field Guide + Moth Hood", Theme::RED, 3500);
+}
+
+// The console's MOTHMAN LOCK: find him again. RED WINGS stays earned; it
+// only comes from tapping him, and he has to be found first for that.
+bool relockMothman() {
+    if (!mothmanUnlocked()) return true;
+    if (!s_petPrefs.putBool("mothman", false)) return false;
+    s_mothmanUnlocked = false;
+    if ((PetId)s_petSel == PetId::MOTHMAN) {
+        s_petSel = (uint8_t)PetId::OFF;
+        s_petPrefs.putUChar("petSel", s_petSel);
+    }
+    return true;
+}
+
+// Mothman tapped on the main screen while he is out: the first time earns
+// RED WINGS, which says so with the OUTFIT UNLOCKED card.
+void unlockMothmanPowerOutfit() {
+    if (!mothmanUnlocked() || s_mothmanPowerOutfit) return;
+    s_mothmanPowerOutfit = true;
+    s_petPrefs.putBool("mothWings", true);
+    refreshOutfitUnlocks();
 }
 
 void unlockClippy(const char* why) {
@@ -2925,6 +3021,7 @@ const char* petName() {
         case PetId::TOASTER: return "T0@$TY";
         case PetId::BALL:   return "BALL & CHAIN";
         case PetId::MEATY: return "M3@ty";
+        case PetId::MOTHMAN: return "MOTHMAN";
         default:            return "OFF";
     }
 }
@@ -3142,6 +3239,8 @@ void unlockChromeWing() {
     say("caught one!", 3400);
 }
 
+bool superUnlocked() { ensurePrefsLoaded(); return s_allOutfitsUnlocked; }
+
 void unlockAllOutfits() {
     ensurePrefsLoaded();
     s_allOutfitsUnlocked = true;
@@ -3154,6 +3253,10 @@ void unlockAllOutfits() {
     if (!s_toasterUnlocked) { s_toasterUnlocked = true; s_petPrefs.putBool("toaster", true); }
     if (!s_ballUnlocked) { s_ballUnlocked = true; s_petPrefs.putBool("ball", true); }
     if (!s_meatyUnlocked) { s_meatyUnlocked = true; s_petPrefs.putBool("meaty", true); }
+    // Mothman too, and his RED WINGS with him, so the Field Guide reads as
+    // found rather than offering a hunt for something already handed over.
+    if (!s_mothmanUnlocked) { s_mothmanUnlocked = true; s_petPrefs.putBool("mothman", true); }
+    if (!s_mothmanPowerOutfit) { s_mothmanPowerOutfit = true; s_petPrefs.putBool("mothWings", true); }
     // No popups for the cheat: it already has its own rainbow-and-confetti
     // tell below, and eleven modals in a row would bury it. Mark the lot as
     // seen so nothing queues now or on the next boot.
@@ -3192,17 +3295,17 @@ static const char* const SCAN_STARTED_LINE = "Tap & hold a result to set a targe
 static const char* const SCAN_HIT_LINES[] = {
     "Ooh, found one!",
     "Got a hit.",
-    "There's another.",
+    "\036D016F",
 };
 static const char* const SCAN_EMPTY_LINES[] = {
-    "...nothing? Huh.",
-    "Quiet out there today.",
+    "\036D0170",
+    "\036D0171",
     "Not a peep.",
 };
 static const char* const SCAN_FOUND_LINES[] = {
-    "That's a lot of signals.",
-    "Busy neighborhood!",
-    "Scan's done. Take a look.",
+    "\036D0172",
+    "\036D0173",
+    "\036D0174",
 };
 
 // Flavor pools for huntReaction() -- see HuntMoment in squachy.h.
@@ -3212,40 +3315,40 @@ static const char* const SCAN_FOUND_LINES[] = {
 static const char* const HUNT_STARTED_LINE =
     "No compass. Turn your body -- weaker means it's behind you.";
 static const char* const HUNT_FIRST_SIGNAL_LINES[] = {
-    "Oh, there it is!",
-    "Got a read. Start walking.",
-    "Signal's up. Let's go.",
+    "\036D0175",
+    "\036D0176",
+    "\036D0177",
 };
 static const char* const HUNT_WARMER_LINES[] = {
     "Warmer!",
-    "Yeah, that's the way.",
-    "Ooh, getting closer.",
-    "Keep going, you've got this.",
+    "\036D0178",
+    "\036D0179",
+    "\036D017A",
 };
 static const char* const HUNT_COLDER_LINES[] = {
-    "Colder. Try the other way?",
-    "Nope. Wrong direction, champ.",
-    "You're walking away from it.",
-    "Turn around, I believe in you.",
+    "\036D017B",
+    "\036D017C",
+    "\036D017D",
+    "\036D017E",
 };
 static const char* const HUNT_HOT_LINES[] = {
-    "You're basically standing on it.",
-    "This close and still hunting? Bold.",
-    "Look down. It might BE down.",
+    "\036D017F",
+    "\036D0180",
+    "\036D0181",
 };
 static const char* const HUNT_STALLED_LINES[] = {
-    "Still at it? Respect. Or stubbornness.",
-    "We've been here a while, chief.",
-    "Maybe try a lap around the block?",
+    "\036D0182",
+    "\036D0183",
+    "\036D0184",
 };
 
 // Flavor pool for the rare idle Mood::WINK flourish -- a brief
 // fourth-wall break, see its branch in the idle-mood roll below.
 static const char* const WINK_LINES[] = {
-    "Oh -- didn't see you there.",
-    "Yeah, I know you're watching.",
-    "*wink* Just between us.",
-    "Still here. Still watching.",
+    "\036D0185",
+    "\036D0186",
+    "\036D0187",
+    "\036D0188",
 };
 
 #if SQUACH_MESH
@@ -3261,6 +3364,8 @@ static const char* const WINK_LINES[] = {
 // two speech bubbles on a 240px-tall screen is not a conversation, it is a
 // pile-up; taking turns is what makes it read as talking.
 void setVisiting(bool v) { s_visiting = v; }
+static bool s_hush = false;
+void setHush(bool on) { s_hush = on; }
 static bool s_company = false;
 void setCompany(bool on) { s_company = on; }
 static float s_sizeBoost = 1.0f;
@@ -3858,6 +3963,87 @@ const char* visitGuestLine(VisitMoment m, uint32_t seed) {
             return PART_GUEST_LINES[seed % POOL_N(PART_GUEST_LINES)];
     }
 }
+
+// ---- a goblin visiting -------------------------------------------------------
+// A goblin from Network Goblin Scout (MostlyWithinSpec, issue #37). He has a
+// name and a level and maybe a sack of loot; he has no outfit, no squad and no
+// messages, so none of the Squachy-to-Squachy banter fits him.
+static char     s_gobName[13] = "";
+static uint16_t s_gobLevel    = 0;
+static uint8_t  s_gobHoard    = 0;
+static char     s_gobLine[64];
+
+void setGoblinGuest(const char* name, uint16_t level, uint8_t hoard) {
+    snprintf(s_gobName, sizeof s_gobName, "%s", name ? name : "");
+    s_gobLevel = level;
+    s_gobHoard = hoard;
+}
+
+static const char* const GOB_PART_LINES[] = {
+    "Back to the hoard!",
+    "Packets to count. Bye!",
+    "Off I go. Keep it shiny.",
+};
+static const char* const GOB_MEET_HOST[] = {
+    "A goblin! In MY woods?",
+    "Hey, little buddy!",
+    "A Goblin Scout! Hi!",
+    "Whoa. Nice ears.",
+};
+static const char* const GOB_PART_HOST[] = {
+    "Bye, goblin!",
+    "Come back with loot!",
+    "Safe travels, little buddy.",
+};
+struct GobExchange { const char* host; const char* guest; };
+static const GobExchange GOB_HANG[] = {
+    { "Find anything good today?",  "Three routers and a sock." },
+    { "Seen any AirTags?",          "Bit one. Tasted like apples." },
+    { "How do you hear WiFi?",      "Big ears. VERY big ears." },
+    { "Want to scan together?",     "Only if I keep the XP." },
+    { "You're pretty short.",       "You're pretty hairy." },
+    { "Do goblins sleep?",          "Only when the airwaves do." },
+    { "Where do goblins live?",     "Behind the router. It's warm." },
+    { "What's in the sack?",        "Loot. Don't ask." },
+};
+static const uint8_t GOB_HANG_N = POOL_N(GOB_HANG);
+
+const char* goblinGuestLine(VisitMoment m, uint32_t seed) {
+    switch (m) {
+        case VisitMoment::MEET:
+            if (!s_gobName[0]) {
+                snprintf(s_gobLine, sizeof s_gobLine, "A goblin! Level %u. Name's a secret.", (unsigned)s_gobLevel);
+            } else if (seed % 3 == 0) {
+                snprintf(s_gobLine, sizeof s_gobLine, "Oi! I'm %s. Level %u goblin.", s_gobName, (unsigned)s_gobLevel);
+            } else if (seed % 3 == 1) {
+                snprintf(s_gobLine, sizeof s_gobLine, "Goblin %s reporting! Level %u!", s_gobName, (unsigned)s_gobLevel);
+            } else if (s_gobHoard >= 4) {
+                snprintf(s_gobLine, sizeof s_gobLine, "%s, level %u. Big hoard. Very big.", s_gobName, (unsigned)s_gobLevel);
+            } else {
+                snprintf(s_gobLine, sizeof s_gobLine, "%s, level %u. Got anything shiny?", s_gobName, (unsigned)s_gobLevel);
+            }
+            return s_gobLine;
+        case VisitMoment::HANGOUT:
+            return goblinHangGuest(seed);
+        default:
+            return GOB_PART_LINES[seed % POOL_N(GOB_PART_LINES)];
+    }
+}
+
+uint32_t goblinReaction(VisitMoment m, uint32_t seed) {
+    if (m == VisitMoment::MEET) return visitSay(GOB_MEET_HOST[seed % POOL_N(GOB_MEET_HOST)]);
+    if (m == VisitMoment::HANGOUT) return goblinHangHost(seed);
+    return visitSay(GOB_PART_HOST[seed % POOL_N(GOB_PART_HOST)]);
+}
+
+// The sack question only makes sense when he is carrying one.
+static uint32_t gobHangIndex(uint32_t seed) {
+    uint32_t i = seed % GOB_HANG_N;
+    if (s_gobHoard == 0 && i == GOB_HANG_N - 1) i = 0;
+    return i;
+}
+uint32_t    goblinHangHost(uint32_t seed)  { return visitSay(GOB_HANG[gobHangIndex(seed)].host); }
+const char* goblinHangGuest(uint32_t seed) { return GOB_HANG[gobHangIndex(seed)].guest; }
 #endif // SQUACH_MESH
 
 // Flavor pool for watchAlertReaction() -- fires once when a watched
@@ -3865,9 +4051,9 @@ const char* visitGuestLine(VisitMoment m, uint32_t seed) {
 // getting to this screen already means WATCH was explained upstream.
 static const char* const WATCH_ALERT_LINES[] = {
     "Called it.",
-    "Told you it'd show back up.",
-    "Yep. That's the one you're watching.",
-    "Back again, huh? Persistent little thing.",
+    "\036D0189",
+    "\036D018A",
+    "\036D018B",
 };
 
 // STARTED's hint bubble gets a grace window nothing else is allowed to
@@ -4350,7 +4536,7 @@ static void yzCone(TFT_eSPI& t, int cx, int hh, float scale, int ox, int oy, uin
 
 // Last of all, from drawOutfit(): hands, beard, hat, and the near magic.
 static void yzFront(TFT_eSPI& t, int cx2, int hh, uint32_t now, Mood m, float scale) {
-    auto S = [scale](int v) { return (int)(v * scale); };
+    const ModelUnits S(scale);
     const uint16_t ink = TFT_BLACK;
     uint16_t mc, mh;
     yzMagic(m, mc, mh);
@@ -4392,11 +4578,16 @@ static void yzFront(TFT_eSPI& t, int cx2, int hh, uint32_t now, Mood m, float sc
     // Outlined by one copy a pixel bigger, like the robe and the beard: the
     // hat is the biggest thing on his head, and four shifted copies of it
     // under the real one was a tenth of everything he drew.
+    // December 1 to 26 (december.h): a Santa wizard hat -- red, trimmed in
+    // white, a bobble where the star was. The emblem and the gem stay.
+    const bool xmas = December::active(now);
+    const uint16_t hatC = xmas ? (uint16_t)0xD8A3 : YZ_ROBE, hatD = xmas ? (uint16_t)0x9000 : YZ_DARK;
+    const uint16_t trim = xmas ? (uint16_t)TFT_WHITE : YZ_GOLD;
     t.fillEllipse(cx2, brimY, brimRx + 1, brimRy + 1, ink);
     yzCone(t, cx2, hh, scale, 0, 0, ink, 0, 1);
-    t.fillEllipse(cx2, brimY, brimRx, brimRy, YZ_ROBE);
-    yzCone(t, cx2, hh, scale, 0, 0, YZ_ROBE);
-    yzCone(t, cx2, hh, scale, 0, 0, YZ_DARK, 62);
+    t.fillEllipse(cx2, brimY, brimRx, brimRy, xmas ? (uint16_t)TFT_WHITE : YZ_ROBE);
+    yzCone(t, cx2, hh, scale, 0, 0, hatC);
+    yzCone(t, cx2, hh, scale, 0, 0, hatD, 62);
     // Half-width of the cone at yu units above its base.
     auto coneW = [&](float yu) {
         return (int)((yu <= 13.0f ? 11.0f - 6.0f * yu / 13.0f : 5.0f - 5.0f * (yu - 13.0f) / 11.0f) * scale);
@@ -4404,15 +4595,15 @@ static void yzFront(TFT_eSPI& t, int cx2, int hh, uint32_t now, Mood m, float sc
     auto band = [&](float y0, float y1) {
         const int wa = coneW(y0), wb = coneW(y1);
         const int ya = hh - (int)(y0 * scale), yb = hh - (int)(y1 * scale);
-        t.fillTriangle(cx2 - wa, ya, cx2 + wa, ya, cx2 + wb, yb, YZ_GOLD);
-        t.fillTriangle(cx2 - wa, ya, cx2 + wb, yb, cx2 - wb, yb, YZ_GOLD);
+        t.fillTriangle(cx2 - wa, ya, cx2 + wa, ya, cx2 + wb, yb, trim);
+        t.fillTriangle(cx2 - wa, ya, cx2 + wb, yb, cx2 - wb, yb, trim);
     };
     band(0.5f, 3.5f);
     band(15.0f, 16.5f);
     // Gold along the front edge of the brim.
     for (int dx = -brimRx + 2; dx <= brimRx - 2; dx++) {
         const int dy = (int)((float)brimRy * sqrtf(1.0f - (float)(dx * dx) / (float)(brimRx * brimRx)));
-        t.drawFastVLine(cx2 + dx, brimY + dy - 2, 2, YZ_GOLD);
+        t.drawFastVLine(cx2 + dx, brimY + dy - 2, 2, xmas ? (uint16_t)0xB5B6 : YZ_GOLD);
     }
     // A gem in the band and one emblem you can read from across a room, both
     // lit in whatever colour the magic is.
@@ -4422,7 +4613,13 @@ static void yzFront(TFT_eSPI& t, int cx2, int hh, uint32_t now, Mood m, float sc
     t.fillRect(cx2 - 1, hh - S(9) - 1, 3, 3, mc);
     // The star on the point: gold, flaring white; red and bigger when he is
     // startled; out when he is asleep.
-    if (m != Mood::SLEEPY) {
+    if (xmas) {
+        // The bobble, bouncing a little.
+        const int bob = (int)(fabsf(sinf((float)now / 380.0f)) * (float)S(1));
+        const int br = S(3) + 1;
+        t.fillCircle(cx2, hh - S(25) + bob, br + 1, ink);
+        t.fillCircle(cx2, hh - S(25) + bob, br, TFT_WHITE);
+    } else if (m != Mood::SLEEPY) {
         const bool alarm = (m == Mood::SHOCKED);
         const uint32_t pp = alarm ? 300u : 1400u;
         const bool up = sinf((float)(now % pp) / (float)pp * 6.2831853f) > 0.3f;
@@ -4507,7 +4704,7 @@ static void o9Sleeve(TFT_eSPI& t, int x0, int y0, int x1, int y1, float scale) {
 }
 
 static void o9Gi(TFT_eSPI& t, int cx2, int hy, int ground, uint32_t now, float scale) {
-    auto S = [scale](int v) { return (int)(v * scale); };
+    const ModelUnits S(scale);
     s_o9Hy = hy; s_o9Ground = ground; s_o9Now = now;
     const int th = torsoHalf();
     const int top = hy + S(22), by = hy + S(37);
@@ -4594,7 +4791,7 @@ static void o9BehindHead(TFT_eSPI& t, int cx2, int hh, float scale) {
 
 // Last of all, from drawOutfit(): wristbands, hands, the fringe, the static.
 static void o9Front(TFT_eSPI& t, int cx2, int hh, uint32_t now, Mood m, float scale) {
-    auto S = [scale](int v) { return (int)(v * scale); };
+    const ModelUnits S(scale);
     for (int8_t sg = -1; sg <= 1; sg += 2) {
         const int x0 = sg < 0 ? s_armL0x : s_armR0x, y0 = sg < 0 ? s_armL0y : s_armR0y;
         const int x1 = sg < 0 ? s_armL1x : s_armR1x, y1 = sg < 0 ? s_armL1y : s_armR1y;
@@ -4751,13 +4948,26 @@ static void scouterTick(uint32_t now) {
 #include "shambler.inc"
 #include "th3_0n3.inc"
 
-static void drawOutfit(TFT_eSPI& t, int cx2, int hy, uint32_t now, Mood m, float scale, OutfitId outfit) {
+static void drawOutfit(TFT_eSPI& t, int cx2, int hy, uint32_t now, Mood m, float scale, OutfitId outfit, const ModelUnits& S) {
     if (outfit == OutfitId::NONE) return;
-    auto S = [scale](int v) { return (int)(v * scale); };
     (void)m;
     using namespace Theme;
 
     switch (outfit) {
+        case OutfitId::MOTH_HOOD:
+        case OutfitId::RED_WINGS: {
+            const uint16_t hood = outfit == OutfitId::RED_WINGS ? 0x600B : 0x31AA;
+            const int hoodTop = hy - S(9);
+            const int top = hoodTop < s_topLimit ? s_topLimit : hoodTop;
+            const int antennaTop = top - S(4) < s_topLimit ? s_topLimit : top - S(4);
+            t.fillTriangle(cx2 - S(12), hy, cx2, top, cx2 + S(12), hy, hood);
+            for (int side : {-1, 1}) {
+                const int x = cx2 + side * S(5);
+                t.drawLine(x, hy - S(2), x + side * S(5), antennaTop, hood);
+                t.fillCircle(x, hy - S(2), S(2) < 1 ? 1 : S(2), 0xFA08);
+            }
+            break;
+        }
         case OutfitId::STRIPES: {
             // The striped pillbox cap, sat on his crown with his crest poking
             // out of the top, and a short brim under it.
@@ -5043,7 +5253,9 @@ static void drawOutfit(TFT_eSPI& t, int cx2, int hy, uint32_t now, Mood m, float
             // helper macro, and a lambda by that name turns every call
             // site into "invalid cast from float to
             // const __FlashStringHelper*".
-            auto Sf = [scale](float v) { return (int)(v * scale); };
+    static const float scaled_Sf_scale_units[] = {2.5f, 20.0f, 25.0f, 10.0f, 10.0f, 13.5f, 6.5f, 8.0f, 2.0f, 0.5f, 13.0f, 5.5f, 4.0f, 8.5f, 11.0f, 14.0f, 1.0f, 7.5f, 27.0f, 2.2f, 6.0f, 10.5f, 5.0f, 9.0f, 4.2f, 2.4f, 5.7f, 3.4f, 1.7f, 3.0f, 3.5f, 0.8f, 4.5f};
+    int scaled_Sf_scale[sizeof scaled_Sf_scale_units / sizeof scaled_Sf_scale_units[0]];
+    scaleModelUnits(scaled_Sf_scale, (float)scale, scaled_Sf_scale_units, sizeof scaled_Sf_scale_units / sizeof scaled_Sf_scale_units[0], 0);
 
             // The whole mask sits a little lower on his head than the
             // skull's own geometry would put it. Two things wanted this at
@@ -5053,11 +5265,11 @@ static void drawOutfit(TFT_eSPI& t, int cx2, int hy, uint32_t now, Mood m, float
             // region, so every pixel the mask moves DOWN is a pixel of ear
             // length the clamp can afford to give back. Dropping it and
             // un-squashing them is the same edit.
-            const int md  = Sf(2.5f);
+            const int md  = scaled_Sf_scale[0] /* Sf(2.5f) */;
             const int mhy = hy + md;
 
             // Ears: the exact proportions that shipped in v1.5.11 --
-            // Sf(20) nominal, a 9-unit base, and BOTH SIDES THE SAME
+            // scaled_Sf_scale[1] /* Sf(20) */ nominal, a 9-unit base, and BOTH SIDES THE SAME
             // LENGTH. Narrowing them and giving each side a different
             // length to sell the tilt made them worse, not better; the
             // slanted skull and the offset sockets carry the askew read
@@ -5071,7 +5283,7 @@ static void drawOutfit(TFT_eSPI& t, int cx2, int hy, uint32_t now, Mood m, float
             // every cycle. This clamps the LENGTH once, against
             // s_hyCeiling (the highest hy ever reaches), so they hold it
             // all the way down. Same ears, minus the breathing.
-            int earLen = Sf(25.0f);                        // 25% up from Sf(20)
+            int earLen = scaled_Sf_scale[2] /* Sf(25.0f) */;                        // 25% up from scaled_Sf_scale[1] /* Sf(20) */
             if (s_topLimit > -5000 && s_hyCeiling > -5000) {
                 // The tips are MEANT to pass behind the title bar now
                 // rather than stop short of it. Stopping short was the
@@ -5090,13 +5302,13 @@ static void drawOutfit(TFT_eSPI& t, int cx2, int hy, uint32_t now, Mood m, float
                 // The overshoot is bounded rather than unlimited: this
                 // outfit also renders in the small cameos on RAW SCAN and
                 // HUNT, where whatever sits above Squachy's region is NOT
-                // guaranteed to be drawn after him. Sf(10) is enough for
+                // guaranteed to be drawn after him. scaled_Sf_scale[3] /* Sf(10) */ is enough for
                 // full length on CLEAR and not enough to reach anyone
                 // else's UI.
-                const int maxLen = s_hyCeiling + md - (s_topLimit + 1) + Sf(10.0f);
+                const int maxLen = s_hyCeiling + md - (s_topLimit + 1) + scaled_Sf_scale[4] /* Sf(10.0f) */;
                 if (earLen > maxLen) earLen = maxLen;
             }
-            if (earLen < Sf(10.0f)) earLen = Sf(10.0f);     // never stubbier than the hood
+            if (earLen < scaled_Sf_scale[4] /* Sf(10.0f) */) earLen = scaled_Sf_scale[4] /* Sf(10.0f) */;     // never stubbier than the hood
             const int earTip = mhy - earLen;
 
             // An outline round the whole mask first -- band, skull, ears and
@@ -5107,18 +5319,18 @@ static void drawOutfit(TFT_eSPI& t, int cx2, int hy, uint32_t now, Mood m, float
                 for (uint8_t q = 0; q < 4; q++) {
                     const int ox = O[q][0], oy = O[q][1];
                     t.fillRoundRect(cx2 - S(14) + ox, hy - S(8) + oy, S(28), S(7), S(3), BLACK);
-                    t.fillTriangle(cx2 - Sf(13.5f) + ox, mhy - Sf(6.5f) + oy, cx2 + Sf(13.5f) + ox, mhy - Sf(8.0f) + oy,
-                                   cx2 + Sf(13.5f) + ox, mhy - Sf(2.0f) + oy, BLACK);
-                    t.fillTriangle(cx2 - Sf(13.5f) + ox, mhy - Sf(6.5f) + oy, cx2 + Sf(13.5f) + ox, mhy - Sf(2.0f) + oy,
-                                   cx2 - Sf(13.5f) + ox, mhy - Sf(0.5f) + oy, BLACK);
-                    t.fillTriangle(cx2 - Sf(13.0f) + ox, mhy - Sf(5.5f) + oy, cx2 - Sf(4.0f) + ox, mhy - Sf(8.5f) + oy,
-                                   cx2 - Sf(11.0f) + ox, earTip + oy, BLACK);
-                    t.fillTriangle(cx2 + Sf(13.0f) + ox, mhy - Sf(5.5f) + oy, cx2 + Sf(4.0f) + ox, mhy - Sf(8.5f) + oy,
-                                   cx2 + Sf(11.0f) + ox, earTip + oy, BLACK);
-                    t.fillTriangle(cx2 - Sf(14.0f) + ox, mhy - Sf(1.0f) + oy, cx2 + Sf(14.0f) + ox, mhy - Sf(2.5f) + oy,
-                                   cx2 + Sf(14.0f) + ox, mhy + Sf(1.0f) + oy, BLACK);
-                    t.fillTriangle(cx2 - Sf(14.0f) + ox, mhy - Sf(1.0f) + oy, cx2 - Sf(14.0f) + ox, mhy + Sf(2.5f) + oy,
-                                   cx2 + Sf(14.0f) + ox, mhy + Sf(1.0f) + oy, BLACK);
+                    t.fillTriangle(cx2 - scaled_Sf_scale[5] /* Sf(13.5f) */ + ox, mhy - scaled_Sf_scale[6] /* Sf(6.5f) */ + oy, cx2 + scaled_Sf_scale[5] /* Sf(13.5f) */ + ox, mhy - scaled_Sf_scale[7] /* Sf(8.0f) */ + oy,
+                                   cx2 + scaled_Sf_scale[5] /* Sf(13.5f) */ + ox, mhy - scaled_Sf_scale[8] /* Sf(2.0f) */ + oy, BLACK);
+                    t.fillTriangle(cx2 - scaled_Sf_scale[5] /* Sf(13.5f) */ + ox, mhy - scaled_Sf_scale[6] /* Sf(6.5f) */ + oy, cx2 + scaled_Sf_scale[5] /* Sf(13.5f) */ + ox, mhy - scaled_Sf_scale[8] /* Sf(2.0f) */ + oy,
+                                   cx2 - scaled_Sf_scale[5] /* Sf(13.5f) */ + ox, mhy - scaled_Sf_scale[9] /* Sf(0.5f) */ + oy, BLACK);
+                    t.fillTriangle(cx2 - scaled_Sf_scale[10] /* Sf(13.0f) */ + ox, mhy - scaled_Sf_scale[11] /* Sf(5.5f) */ + oy, cx2 - scaled_Sf_scale[12] /* Sf(4.0f) */ + ox, mhy - scaled_Sf_scale[13] /* Sf(8.5f) */ + oy,
+                                   cx2 - scaled_Sf_scale[14] /* Sf(11.0f) */ + ox, earTip + oy, BLACK);
+                    t.fillTriangle(cx2 + scaled_Sf_scale[10] /* Sf(13.0f) */ + ox, mhy - scaled_Sf_scale[11] /* Sf(5.5f) */ + oy, cx2 + scaled_Sf_scale[12] /* Sf(4.0f) */ + ox, mhy - scaled_Sf_scale[13] /* Sf(8.5f) */ + oy,
+                                   cx2 + scaled_Sf_scale[14] /* Sf(11.0f) */ + ox, earTip + oy, BLACK);
+                    t.fillTriangle(cx2 - scaled_Sf_scale[15] /* Sf(14.0f) */ + ox, mhy - scaled_Sf_scale[16] /* Sf(1.0f) */ + oy, cx2 + scaled_Sf_scale[15] /* Sf(14.0f) */ + ox, mhy - scaled_Sf_scale[0] /* Sf(2.5f) */ + oy,
+                                   cx2 + scaled_Sf_scale[15] /* Sf(14.0f) */ + ox, mhy + scaled_Sf_scale[16] /* Sf(1.0f) */ + oy, BLACK);
+                    t.fillTriangle(cx2 - scaled_Sf_scale[15] /* Sf(14.0f) */ + ox, mhy - scaled_Sf_scale[16] /* Sf(1.0f) */ + oy, cx2 - scaled_Sf_scale[15] /* Sf(14.0f) */ + ox, mhy + scaled_Sf_scale[0] /* Sf(2.5f) */ + oy,
+                                   cx2 + scaled_Sf_scale[15] /* Sf(14.0f) */ + ox, mhy + scaled_Sf_scale[16] /* Sf(1.0f) */ + oy, BLACK);
                 }
             }
             t.fillRoundRect(cx2 - S(14), hy - S(8), S(28), S(7), S(3), peltDark);
@@ -5129,30 +5341,30 @@ static void drawOutfit(TFT_eSPI& t, int cx2, int hy, uint32_t now, Mood m, float
             // rect cannot tilt, and without the tilt the skull read as a
             // grey visor rather than as something worn crooked.
             //
-            // The top edge sits at mhy - Sf(7.5), NOT at the Sf(10)
-            // ceiling. It went to Sf(10) first and that was a mistake:
+            // The top edge sits at mhy - scaled_Sf_scale[17] /* Sf(7.5) */, NOT at the scaled_Sf_scale[3] /* Sf(10) */
+            // ceiling. It went to scaled_Sf_scale[3] /* Sf(10) */ first and that was a mistake:
             // the ears are length-clamped to roughly mhy - 11.6 units on a
             // normal CLEAR region, so a crown at 10 left barely a pixel of
             // ear showing above it and swallowed the one silhouette cue
             // that says wolf. 7.5 restores the same ear clearance the
             // original mask had, and the extra size goes into width --
-            // Sf(27) against a head that is only S(30) across -- where
+            // scaled_Sf_scale[18] /* Sf(27) */ against a head that is only S(30) across -- where
             // there is no budget to run out of.
             // A unit shallower than it was: every unit off the crown is a
             // unit of ear that shows above it, and the ears are the cue
             // that says wolf.
-            const int ctl = mhy - Sf(6.5f), ctr = mhy - Sf(8.0f);   // top corners
-            const int cbl = mhy - Sf(0.5f), cbr = mhy - Sf(2.0f);   // bottom corners
-            t.fillTriangle(cx2 - Sf(13.5f), ctl, cx2 + Sf(13.5f), ctr,
-                           cx2 + Sf(13.5f), cbr, peltMid);
-            t.fillTriangle(cx2 - Sf(13.5f), ctl, cx2 + Sf(13.5f), cbr,
-                           cx2 - Sf(13.5f), cbl, peltMid);
+            const int ctl = mhy - scaled_Sf_scale[6] /* Sf(6.5f) */, ctr = mhy - scaled_Sf_scale[7] /* Sf(8.0f) */;   // top corners
+            const int cbl = mhy - scaled_Sf_scale[9] /* Sf(0.5f) */, cbr = mhy - scaled_Sf_scale[8] /* Sf(2.0f) */;   // bottom corners
+            t.fillTriangle(cx2 - scaled_Sf_scale[5] /* Sf(13.5f) */, ctl, cx2 + scaled_Sf_scale[5] /* Sf(13.5f) */, ctr,
+                           cx2 + scaled_Sf_scale[5] /* Sf(13.5f) */, cbr, peltMid);
+            t.fillTriangle(cx2 - scaled_Sf_scale[5] /* Sf(13.5f) */, ctl, cx2 + scaled_Sf_scale[5] /* Sf(13.5f) */, cbr,
+                           cx2 - scaled_Sf_scale[5] /* Sf(13.5f) */, cbl, peltMid);
             // Brow, a shade lighter along the top edge, following the same
             // slant so the tilt reads even where the skull meets the ears.
-            t.fillTriangle(cx2 - Sf(13.5f), ctl, cx2 + Sf(13.5f), ctr,
-                           cx2 + Sf(13.5f), ctr + Sf(2.2f), peltLit);
-            t.fillTriangle(cx2 - Sf(13.5f), ctl, cx2 + Sf(13.5f), ctr + Sf(2.2f),
-                           cx2 - Sf(13.5f), ctl + Sf(2.2f), peltLit);
+            t.fillTriangle(cx2 - scaled_Sf_scale[5] /* Sf(13.5f) */, ctl, cx2 + scaled_Sf_scale[5] /* Sf(13.5f) */, ctr,
+                           cx2 + scaled_Sf_scale[5] /* Sf(13.5f) */, ctr + scaled_Sf_scale[19] /* Sf(2.2f) */, peltLit);
+            t.fillTriangle(cx2 - scaled_Sf_scale[5] /* Sf(13.5f) */, ctl, cx2 + scaled_Sf_scale[5] /* Sf(13.5f) */, ctr + scaled_Sf_scale[19] /* Sf(2.2f) */,
+                           cx2 - scaled_Sf_scale[5] /* Sf(13.5f) */, ctl + scaled_Sf_scale[19] /* Sf(2.2f) */, peltLit);
 
             // Ears go on AFTER the skull, not under it. This was the whole
             // reason they looked stubby: drawn first, the new cranium
@@ -5164,17 +5376,17 @@ static void drawOutfit(TFT_eSPI& t, int cx2, int hy, uint32_t now, Mood m, float
             // ears growing out of the top of a skull, not out of its
             // temples. The tips are set by earTip, so this raises where
             // each ear starts without shortening it.
-            t.fillTriangle(cx2 - Sf(13.0f), mhy - Sf(5.5f), cx2 - Sf(4.0f), mhy - Sf(8.5f),
-                           cx2 - Sf(11.0f), earTip, peltDark);
-            t.fillTriangle(cx2 + Sf(13.0f), mhy - Sf(5.5f), cx2 + Sf(4.0f), mhy - Sf(8.5f),
-                           cx2 + Sf(11.0f), earTip, peltDark);
+            t.fillTriangle(cx2 - scaled_Sf_scale[10] /* Sf(13.0f) */, mhy - scaled_Sf_scale[11] /* Sf(5.5f) */, cx2 - scaled_Sf_scale[12] /* Sf(4.0f) */, mhy - scaled_Sf_scale[13] /* Sf(8.5f) */,
+                           cx2 - scaled_Sf_scale[14] /* Sf(11.0f) */, earTip, peltDark);
+            t.fillTriangle(cx2 + scaled_Sf_scale[10] /* Sf(13.0f) */, mhy - scaled_Sf_scale[11] /* Sf(5.5f) */, cx2 + scaled_Sf_scale[12] /* Sf(4.0f) */, mhy - scaled_Sf_scale[13] /* Sf(8.5f) */,
+                           cx2 + scaled_Sf_scale[14] /* Sf(11.0f) */, earTip, peltDark);
             // Inner ear, shorter, and pink: grey inside grey was one more
             // shade of the same mask.
             const uint16_t earPink = (uint16_t)0xDB72;
-            t.fillTriangle(cx2 - Sf(11.0f), mhy - Sf(6.5f), cx2 - Sf(6.0f), mhy - Sf(8.5f),
-                           cx2 - Sf(10.0f), earTip + Sf(4.0f), earPink);
-            t.fillTriangle(cx2 + Sf(11.0f), mhy - Sf(6.5f), cx2 + Sf(6.0f), mhy - Sf(8.5f),
-                           cx2 + Sf(10.0f), earTip + Sf(4.0f), earPink);
+            t.fillTriangle(cx2 - scaled_Sf_scale[14] /* Sf(11.0f) */, mhy - scaled_Sf_scale[6] /* Sf(6.5f) */, cx2 - scaled_Sf_scale[20] /* Sf(6.0f) */, mhy - scaled_Sf_scale[13] /* Sf(8.5f) */,
+                           cx2 - scaled_Sf_scale[4] /* Sf(10.0f) */, earTip + scaled_Sf_scale[12] /* Sf(4.0f) */, earPink);
+            t.fillTriangle(cx2 + scaled_Sf_scale[14] /* Sf(11.0f) */, mhy - scaled_Sf_scale[6] /* Sf(6.5f) */, cx2 + scaled_Sf_scale[20] /* Sf(6.0f) */, mhy - scaled_Sf_scale[13] /* Sf(8.5f) */,
+                           cx2 + scaled_Sf_scale[4] /* Sf(10.0f) */, earTip + scaled_Sf_scale[12] /* Sf(4.0f) */, earPink);
 
             // Sockets, lit. These used to be deliberately dead on the
             // reasoning that a live pair belongs to the werewolf out on
@@ -5193,18 +5405,18 @@ static void drawOutfit(TFT_eSPI& t, int cx2, int hy, uint32_t now, Mood m, float
             // Set at different heights, following the skull's own slant --
             // the tilt in the one place it reads hardest. Two sockets level
             // with each other undo the whole pose.
-            t.fillRect(cx2 - Sf(10.5f), mhy - Sf(5.0f), Sf(8.0f), Sf(4.0f), glowOut);
-            t.fillRect(cx2 + Sf(2.5f),  mhy - Sf(6.5f), Sf(8.0f), Sf(4.0f), glowOut);
-            t.fillRect(cx2 - Sf(9.0f),  mhy - Sf(4.2f), Sf(5.0f), Sf(2.4f), glowIn);
-            t.fillRect(cx2 + Sf(4.0f),  mhy - Sf(5.7f), Sf(5.0f), Sf(2.4f), glowIn);
+            t.fillRect(cx2 - scaled_Sf_scale[21] /* Sf(10.5f) */, mhy - scaled_Sf_scale[22] /* Sf(5.0f) */, scaled_Sf_scale[7] /* Sf(8.0f) */, scaled_Sf_scale[12] /* Sf(4.0f) */, glowOut);
+            t.fillRect(cx2 + scaled_Sf_scale[0] /* Sf(2.5f) */,  mhy - scaled_Sf_scale[6] /* Sf(6.5f) */, scaled_Sf_scale[7] /* Sf(8.0f) */, scaled_Sf_scale[12] /* Sf(4.0f) */, glowOut);
+            t.fillRect(cx2 - scaled_Sf_scale[23] /* Sf(9.0f) */,  mhy - scaled_Sf_scale[24] /* Sf(4.2f) */, scaled_Sf_scale[22] /* Sf(5.0f) */, scaled_Sf_scale[25] /* Sf(2.4f) */, glowIn);
+            t.fillRect(cx2 + scaled_Sf_scale[12] /* Sf(4.0f) */,  mhy - scaled_Sf_scale[26] /* Sf(5.7f) */, scaled_Sf_scale[22] /* Sf(5.0f) */, scaled_Sf_scale[25] /* Sf(2.4f) */, glowIn);
 
             // Jaw line, running at an angle across him rather than square.
             // Two triangles making one slanted band: thicker on the left,
             // riding up toward the right.
-            t.fillTriangle(cx2 - Sf(14.0f), mhy - Sf(1.0f), cx2 + Sf(14.0f), mhy - Sf(2.5f),
-                           cx2 + Sf(14.0f), mhy + Sf(1.0f), peltLit);
-            t.fillTriangle(cx2 - Sf(14.0f), mhy - Sf(1.0f), cx2 - Sf(14.0f), mhy + Sf(2.5f),
-                           cx2 + Sf(14.0f), mhy + Sf(1.0f), peltLit);
+            t.fillTriangle(cx2 - scaled_Sf_scale[15] /* Sf(14.0f) */, mhy - scaled_Sf_scale[16] /* Sf(1.0f) */, cx2 + scaled_Sf_scale[15] /* Sf(14.0f) */, mhy - scaled_Sf_scale[0] /* Sf(2.5f) */,
+                           cx2 + scaled_Sf_scale[15] /* Sf(14.0f) */, mhy + scaled_Sf_scale[16] /* Sf(1.0f) */, peltLit);
+            t.fillTriangle(cx2 - scaled_Sf_scale[15] /* Sf(14.0f) */, mhy - scaled_Sf_scale[16] /* Sf(1.0f) */, cx2 - scaled_Sf_scale[15] /* Sf(14.0f) */, mhy + scaled_Sf_scale[0] /* Sf(2.5f) */,
+                           cx2 + scaled_Sf_scale[15] /* Sf(14.0f) */, mhy + scaled_Sf_scale[16] /* Sf(1.0f) */, peltLit);
 
             // Four teeth, shortening as they climb the slanted jaw. The
             // longest stops at mhy + 5*scale, one unit clear of the lenses
@@ -5212,7 +5424,7 @@ static void drawOutfit(TFT_eSPI& t, int cx2, int hy, uint32_t now, Mood m, float
             // of them, which is what made the whole mask read as teeth.
             // There is far more skull above them now to carry it instead.
             for (int i = 0; i < 4; i++) {
-                const int fx = cx2 - Sf(10.5f) + Sf(6.5f) * i;
+                const int fx = cx2 - scaled_Sf_scale[21] /* Sf(10.5f) */ + scaled_Sf_scale[6] /* Sf(6.5f) */ * i;
                 // Measured against the undropped hy on purpose: his lenses
                 // are at hy + S(6) and they did not move down with the
                 // mask, so the bite has to give back exactly what the drop
@@ -5220,7 +5432,7 @@ static void drawOutfit(TFT_eSPI& t, int cx2, int hy, uint32_t now, Mood m, float
                 // touching the top edge of the lens, never over it.
                 const int ty = mhy + (int)(scale * (1.3f - 0.5f * (float)i));
                 const int tl = (int)(scale * (2.2f - 0.3f * (float)i));
-                t.fillTriangle(fx, ty, fx + Sf(3.4f), ty, fx + Sf(1.7f), ty + tl, WHITE);
+                t.fillTriangle(fx, ty, fx + scaled_Sf_scale[27] /* Sf(3.4f) */, ty, fx + scaled_Sf_scale[28] /* Sf(1.7f) */, ty + tl, WHITE);
             }
 
             // Pelt over both shoulders, hung on the arms THEMSELVES.
@@ -5244,24 +5456,24 @@ static void drawOutfit(TFT_eSPI& t, int cx2, int hy, uint32_t now, Mood m, float
             auto peltOn = [&](int x0, int y0, int x1, int y1, int outward) {
                 const int mx = x0 + (x1 - x0) * 55 / 100;
                 const int my = y0 + (y1 - y0) * 55 / 100;
-                wideLine(t, x0 + outward, y0 - Sf(2.0f), mx + outward, my, Sf(8.0f) + 2, BLACK);
-                wideLine(t, x0 + outward, y0 - Sf(2.0f), mx + outward, my, Sf(8.0f), peltDark);
-                wideLine(t, x0 + outward, y0 + Sf(1.0f), mx + outward, my - Sf(1.0f), Sf(3.0f), peltMid);
+                wideLine(t, x0 + outward, y0 - scaled_Sf_scale[8] /* Sf(2.0f) */, mx + outward, my, scaled_Sf_scale[7] /* Sf(8.0f) */ + 2, BLACK);
+                wideLine(t, x0 + outward, y0 - scaled_Sf_scale[8] /* Sf(2.0f) */, mx + outward, my, scaled_Sf_scale[7] /* Sf(8.0f) */, peltDark);
+                wideLine(t, x0 + outward, y0 + scaled_Sf_scale[16] /* Sf(1.0f) */, mx + outward, my - scaled_Sf_scale[16] /* Sf(1.0f) */, scaled_Sf_scale[29] /* Sf(3.0f) */, peltMid);
                 // The paw at the end of it, claws out.
-                const int px = mx + outward, py = my + Sf(2.0f);
-                t.fillCircle(px, py, Sf(3.5f) + 1, BLACK);
-                t.fillCircle(px, py, Sf(3.5f), peltMid);
+                const int px = mx + outward, py = my + scaled_Sf_scale[8] /* Sf(2.0f) */;
+                t.fillCircle(px, py, scaled_Sf_scale[30] /* Sf(3.5f) */ + 1, BLACK);
+                t.fillCircle(px, py, scaled_Sf_scale[30] /* Sf(3.5f) */, peltMid);
                 for (int c = -1; c <= 1; c++) {
-                    const int cxw = px + c * Sf(2.0f);
-                    t.fillTriangle(cxw - Sf(0.8f), py + Sf(2.0f), cxw + Sf(0.8f), py + Sf(2.0f),
-                                   cxw, py + Sf(4.5f), WHITE);
+                    const int cxw = px + c * scaled_Sf_scale[8] /* Sf(2.0f) */;
+                    t.fillTriangle(cxw - scaled_Sf_scale[31] /* Sf(0.8f) */, py + scaled_Sf_scale[8] /* Sf(2.0f) */, cxw + scaled_Sf_scale[31] /* Sf(0.8f) */, py + scaled_Sf_scale[8] /* Sf(2.0f) */,
+                                   cxw, py + scaled_Sf_scale[32] /* Sf(4.5f) */, WHITE);
                 }
             };
             // One unit outboard, so the hide sits ON the upper arm with a
             // sliver past its outer edge. Three units left most of it hanging
             // in the air beside the arm, reading as a second, darker limb.
-            peltOn(s_armL0x, s_armL0y, s_armL1x, s_armL1y, -Sf(1.0f));
-            peltOn(s_armR0x, s_armR0y, s_armR1x, s_armR1y,  Sf(1.0f));
+            peltOn(s_armL0x, s_armL0y, s_armL1x, s_armL1y, -scaled_Sf_scale[16] /* Sf(1.0f) */);
+            peltOn(s_armR0x, s_armR0y, s_armR1x, s_armR1y,  scaled_Sf_scale[16] /* Sf(1.0f) */);
             break;
         }
         case OutfitId::SHARK: {
@@ -5434,9 +5646,15 @@ static void drawOutfit(TFT_eSPI& t, int cx2, int hy, uint32_t now, Mood m, float
             // top. Greys from the same RGB332 ramp SHARK SUIT uses -- the only
             // cool neutrals the frame buffer has.
             const uint16_t ink = BLACK;
-            const uint16_t fDk = (uint16_t)0x4A4A;
-            const uint16_t fMd = (uint16_t)0x9495;
-            const uint16_t fLt = (uint16_t)0xDEDF;
+            // December 1 to 26 (december.h): red foil on a white brim -- his
+            // own Santa hat, propeller and all.
+            const bool xmas = December::active(now);
+            const uint16_t fDk = xmas ? (uint16_t)0x9000 : (uint16_t)0x4A4A;
+            const uint16_t fMd = xmas ? (uint16_t)0xD8A3 : (uint16_t)0x9495;
+            const uint16_t fLt = xmas ? (uint16_t)0xFB2C : (uint16_t)0xDEDF;
+            const uint16_t bDk = xmas ? (uint16_t)0xB5B6 : fDk;
+            const uint16_t bMd = xmas ? (uint16_t)WHITE  : fMd;
+            const uint16_t bLt = xmas ? (uint16_t)WHITE  : fLt;
             const int ax = cx2 + S(2), ay = hy - S(12);
             const int by = hy + S(1);
             const int bx[5] = { cx2 - S(14), cx2 - S(6), cx2 + S(1), cx2 + S(8), cx2 + S(14) };
@@ -5455,11 +5673,11 @@ static void drawOutfit(TFT_eSPI& t, int cx2, int hy, uint32_t now, Mood m, float
             t.drawLine(cx2 + S(4), hy - S(1), cx2 + S(6), hy - S(6), fMd);
             t.drawLine(bx[0] + S(3), by - S(2), ax - S(1), ay + S(2), WHITE);
             // The rolled brim: lit along the top, shaded underneath, crinkled.
-            t.fillRoundRect(cx2 - S(16), hy - S(1), S(32), S(5), S(2), fMd);
-            t.fillRect(cx2 - S(15), hy - S(1), S(30), S(1) > 0 ? S(1) : 1, fLt);
-            t.fillRect(cx2 - S(15), hy + S(3), S(30), 1, fDk);
+            t.fillRoundRect(cx2 - S(16), hy - S(1), S(32), S(5), S(2), bMd);
+            t.fillRect(cx2 - S(15), hy - S(1), S(30), S(1) > 0 ? S(1) : 1, bLt);
+            t.fillRect(cx2 - S(15), hy + S(3), S(30), 1, bDk);
             for (int k = -12; k <= 12; k += 4)
-                t.drawFastVLine(cx2 + S(k), hy + S(1), S(2), (k & 4) ? fDk : fLt);
+                t.drawFastVLine(cx2 + S(k), hy + S(1), S(2), (k & 4) ? bDk : bLt);
             // The propeller: two blades seen side on, so a turn is each one
             // shrinking to the hub and growing out the other side. Whichever
             // blade is swinging toward us is drawn last, over the other.
@@ -6271,7 +6489,7 @@ static void ankleCuff(TFT_eSPI& t, float scale, bool own) {
 
 static void drawBody(TFT_eSPI& t, int cx, int hy, int headTopY, uint32_t now, Mood m, float scale,
                      bool forceTalking = false, bool ownsBubble = true) {
-    auto S = [scale](int v) { return (int)(v * scale); };
+    const ModelUnits S(scale);
     int cx2 = cx;
 
     // An emote's pose that moves the whole of him rather than only his arms:
@@ -6450,6 +6668,15 @@ static void drawBody(TFT_eSPI& t, int cx, int hy, int headTopY, uint32_t now, Mo
                         218.0f, -beat, 0.22f, 0, WHITE, WHITE, -0.55f, 26.0f, cBr);
         Theme::drawWing(t, (float)(cx2 + S(13)), sy, len * shine,
                         -38.0f, beat, 0.22f, 0, WHITE, WHITE, 0.55f, 26.0f, cBr);
+    }
+
+    if (outfitNow == OutfitId::RED_WINGS) {
+        const float y = hy + S(20);
+        // drawWing() multiplies the flap by its lift (26 degrees here), so it
+        // is a fraction: 0.3 is a beat of about eight degrees either way.
+        const float flap = 0.3f * sinf(now / 95.0f);
+        Theme::drawWing(t, cx2 - S(10), y, S(21), 218.0f, -flap, 0.55f, 3, 0xA165, BLACK, -0.55f, 26.0f, 0x5825);
+        Theme::drawWing(t, cx2 + S(10), y, S(21), -38.0f, flap, 0.55f, 3, 0xA165, BLACK, 0.55f, 26.0f, 0x5825);
     }
 
     // ---- WOLF PELT's hide down his back ------------------------------------
@@ -6823,14 +7050,25 @@ static void drawBody(TFT_eSPI& t, int cx, int hy, int headTopY, uint32_t now, Mo
         }
     } else {
         const int legH = S(10) - crouch, footY = hy + S(49) - crouch;
+        // A boot (VisitPose::KICK): his right foot goes out to the side and
+        // comes back, once, the leg following it half-way -- the same sideways
+        // shift his legs make when he dangles, since nothing here can swing.
+        int kx = 0;
+        if (act == VisitPose::KICK) {
+            static uint32_t seen = 0, start = 0;
+            if (now - seen > 250u) start = now;
+            seen = now;
+            const uint32_t el = now - start;
+            if (el < 340u) kx = (int)(sinf((float)el / 340.0f * 3.14159265f) * S(10));
+        }
         legKey(cx2 - S(10), hy + S(40), S(8), legH);
-        legKey(cx2 + S(2),  hy + S(40), S(8), legH);
+        legKey(cx2 + S(2) + kx / 2,  hy + S(40), S(8), legH - kx / 4);
         keyRR(cx2 - S(13), footY, S(12), S(6), 2);
-        keyRR(cx2 + S(1),  footY, S(12), S(6), 2);
+        keyRR(cx2 + S(1) + kx,  footY - kx / 3, S(12), S(6), 2);
         legFill(cx2 - S(10), hy + S(40), S(8), legH);
-        legFill(cx2 + S(2),  hy + S(40), S(8), legH);
+        legFill(cx2 + S(2) + kx / 2,  hy + S(40), S(8), legH - kx / 4);
         s_footLx = cx2 - S(13); s_footLy = footY;
-        s_footRx = cx2 + S(1);  s_footRy = footY;
+        s_footRx = cx2 + S(1) + kx;  s_footRy = footY - kx / 3;
         if (!feetHidden) {
             t.fillRoundRect(s_footLx, s_footLy, S(12), S(6), 2, furLight);
             t.fillRoundRect(s_footRx, s_footRy, S(12), S(6), 2, furLight);
@@ -7084,6 +7322,17 @@ static void drawBody(TFT_eSPI& t, int cx, int hy, int headTopY, uint32_t now, Mo
             hang(-sd);
             limbTo(cx2 + sd * S(11), hy + S(26), cx2 + sd * S(27), hy - S(4));
             break;
+        case VisitPose::SCRATCH: {              // puzzled: scratching his head
+            // He has no elbows and no hands anywhere else, so he has none
+            // here: one arm, its usual length, straight up the side of his
+            // head -- which is drawn over it -- with its end showing at the
+            // top corner and sliding along the edge as it rubs. The question
+            // mark that goes with it is drawn after his head, further down.
+            const int rub = (int)(sinf((float)(now % 260) / 260.0f * 6.2831853f) * S(2));
+            hang(-sd);
+            limbTo(cx2 + sd * S(11), hy + S(26), cx2 + sd * (S(18) - rub / 2), hy + S(3) - rub);
+            break;
+        }
         case VisitPose::STRAIN: {               // an arm locked out, trembling
             hang(-sd);
             const int sh = (int)(sinf((float)(now % 120) / 120.0f * 6.2831853f) * S(1));
@@ -7611,7 +7860,13 @@ static void drawBody(TFT_eSPI& t, int cx, int hy, int headTopY, uint32_t now, Mo
     }
     }   // end if (!hideFace)
 
-    drawOutfit(t, cx2, hh, now, m, scale, outfitNow);
+    drawOutfit(t, cx2, hh, now, m, scale, outfitNow, S);
+    // December 1 to 26: a Santa hat over whatever he wears (december.h). Ears,
+    // horns and hair poke out round it, which is the joke. The two outfits that
+    // are hats already turn their own hat into a Santa one instead: YZZERD's
+    // poked out from under this one and TINFOIL's disappeared inside it.
+    if (outfitNow != OutfitId::YZZERD && outfitNow != OutfitId::TINFOIL && December::active(now))
+        December::hat(t, cx2, hh, now, scale);
     if (t3) t3Front(t, cx2, hh, now, m, scale);
     if (s_outfitOverride < 0 && !hideFace) drawScouter(t, cx2, hh, now, scale);
 
@@ -7709,6 +7964,21 @@ static void drawBody(TFT_eSPI& t, int cx, int hy, int headTopY, uint32_t now, Mo
             t.fillRect(px - S(3) - kb, py - S(3) - kb, S(6) + 2 * kb, S(6) + 2 * kb, keyCol);
             t.fillRect(px - S(3), py - S(3), S(6), S(6), Theme::colorFor(s_recentTypes[i]));
         }
+    }
+
+    if (act == VisitPose::SCRATCH) {
+        // The head scratch's question mark, over his other shoulder: keyed, so
+        // it reads on any sky, and bobbing.
+        const uint8_t callerFont = t.textfont;
+        const int qs = scale >= 2.6f ? 3 : 2;
+        const int qx = cx2 - s_reachDir * S(20) - 3 * qs;
+        const int qy = hy - S(9) - (int)(sinf((float)(now % 900) / 900.0f * 6.2831853f) * S(2));
+        t.setTextFont(1); t.setTextSize(qs);
+        t.setTextColor(keyCol);
+        for (int o = 0; o < 4; o++) { t.setCursor(qx + (o == 0) - (o == 1), qy + (o == 2) - (o == 3)); t.print("?"); }
+        t.setTextColor(AMBER);
+        t.setCursor(qx, qy); t.print("?");
+        t.setTextSize(1); t.setTextFont(callerFont);
     }
 
     // The aura's lightning, in front of him and his costume.
@@ -7889,6 +8159,11 @@ void drawSampleBubble(TFT_eSPI& t, int cx, int topY, const char* text) {
     Theme::bubbleFontOff(t);
     t.setTextSize(1);
 }
+void drawGuestBubble(TFT_eSPI& t, int cx, int bottomY, const char* text, uint32_t now, int tailX) {
+    if (!text || !text[0]) return;
+    const int top = bottomY - bubbleHeight(t, text) - 4;
+    drawBubble(t, cx, top, text, now, false, tailX);
+}
 // How tall his bubble comes out for `text` on this panel, without drawing
 // it: the same font, size and wrap width drawBubbleIn() uses.
 int bubbleHeight(TFT_eSPI& t, const char* text) {
@@ -7998,6 +8273,10 @@ void tick(TFT_eSPI& t, int cx, int topY, int availHeight, uint32_t now,
           bool advance, float minScale, bool scanningFx, int wanderRangePx,
           uint8_t sizePct) {
     s_topLimit = topY;
+    if (s_petsDirtyAt && now - s_petsDirtyAt >= 1500) {
+        s_petsDirtyAt = 0;
+        s_petPrefs.putUInt("pets", s_petCount);
+    }
     scouterTick(now);
     // A property of the caller's screen, not of his mood -- see the arm
     // chain in drawBody(). Assigned on every call, band calls included,
@@ -8121,7 +8400,7 @@ void tick(TFT_eSPI& t, int cx, int topY, int availHeight, uint32_t now,
     // Skipped while he is mid-anything (onboarding, showing off, asleep,
     // already talking) rather than interrupting: a scripted line landing on
     // top of a nap reads as a bug, and the next beat is only 30s away.
-    if (!s_onboardActive && !s_showOff && mood == Mood::IDLE &&
+    if (!s_onboardActive && !s_showOff && mood == Mood::IDLE && !s_hush &&
 #if SQUACH_MESH
         !s_visiting &&                      // he is in the middle of a chat
 #endif
@@ -8139,7 +8418,7 @@ void tick(TFT_eSPI& t, int cx, int topY, int availHeight, uint32_t now,
     static uint32_t s_idleRolledAt = 0;
     const uint32_t  idleGap  = nextIdleAt > s_idleRolledAt ? nextIdleAt - s_idleRolledAt : 0;
     const uint32_t  idleDue  = s_idleRolledAt + (uint32_t)(idleGap * Settings::banterScale());
-    if (!s_onboardActive && !s_showOff && mood == Mood::IDLE &&
+    if (!s_onboardActive && !s_showOff && mood == Mood::IDLE && !s_hush &&
 #if SQUACH_MESH
         !s_visiting &&
 #endif
@@ -8649,9 +8928,9 @@ void tick(TFT_eSPI& t, int cx, int topY, int availHeight, uint32_t now,
         float o;
         if (e < 140u)      o = A * (float)e / 140.0f;
         else if (e < 380u) o = A;
-        else if (e < 580u) o = A + (B - A) * ((float)(e - 380u) / 200.0f);
+        else if (e < DT_SETTLE_FROM_MS) o = A + (B - A) * ((float)(e - 380u) / 200.0f);
         else {
-            const float k = (float)(e - 580u) / (float)(DT_TOTAL_MS - 580u);
+            const float k = (float)(e - DT_SETTLE_FROM_MS) / (float)(DT_TOTAL_MS - DT_SETTLE_FROM_MS);
             o = B * (1.0f - k) * cosf(k * 6.0f);   // settle, with a wobble
         }
         bodyCx = cx + (int)o;
@@ -8983,6 +9262,47 @@ void tick(TFT_eSPI& t, int cx, int topY, int availHeight, uint32_t now,
     // through instead of a box. (Party mode is the one exception —
     // when it's active the wash above already repaints this whole
     // region every frame, same guarantee, just with extra flair.)
+    // ---- nobody teleports -------------------------------------------
+    // Everything above works out where he SHOULD be this frame, and several
+    // of them change their mind in one: a visitor arriving moves his mark a
+    // quarter of the screen (and gives it back on leaving), a detection or a
+    // pose cuts a wander short at the far wall, a backing-away step is nine
+    // units at once. s_glide is what is left between where he was drawn and
+    // where that sum now puts him. It is taken up whenever the two part by
+    // more than he could have covered on purpose, and walked off at his
+    // wander's pace, on his wander's legs when he is doing nothing else.
+    //
+    // A finger, a throw, a drop and a flick move him as fast as they like,
+    // and so does coming back to this screen after being away from it.
+    bool gliding = false;
+    {
+        const bool handled = s_grabbed || s_thPhase != Throw::NONE || s_dropStart != 0 ||
+                             s_flickStart != 0 || s_onboardActive;
+        const uint32_t dtMs = now - s_glideAt;
+        // The spring at the end of a double-take is quicker still, and meant to be.
+        const bool whip = (mood == Mood::SHOCKED || mood == Mood::TRIP) && s_dtStart != 0 && now - s_dtStart < DT_TOTAL_MS;
+        if (now != s_glideAt || s_glideLast < -5000) {      // once a frame; a band's second call reuses it
+            if (handled || s_glideLast < -5000 || dtMs > 300u || s_glideW != t.width()) {
+                s_glide = 0.0f;
+            } else {
+                const float dt    = (float)(dtMs > 80u ? 80u : dtMs) / 1000.0f;
+                const float moved = (float)bodyCx + s_glide - (float)s_glideLast;
+                // Quicker than the shake, the whip of a double-take or a
+                // patrol at full stride, which are the fastest things he does.
+                const float most  = (whip ? 560.0f : 170.0f) * scale * dt + 1.0f;
+                if (fabsf(moved) > most) s_glide -= moved;
+                if (s_glide != 0.0f) {
+                    const float step = (50.0f * scale + fabsf(s_glide) * 0.3f) * dt;
+                    if (fabsf(s_glide) <= step) s_glide = 0.0f;
+                    else s_glide += s_glide > 0.0f ? -step : step;
+                }
+            }
+            s_glideAt = now; s_glideW = t.width();
+            s_glideLast = bodyCx + (int)lroundf(s_glide);
+        }
+        bodyCx += (int)lroundf(s_glide);
+        gliding = fabsf(s_glide) > 2.0f * scale;
+    }
     // Whatever moved him -- a patrol, a double-take, a dart -- at least half
     // of him stays on the screen. Hanging off an edge is allowed; gone is not.
     if (bodyCx < 0)         bodyCx = 0;
@@ -8992,7 +9312,8 @@ void tick(TFT_eSPI& t, int cx, int topY, int availHeight, uint32_t now,
     s_actPose    = s_hostAct;
     s_actReact   = (mood == Mood::SHOCKED && (int32_t)(s_hostActUntil - now) > 0) ? s_hostReact : -1;
     SQ_LAP(X6);
-    drawBody(t, bodyCx, hy, headTopY, now, mood, scale);
+    // Walking it off looks like walking, where he has nothing else on.
+    drawBody(t, bodyCx, hy, headTopY, now, (gliding && mood == Mood::IDLE) ? Mood::WALK : mood, scale);
     s_actReact   = -1;
     if (now < s_petFxUntil) drawHeartFx(t, bodyCx, headTopY, now);
     if (scanningFx) drawScanFx(t, bodyCx, headTopY, now, scale);

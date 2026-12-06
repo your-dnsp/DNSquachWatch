@@ -34,6 +34,11 @@
 #include "ui_rule_alert.h"
 #include "ui_rawscan.h"
 #include "ui_alert.h"
+#include "sense_cyd.h"
+#include "ui_sensing_cyd.h"
+#include "alert_skin.h"
+#include "draw_band.h"
+#include "privacy.h"
 extern uint32_t alertStart;
 extern uint32_t lastTouch;
 extern uint32_t transitionStart;
@@ -62,6 +67,157 @@ static void testDetection(DetectionType type,unsigned id) {
     d.active=true;d.hits=1;d.firstSeen=d.lastSeen=millis();engine.postBle(d);
 }
 static int runDnspUiChecks() {
+    if (getenv("DNSP_ALERT_BREATHER_TEST")) {
+        suite("Routine alert breather retains observations and Watch priority");
+        Settings::markTimeZoneChosen();testStep(8000);
+        AlertSnooze::resume();IgnoreList::clear();engine.clearLog();engine.alerts.clear();
+        state=AppState::CLEAR;testStep(32000);
+        testDetection(DetectionType::SKIMMER,230);testStep(400);
+        ck("first source opens normally",state==AppState::ALERT);
+        testTap(20,90);
+        ck("dismissal returns home",state==AppState::CLEAR);
+        testDetection(DetectionType::SKIMMER,231);testStep(100);
+        ck("routine popup is quiet during breather",state==AppState::CLEAR);
+        ck("quiet source is still logged and counted",engine.logCount()==2);
+        const uint8_t watched[6]={2,3,4,5,6,7};
+        engine.watchBle(watched,"Test watch");engine.checkWatchBle(watched,-50);testStep(100);
+        ck("explicit Watch interrupts the breather",state==AppState::WATCH_ALERT);
+        engine.clearWatch();state=AppState::CLEAR;
+        testStep(15100);
+        testDetection(DetectionType::SKIMMER,232);testStep(400);
+        ck("routine popup resumes after fifteen seconds",state==AppState::ALERT);
+        ck("all three sources remain in Log",engine.logCount()==3);
+        return report();
+    }
+    if (getenv("DNSP_EXPANDED_FEATURE_TEST")) {
+        suite("Expanded alert layouts and bounded frame access");
+        Detection d{};d.type=DetectionType::SKIMMER;d.mac[0]=0xAC;
+        d.mac[3]=d.mac[4]=d.mac[5]=0xDD;d.conf=Confidence::MED_CONF;
+        d.evidence=MatchEvidence::OUI;d.vendor="TEST MODULE";d.active=true;
+        d.rssi=-54;d.hits=7;d.firstSeen=d.lastSeen=millis();
+        snprintf(d.name,sizeof d.name,"SIM FIXTURE");
+        for (unsigned orientation=0;orientation<2;++orientation) {
+            const int w=orientation?240:320,h=orientation?320:240;
+            TFT_eSPI panel(w,h);
+            std::vector<uint8_t> halfFrame(w*(h/2)+32,0xA5);
+            for(uint8_t skin=0;skin<AlertSkin::COUNT;++skin) {
+                if(!AlertSkin::available(skin))continue;
+                Settings::setAlertSkin(skin);
+                uiAlertInit(panel,d);
+                // A half-height allocation must never be treated as a whole
+                // panel by optional direct frame-readback optimization.
+                uiAlertSetFrame(halfFrame.data()+16,w,h/2);
+                uiAlertTick(panel,millis()+800,engine,false,nullptr,nullptr);
+                bool untouched=true;for(uint8_t byte:halfFrame)untouched&=byte==0xA5;
+                ck("half-height raw buffer is not accessed as a full frame",untouched);
+                int16_t xs[8],ys[8];const uint8_t n=uiAlertStops(w,h,xs,ys,8);
+                ck("five action controls fit in the panel",n==5);
+                bool fits=true;
+                for(unsigned i=0;i<5;++i)fits&=xs[i]>=0&&xs[i]<w&&ys[i]>=0&&ys[i]<h;
+                ck("all action centres are reachable",fits);
+                ck("Hunt, Quiet All, Snooze, Ignore and Info hit their own controls",
+                   uiAlertHitHunt(xs[0],ys[0],w,h)&&uiAlertHitSnoozeAll(xs[1],ys[1],w,h)&&
+                   uiAlertHitSnooze(xs[2],ys[2],w,h)&&uiAlertHitIgnore(xs[3],ys[3],w,h)&&uiAlertHitMoreInfo(xs[4],ys[4],w,h));
+                ck("rendering preserves original confidence and simulation provenance",d.conf==Confidence::MED_CONF&&Simulation::marked(d));
+                uiAlertSetFrame(nullptr,0,0);
+            }
+        }
+        Settings::setAlertSkin(AlertSkin::TRAIL);
+        suite("Custom WiFi alert labels obey Masked Mode");
+        TFT_eSPI panel(320,240);
+        const bool reduced=Field::config.reduced;Field::config.reduced=true;
+        const bool glitch=Settings::glitchEffects();if(glitch)Settings::toggleGlitchEffects();
+        const bool masked=Settings::privacyMode();if(!masked)Settings::togglePrivacyMode();
+        d.type=DetectionType::MINE;d.channel=6;
+        const auto renderLabel=[&](const char* label){
+            d.vendor=label;uiAlertInit(panel,d);
+            uiAlertTick(panel,millis()+800,engine,false,nullptr,nullptr);
+            return panel.pixelsRGB565();
+        };
+        ck("private rule-label suffix does not affect masked pixels",renderLabel("Net-ALPHA")==renderLabel("Net-OMEGA"));
+        Settings::togglePrivacyMode();
+        ck("unmasked rule labels remain distinguishable",renderLabel("Net-ALPHA")!=renderLabel("Net-OMEGA"));
+        if(masked)Settings::togglePrivacyMode();
+        if(glitch)Settings::toggleGlitchEffects();Field::config.reduced=reduced;
+        return report();
+    }
+    if (getenv("DNSP_144_FEATURE_TEST")) {
+        suite("DNSP v1.44 follow-up on the actual touch dispatcher");
+        const auto openMenu = [](SettingsPage page, SettingsRow wanted) {
+            state = AppState::SETTINGS;
+            uiSettingsInit(tft);
+            uiSettingsOpenPage(page);
+            for (int scroll = 0; scroll < 40; ++scroll) {
+                testStep();
+                for (int y = 34; y < tft.height() - Theme::pinnedBackH(tft.width()); ++y) {
+                    if (uiSettingsHitTest(tft, tft.width()/2, y, tft.width(), tft.height()) == wanted) {
+                        testTap(tft.width()/2, y + 6);
+                        return true;
+                    }
+                }
+                uiSettingsScroll(1);
+            }
+            return false;
+        };
+        Settings::markTimeZoneChosen();
+        testStep(8000);
+        const bool boring = Settings::boringMode();
+        ck("Terminal settings toggle is reachable", openMenu(SettingsPage::APPEARANCE, SettingsRow::TERMINAL_MODE));
+        ck("Terminal keeps the separate Boring preference", Settings::terminalMode() && Settings::boringMode() == boring);
+        engine.clearLog();
+        testDetection(DetectionType::SKIMMER, 232);
+        testStep();
+        engine.alerts.clear();
+        state = AppState::CLEAR;
+        testStep(800);
+        testShot("terminal");
+        bool opened = false;
+        // Locate a rendered log row in the terminal's content, then select/open it.
+        for (int y = 45; y < 94 && !opened; y += 6) {
+            testTap(105,y);
+            testTap(105,y);
+            opened = state == AppState::LOG;
+        }
+        ck("Terminal selection opens the existing Log actions", opened);
+        Settings::toggleTerminalMode();
+
+        ck("Human Sensing setting is reachable", openMenu(SettingsPage::DATA, SettingsRow::HUMAN_SENSING));
+        ck("Sensing explains radio restart first",uiSettingsConfirmRow()==SettingsRow::HUMAN_SENSING && state==AppState::SETTINGS);
+        testTap(tft.width()/2,tft.height()/2+10);
+        ck("Sensing takes over only after opening its screen", state == AppState::SENSING && senseCydRunning());
+        testShot("human-sensing");
+        const bool left = Field::config.left;
+        Field::config.left = true;
+        ck("Left handed control moves OFF to the left", uiSensingTap(25, tft.height()-15, tft.width(), tft.height(), millis()) == SensingTap::OFF);
+        Field::config.left = left;
+        testTap(left ? 24 : tft.width()-30, tft.height()-15);
+        ck("OFF resumes the detector", state == AppState::CLEAR && !senseCydRunning());
+
+        ck("Sensing can open again", openMenu(SettingsPage::DATA, SettingsRow::HUMAN_SENSING));
+        testTap(tft.width()/2,tft.height()/2+10);
+        ck("Temporary test PIN enabled", Security::setPin("2468"));
+        Security::lock();
+        testStep();
+        ck("PIN lock closes sensing immediately", state == AppState::LOCKED && !senseCydRunning());
+        Security::disable();
+
+        const uint8_t phone[] = {2, 1, 2, 3, 4, 5};
+        const uint8_t candidate[] = {2, 1, 2, 3, 4, 6};
+        const uint8_t appleNearby[] = {5, 0xff, 0x4c, 0x00, 0x10, 0x00};
+        engine.huntBle(phone, "(iPhone?)", RAW_KIND_IPHONE);
+        engine.checkHuntBle(phone, -51);
+        state = AppState::HUNT;
+        testStep(10400);
+        engine.checkHuntBle(candidate, -53, appleNearby, sizeof appleNearby);
+        engine.checkHuntBle(candidate, -53, appleNearby, sizeof appleNearby);
+        testStep();
+        testShot("hunt-handoff");
+        ck("Hunt waits for confirmation", engine.isHunted(phone, true));
+        testTap(tft.width()/2 + 55, tft.height()-17);
+        ck("Follow changes only the Hunt target", engine.isHunted(candidate,true) &&
+           engine.huntRssiCount() == 0 && !engine.isWatched(candidate,true));
+        return report();
+    }
     if (getenv("DNSP_RAW_SCAN_TEST")) {
         suite("Masked Mode hides the Wi-Fi scan row's SSID suffix");
         const auto render = [](const char* ssid) {
@@ -94,7 +250,7 @@ static int runDnspUiChecks() {
       const uint32_t durations[]={600000,1800000,3600000,14400000,600000};
       auto clearAwards=[](){uint8_t idx;while(Squachy::consumeOutfitUnlock(idx)){}while(Squachy::consumePetUnlockCard()){}};
       for(unsigned taps=1;taps<=5;++taps){
-        clearAwards();IgnoreList::clear();engine.clearLog();engine.alerts.clear();state=AppState::CLEAR;testStep(400);
+        clearAwards();IgnoreList::clear();engine.clearLog();engine.alerts.clear();state=AppState::CLEAR;testStep(15100);
         testDetection(DetectionType::SKIMMER,180+taps);testStep(400);
         ck("new source opens alert",state==AppState::ALERT);
         const uint8_t mac[6]={0xAC,0,0,0,0,(uint8_t)(180+taps)};
@@ -108,20 +264,20 @@ static int runDnspUiChecks() {
         ck("tap count selects expected duration and cycles after four",left>durations[taps-1]-100&&left<=durations[taps-1]);
         ck("selected snooze never becomes permanent Ignore",!IgnoreList::contains(mac));
       }
-      clearAwards();IgnoreList::clear();engine.clearLog();engine.alerts.clear();state=AppState::CLEAR;testStep(400);
+      clearAwards();IgnoreList::clear();engine.clearLog();engine.alerts.clear();state=AppState::CLEAR;testStep(15100);
       testDetection(DetectionType::SKIMMER,200);testStep(400);testStep(300);ck("held-touch case opens its alert",state==AppState::ALERT); // idle release arms the newly opened card
       screenToRaw(tft.width()/2,tft.height()-12,SimTouch::rawX,SimTouch::rawY);SimTouch::down=true;testStep(300);
       for(unsigned i=0;i<5;i++)testStep(200);
       SimTouch::down=false;testStep();testStep(2100);
       const uint8_t heldMac[6]={0xAC,0,0,0,0,200};
       ck("held finger produces one ten-minute selection",state==AppState::CLEAR&&IgnoreList::snoozeRemaining(heldMac)>599900);
-      clearAwards();IgnoreList::clear();engine.clearLog();engine.alerts.clear();state=AppState::CLEAR;testStep(400);
+      clearAwards();IgnoreList::clear();engine.clearLog();engine.alerts.clear();state=AppState::CLEAR;testStep(15100);
       for(unsigned i=0;i<IgnoreList::SNOOZE_MAX;i++){uint8_t mac[6]={1,2,3,4,5,(uint8_t)i};IgnoreList::snooze(mac);}
       testDetection(DetectionType::SKIMMER,210);testStep(400);testTap(tft.width()/2,tft.height()-12);testStep(3100);
       const uint8_t fullMac[6]={0xAC,0,0,0,0,210};
       ck("full table leaves alert open and does not claim a snooze",state==AppState::ALERT&&!IgnoreList::snoozed(fullMac));
       testShot("snooze-full");IgnoreList::clear();
-      clearAwards();engine.clearLog();engine.alerts.clear();state=AppState::CLEAR;testStep(400);
+      clearAwards();engine.clearLog();engine.alerts.clear();state=AppState::CLEAR;testStep(15100);
       testDetection(DetectionType::SKIMMER,220);testStep(400);testTap(tft.width()/2,tft.height()-12);
       ck("temporary test PIN enabled",Security::setPin("2468"));Security::lock();testStep(3100);
       const uint8_t menuMac[6]={0xAC,0,0,0,0,220};
@@ -211,7 +367,7 @@ static int runDnspUiChecks() {
     if(getenv("DNSP_UPSTREAM_UI_TEST")) {
       suite("Upstream v1.29/v1.30 integration");
       Squachy::unlockAllOutfits();
-      ck("both new outfits available",Squachy::outfitCount()==20 && Squachy::shamblerUnlocked() && Squachy::th3Unlocked());
+      ck("both new outfits available",Squachy::outfitCount()==22 && Squachy::shamblerUnlocked() && Squachy::th3Unlocked());
       for(unsigned i=0;i<Squachy::outfitCount()&&!Squachy::th3Wearing();++i)Squachy::cycleOutfit();
       ck("TH3 wearable",Squachy::th3Wearing());
       for(bool portrait:{false,true}) {

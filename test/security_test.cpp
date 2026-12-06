@@ -6,6 +6,7 @@
 // storage, exactly as the device's NVS would.
 #include "test_util.h"
 #include "security.h"
+#include "my_alerts.h"
 #include "ignore_list.h"
 #include <Preferences.h>
 #include <stdlib.h>
@@ -53,6 +54,9 @@ int main() {
         ck("the length is chosen first", Security::pinLength() == 6);
         ck("a PIN of another length is refused", !Security::setPin("1234"));
         ck("the chosen length is taken", Security::setPin("123456") && Security::enabled());
+        ck("first PIN enables boot locking", Security::lockAtBoot());
+        Security::setLockAtBoot(false);
+        ck("changing an existing PIN preserves explicit boot choice", Security::setPin("123456") && !Security::lockAtBoot());
         Security::setPinLength(Security::PinLen::FOUR);
         ck("and the length is fixed once a PIN exists", Security::pinLength() == 6);
         ck("verify() accepts it", Security::verify("123456"));
@@ -138,6 +142,8 @@ int main() {
     suite("Ten wrong guesses wipe, when asked to");
     {
         Security::setWipeOnFail(true);
+        MyAlerts::begin();
+        ck("private WiFi rule stored before wipe",MyAlerts::add("private-*","TEST")>=0);
         storePhrase();
         Security::lock();
         uint32_t t = 100000;
@@ -148,6 +154,7 @@ int main() {
         }
         ck("the tenth wipes", r == Check::WIPED);
         ck("the phrase is gone", !phraseStored());
+        ck("private WiFi rules are immediately absent from RAM",MyAlerts::count()==0 && MyAlerts::match("private-home")==-1);
         ck("and it is still locked", Security::locked());
         ck("with the count cleared, so the owner is not made to wait",
            Security::failCount() == 0 && Security::lockoutRemainingMs(t) == 0);

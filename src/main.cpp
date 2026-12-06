@@ -350,6 +350,18 @@ static void drawCrashCard(TFT_eSPI& t) {
 #include "flood_bench.h"
 #include "ui_boot.h"
 #include "ui_clear.h"
+#include "sense_cyd.h"
+#if defined(ARDUINO_ARCH_ESP32) && defined(SENSE_CYD_APP)
+// One authenticated request survives only a software restart. Reset/power loss
+// returns to the regular receiver, and the normal PIN boot policy still runs.
+static RTC_DATA_ATTR uint32_t s_senseNextBoot = 0;
+static constexpr uint32_t SENSE_BOOT_TOKEN = 0x534E5351;
+static bool s_senseOnlyBoot = false, s_senseAwaitingUnlock = false;
+static uint8_t s_senseRestart = 0; // 1: enter sensing, 2: restore normal radio
+#endif
+
+#include "sense_store.h"
+#include "ui_sensing_cyd.h"
 #include "crowd_bench.h"
 #include "ui_alert.h"
 #include "ui_log.h"
@@ -408,6 +420,13 @@ static void drawCrashCard(TFT_eSPI& t) {
 #include "ota_wifi.h"
 #include "ui_update.h"
 #include "ui_wifipass.h"
+#include "my_alerts.h"
+#include "extended_text.h"
+#include "ui_myalerts.h"
+#include "encounters.h"
+#include "december.h"
+#include "places.h"
+#include "ui_cryptid_guide.h"
 #include "location_label.h"
 #include "ui_location.h"
 #include "remington.h"
@@ -1259,6 +1278,7 @@ static char s_alertVendor[16]   = "";
 static char s_alertName[sizeof(Detection::name)]       = "";
 static char    s_confirmLabel[24];
 static bool    s_confirmLabelIsName = false;
+static uint8_t s_rawHuntKind = RAW_KIND_NONE;
 static const char* confirmLabelOnScreen() {
     return s_confirmLabelIsName ? privLabel(s_confirmLabel) : s_confirmLabel;
 }
@@ -1269,6 +1289,8 @@ static const char* confirmLabelOnScreen() {
 static bool    s_confirmIsBle = true;
 static bool s_alertLastFree = false;
 static bool s_alertSpam = false;
+static uint32_t s_alertClosedAt = 0;
+static bool s_alertBreather = false;
 
 // Whether a sighting may take the screen, and AUTO SNOOZE's bookkeeping
 // with it. Call it once for each alert about to be raised and obey the
@@ -1297,8 +1319,11 @@ static bool alertEligible(const Detection& d) {
 }
 static bool takeAlert(Detection& d, uint32_t now) {
     if(AlertSnooze::active(now)){while(engine.alerts.pop(d,now))AlertSnooze::note((uint8_t)d.type);return false;}
+    if (s_alertBreather && now - s_alertClosedAt >= 15000u) s_alertBreather = false;
     while (engine.alerts.pop(d, now))
-        if (alertEligible(d) && alertMayInterrupt(d)) {
+        if (alertEligible(d) &&
+            (!s_alertBreather || engine.isWatched(d.mac,true) || engine.isWatched(d.mac,false)) &&
+            alertMayInterrupt(d)) {
 #if SQUACH_MESH
             // Share only an alert that passed DNSP's filters and Ignore/Snooze.
             // Test evidence stays local: do not warn a squad about a fixture.
@@ -1439,6 +1464,8 @@ static DetectionType s_tileColumn = DetectionType::UNKNOWN;
 static bool s_scanPickerOpen = false;
 
 static void enterLocked();
+static void stopSensing();
+static void beginSafeShutdown(bool reboot);
 // The frame buffer lent to a WiFi download, and taken back; defined with the update code below.
 static void lendFrameToDownload();
 static void restoreFrameBuffer();
@@ -1471,6 +1498,9 @@ static bool onRawScanScreen() {
         ;
 }
 static void enterClear() {
+    // Draining a crowded room must not pin the user in back-to-back cards.
+    // Observations remain in the Log; WATCH can still interrupt this pause.
+    if (state == AppState::ALERT) { s_alertClosedAt = millis(); s_alertBreather = true; }
     if (Security::locked()) { enterLocked(); return; }
     restoreFrameBuffer();   // lent to a download that did not end in a restart
     if (s_backToBreakout) {
@@ -1924,6 +1954,69 @@ static void restoreFrameBuffer() {
     }
 }
 
+enum class AlertTyping : uint8_t { NONE, PATTERN, LABEL_NEW, RELABEL };
+static AlertTyping s_alertTyping=AlertTyping::NONE;
+static char        s_alertPattern[MyAlerts::PAT_MAX + 1] = "";
+static uint8_t     s_alertSlot = 0;
+static void enterMyAlerts() {
+    state = AppState::MY_ALERTS;
+    transitionStart = millis();
+    uiMyAlertsInit(*canvas);
+}
+static void enterAlertKeyboard(AlertTyping what, const char* prompt, const char* subject, const char* initial,
+                               uint8_t maxLen, bool allowEmpty) {
+    s_alertTyping = what;
+    state = AppState::WIFI_PASS;
+    transitionStart = millis();
+    uiWifiPassInitText(*canvas, prompt, subject, initial, maxLen, allowEmpty);
+}
+// The keyboard came back from one of MY ALERTS' trips with OK or BACK.
+static void myAlertsTyped(WifiPassResult r) {
+    const AlertTyping what = s_alertTyping;
+    s_alertTyping = AlertTyping::NONE;
+    char text[MyAlerts::PAT_MAX + 1];
+    snprintf(text, sizeof text, "%s", uiWifiPassText());
+    uiWifiPassClear();
+    if (r == WifiPassResult::BACK) {
+        if (what == AlertTyping::LABEL_NEW) Theme::showToast("NOT ADDED", nullptr, Theme::AMBER);
+        enterMyAlerts();
+        return;
+    }
+    switch (what) {
+        case AlertTyping::PATTERN:
+            if (MyAlerts::check(text) == MyAlerts::Check::TOO_WIDE) {
+                // A star alone, or one letter and a star, is every network in the street.
+                Theme::showToast("TOO WIDE", "Needs 2+ letters besides * and ?", Theme::AMBER);
+                enterMyAlerts();
+                return;
+            }
+            snprintf(s_alertPattern, sizeof s_alertPattern, "%s", text);
+            enterAlertKeyboard(AlertTyping::LABEL_NEW, "LABEL (OPTIONAL) FOR", s_alertPattern, "",
+                               MyAlerts::LABEL_MAX, true);
+            return;
+        case AlertTyping::LABEL_NEW: {
+            const int8_t slot = MyAlerts::add(s_alertPattern, text);
+            if (slot < 0) {
+                Theme::showToast("NOT SAVED", "List full or settings write failed", Theme::AMBER);
+            } else {
+                uiMyAlertsSelect(slot);
+                if (MyAlerts::check(s_alertPattern) == MyAlerts::Check::WIDE)
+                    Theme::showToast("SAVED, BUT WIDE", "Short patterns catch other networks", Theme::AMBER);
+                else
+                    Theme::showToast("WATCHING", s_alertPattern, Theme::CYAN);
+            }
+            break;
+        }
+        case AlertTyping::RELABEL:
+            if (MyAlerts::setLabel(s_alertSlot, text))
+                Theme::showToast(text[0] ? "LABEL SAVED" : "LABEL CLEARED", nullptr, Theme::CYAN);
+            else Theme::showToast("NOT SAVED", "Settings write failed", Theme::AMBER);
+            break;
+        default: break;
+    }
+    enterMyAlerts();
+}
+
 static void enterWifiPass(const char* ssid) {
     state = AppState::WIFI_PASS;
     transitionStart = millis();
@@ -2102,6 +2195,7 @@ static void startPinFlow(PinFlow f, const char* prompt = nullptr) {
 }
 
 static void enterLocked() {
+    stopSensing();
     if(uiUpdateConnectionOnly() && OtaWifi::state()!=OtaWifi::State::OFF) finishWifiMode();
     if(state==AppState::BREAKOUT)BreakoutUI::suspend(millis());
     s_backToBreakout=false;
@@ -2719,6 +2813,7 @@ static void triggerDuress() {
         return;
     }
     StatusLight::off();duressLoading();
+    stopSensing();
     Backup::cancel();engine.startUpdateRadio();
     // Flush existing filesystem handles before rebooting. The wipe starts only
     // on the next boot, where no normal writers have been initialized.
@@ -2742,6 +2837,11 @@ void setup() {
 #endif
 #if defined(ARDUINO_ARCH_ESP32)
     g_frameSprite = &frame;
+#endif
+#if defined(ARDUINO_ARCH_ESP32) && defined(SENSE_CYD_APP)
+    s_senseOnlyBoot = esp_reset_reason() == ESP_RST_SW && s_senseNextBoot == SENSE_BOOT_TOKEN;
+    s_senseNextBoot = 0;
+    s_senseAwaitingUnlock = s_senseOnlyBoot;
 #endif
     const Duress::Boot duress=DuressDevice::boot();
     if(duress!=Duress::Boot::NORMAL){beginDuressDisplay(duress);return;}
@@ -2803,6 +2903,8 @@ void setup() {
     // of tft.setRotation() below so that call can already use the
     // saved rotation instead of always starting from the board default.
     Settings::load();
+    MyAlerts::begin();Places::begin();Encounters::begin();
+    Places::setHomeCheck([](const char* name){return OtaWifi::savedIndexOf(name)>=0;});
     ScanProfile::begin();
     Field::begin();
     Care::begin();
@@ -2875,7 +2977,11 @@ void setup() {
     // Runtime joining temporarily pauses detection until the radio is returned.
     bool bootCheckRan = false;
     (void)takeBootCheckSkip(); // Consume legacy recovery flag; boot only joins Wi-Fi.
-    if(OtaWifi::hasSaved()){
+    if(OtaWifi::hasSaved()
+#if defined(ARDUINO_ARCH_ESP32) && defined(SENSE_CYD_APP)
+       && !s_senseOnlyBoot
+#endif
+    ){
         bootCheckRan = true;
         // The backlight down first, for the same reason it goes down at the
         // radio start below: WiFi's RF calibration plus a full backlight is
@@ -3095,6 +3201,9 @@ void setup() {
     LocationLabel::wifi(OtaWifi::lastAuthenticatedNetwork());
     UserLabels::setExportSink(UserLabels::storageExport);
     SketchyRule::begin();
+#if defined(ARDUINO_ARCH_ESP32) && defined(SENSE_CYD_APP)
+    if (s_senseOnlyBoot) DetectionEngine::skipBleThisBoot();
+#endif
     engine.init();
     Backup::applyPendingTargets(engine);
     // After the engine: the card leans on the lifetime counts to pick which
@@ -3260,22 +3369,22 @@ static inline void pushFrame(int x, int y) {
 // Draw into the half-height sprite twice, preserving full-screen coordinates.
 // State advances only on the first pass. Overlays belong inside the callback
 // so neither band can overwrite them. The final loop push is for full frames.
-template <typename F>
-static inline void drawTwoBand(F&& draw) {
+using BandDraw = void (*)(void*, TFT_eSPI&, bool);
+static __attribute__((noinline)) void drawBands(void* context, BandDraw draw) {
 #if SQW_BANDED_FRAME
     if (frameBufferOk) {
         const int halfH = tft.height() / 2;
         DrawBand::set(0, halfH);
         frame.setViewport(0, 0, tft.width(), tft.height(), true);
         frame.fillRect(0, 0, tft.width(), tft.height(), Theme::BG);
-        draw((TFT_eSPI&)frame, true);
+        draw(context, (TFT_eSPI&)frame, true);
         if (!Field::config.reduced && millis()-transitionStart<TRANSITION_MS)
             Theme::drawTransitionGlitch(frame, millis()-transitionStart, TRANSITION_MS);
         pushFrame(0, 0);
         DrawBand::set(halfH, tft.height());
         frame.setViewport(0, -halfH, tft.width(), tft.height(), true);
         frame.fillRect(0, 0, tft.width(), tft.height(), Theme::BG);
-        draw((TFT_eSPI&)frame, false);
+        draw(context, (TFT_eSPI&)frame, false);
         if (!Field::config.reduced && millis()-transitionStart<TRANSITION_MS)
             Theme::drawTransitionGlitch(frame, millis()-transitionStart, TRANSITION_MS);
         pushFrame(0, halfH);
@@ -3284,7 +3393,16 @@ static inline void drawTwoBand(F&& draw) {
         return;
     }
 #endif
-    draw(*canvas, true);
+    draw(context, *canvas, true);
+}
+
+// The drawing callback stays local to each screen. The work to push both
+// bands is shared, so adding a screen does not duplicate the display path.
+template <typename F>
+static inline void drawTwoBand(F draw) {
+    drawBands(&draw, [](void* context, TFT_eSPI& target, bool advance) {
+        (*static_cast<F*>(context))(target, advance);
+    });
 }
 
 static inline uint32_t emaUpdate(uint32_t avg, uint32_t sample) {
@@ -3303,17 +3421,87 @@ static const char* timedScreenName(AppState s) {
         case AppState::DESK:        return "DESK";
         case AppState::RAWSCAN:     return "SCAN";
         case AppState::HUNT:        return "HUNT";
+        case AppState::SENSING:     return "SENSING";
         case AppState::ALERT:       return "ALERT";
         case AppState::RULE_ALERT:  return "RULE";
         case AppState::WATCH_ALERT: return "WATCH";
         default:                    return nullptr;
     }
 }
+// Sensing is explicitly opened, owns the radio only on its screen, and is never boot-restored.
+static void stopSensing() {
+#if defined(SENSE_CYD_APP)
+    if (!senseCydRunning()) return;
+    senseCydStop();
+    SenseStore::end();
+    engine.stopUpdateRadio();
+#if defined(ARDUINO_ARCH_ESP32)
+    if (s_senseOnlyBoot && !s_senseRestart) s_senseRestart = 2;
+#endif
+#endif
+}
+#if defined(SENSE_CYD_APP)
+static void enterSensing() {
+    if (Security::locked() || Backup::busy() || BackupMaintenance::busy() ||
+        Research::active() || !Research::settled() || ReadableLogs::busy() ||
+        Field::telemetryActive() || !DroneWatch::settled() || DroneWatch::focused() ||
+        OtaWifi::state() != OtaWifi::State::OFF || OtaBle::state() != OtaBle::State::OFF ||
+        !OtaWifi::settled() || wifiReturnPending) {
+        Theme::showToast("SENSING UNAVAILABLE", "Finish current work first", Theme::AMBER);
+        return;
+    }
+    const uint8_t count = OtaWifi::savedCount();
+    if (!count) {
+        Theme::showToast("SAVE WIFI FIRST", "Human Sensing uses a saved router", Theme::AMBER);
+        return;
+    }
+#if defined(ARDUINO_ARCH_ESP32)
+    if (!s_senseOnlyBoot) {
+        s_senseRestart = 1;
+        beginSafeShutdown(true);
+        return;
+    }
+#endif
+    if (!SenseStore::begin()) {
+        Theme::showToast("NOT ENOUGH MEMORY", "Sensing could not start", Theme::AMBER);
+        return;
+    }
+    const uint8_t chosen = OtaWifi::savedUse() < count ? OtaWifi::savedUse() : 0;
+    char pass[65]{};
+    OtaWifi::savedPassAt(chosen, pass, sizeof pass);
+    engine.startUpdateRadio();
+    const bool started = senseCydStart(OtaWifi::savedSsidAt(chosen), pass);
+    memset(pass, 0, sizeof pass);
+    if (!started) {
+        SenseStore::end();
+        engine.stopUpdateRadio();
+        Theme::showToast("NOT ENOUGH MEMORY", "Sensing could not start", Theme::AMBER);
+        return;
+    }
+    state = AppState::SENSING;
+    transitionStart = millis();
+    uiSensingInit(*canvas);
+}
+#endif
 static void openSettingsRow(SettingsRow row,uint32_t now,int gestureStartX,int gestureStartY=-1) {
     if(state==AppState::SETTINGS) s_settingsReturn=uiSettingsCurrentPage();
     if (Security::locked()) {enterLocked();return;}
     if (uiSettingsRowIsOff(row)) {Theme::showToast("BORING MODE IS ON",nullptr,Theme::CYAN);return;}
                     switch (row) {
+                        case SettingsRow::MY_ALERTS: enterMyAlerts(); break;
+                        case SettingsRow::CRYPTID_GUIDE: state=AppState::CRYPTID_GUIDE;transitionStart=now;break;
+                        case SettingsRow::JOURNAL: uiSettingsOpenPage(SettingsPage::JOURNAL);break;
+                        case SettingsRow::ENCOUNTERS: Encounters::cycleLevel();break;
+                        case SettingsRow::FREE_ROLL:
+                            if(uiClearFreeRoll())enterClear();
+                            else Theme::showToast("FREE ROLL",Encounters::level()?"Still earning the next roll":"Encounters are off",Theme::AMBER);
+                            break;
+                        case SettingsRow::SEASONAL: Settings::toggleSeasonal();break;
+                        case SettingsRow::ALERT_CARD: uiSettingsOpenPage(SettingsPage::ALERT_CARD);break;
+                        case SettingsRow::ALERT_STYLE: Settings::cycleAlertSkin(false);break;
+                        case SettingsRow::ALERT_MOTION: Settings::toggleAlertAnimate();break;
+                        case SettingsRow::ALERT_DESK: Settings::toggleAlertSunset();break;
+
                         case SettingsRow::BACKUP:
                         case SettingsRow::PRACTICE:
                         case SettingsRow::TROUBLESHOOT:
@@ -3477,6 +3665,12 @@ static void openSettingsRow(SettingsRow row,uint32_t now,int gestureStartX,int g
                         case SettingsRow::REPLAY_INTRO:
                             uiSettingsSetConfirm(row);
                             break;
+                        case SettingsRow::TERMINAL_MODE: Settings::toggleTerminalMode(); break;
+                        case SettingsRow::HUMAN_SENSING:
+#if defined(SENSE_CYD_APP)
+                            uiSettingsSetConfirm(row);
+#endif
+                            break;
                         case SettingsRow::BORING_MODE:
                             // Asked on the way IN only. Boring mode hides
                             // every Squachy row, which is exactly what makes
@@ -3567,6 +3761,7 @@ static void openSettingsRow(SettingsRow row,uint32_t now,int gestureStartX,int g
 static bool s_shutdownReboot=false,s_shutdownDone=false,s_shutdownFailed=false,s_shutdownRedraw=true;
 static uint32_t s_shutdownAt=0;
 static void beginSafeShutdown(bool reboot) {
+    stopSensing();
     Backup::cancel();
     ReadableLogs::cancel();
     BackupMaintenance::cancel();
@@ -3587,6 +3782,19 @@ static bool        s_safeTouchReset = false;
 #include "cyd_charge.inc"
 
 void loop() {
+    if (state != AppState::SENSING || Security::locked()) stopSensing();
+#if defined(ARDUINO_ARCH_ESP32) && defined(SENSE_CYD_APP)
+    if (s_senseRestart == 2 && state != AppState::SAFE_OFF) beginSafeShutdown(true);
+    if (s_senseAwaitingUnlock && state == AppState::CLEAR && !Security::locked()) {
+        s_senseAwaitingUnlock = false;
+        enterSensing();
+    }
+    if (s_senseOnlyBoot && state != AppState::SENSING && state != AppState::SAFE_OFF &&
+        (!s_senseAwaitingUnlock || millis() > 60000)) {
+        s_senseRestart = 2;
+        beginSafeShutdown(true);
+    }
+#endif
     if(s_duressBoot!=Duress::Boot::NORMAL){duressLoop();return;}
 
     if(state==AppState::SAFE_MODE){
@@ -3660,6 +3868,9 @@ void loop() {
         if(s_shutdownDone && ((s_shutdownReboot&&!s_shutdownFailed&&now-s_shutdownAt>1200)||
            (offTouch.valid&&now-s_shutdownAt>800&&offTouch.y>=tft.height()-52))){
 #if defined(ARDUINO_ARCH_ESP32)
+#if defined(SENSE_CYD_APP)
+            if (!s_shutdownFailed && s_senseRestart == 1) s_senseNextBoot = SENSE_BOOT_TOKEN;
+#endif
             ESP.restart();
 #endif
         }
@@ -3812,6 +4023,12 @@ void loop() {
         touchJustUp = false;
     }
     engine.loop();
+#if defined(SENSE_CYD_APP)
+    if (state == AppState::SENSING && !Security::locked()) {
+        senseCydTick();
+        SenseStore::tick(now);
+    }
+#endif
     SketchyRule::tick(engine,now);
     if(!Security::locked()&&!AlertSnooze::active(now)&&
        (state==AppState::CLEAR||state==AppState::DESK||state==AppState::LOG||state==AppState::SETTINGS||state==AppState::BREAKOUT)){
@@ -3846,8 +4063,15 @@ void loop() {
     // Bluetooth update's flash work -- the BLE callbacks only hand it jobs.
     OtaCore::tick(now);
     OtaBle::tick(now);
-    if (!Research::active() && !Backup::busy() && DroneWatch::settled() && !DroneWatch::focused()) OtaWifi::tick(now);
+    if (state != AppState::SENSING && !Research::active() && !Backup::busy() && DroneWatch::settled() && !DroneWatch::focused()) OtaWifi::tick(now);
     if(wifiReturnPending&&OtaWifi::settled()){wifiReturnPending=false;engine.stopUpdateRadio();restoreFrameBuffer();}
+    ExtendedText::tick(engine.sd().ready()&&!s_shutdownDone,
+        state!=AppState::SAFE_OFF && state!=AppState::CARE && state!=AppState::SENSING &&
+        OtaWifi::state()==OtaWifi::State::OFF && OtaBle::state()==OtaBle::State::OFF &&
+        !Backup::busy() && !BackupMaintenance::busy() && Research::settled() && !Research::active() &&
+        DroneWatch::settled() && !DroneWatch::focused() && !ReadableLogs::busy(),now);
+    Places::tick(now);
+    Encounters::runTick(now);
     LocationLabel::wifi(OtaWifi::lastAuthenticatedNetwork());
     if(state==AppState::CLEAR&&!Security::locked()&&Care::giftDue()){
         Care::consumeGift();CareUI::open(CareUI::Page::WELCOME);state=AppState::CARE;transitionStart=now;
@@ -3945,7 +4169,7 @@ void loop() {
         if(DroneWatch::focused())DroneWatch::setFocused(false,now);
     }
     DroneWatch::tick(now);
-    if(Security::locked() && (state==AppState::FIELD_TOOLS||state==AppState::POWER_CONTROL||state==AppState::BREAKOUT||state==AppState::CARE||state==AppState::DEVICE_READER||state==AppState::SYS_PROPS)) enterLocked();
+    if(Security::locked() && (state==AppState::SENSING||state==AppState::FIELD_TOOLS||state==AppState::POWER_CONTROL||state==AppState::BREAKOUT||state==AppState::CARE||state==AppState::DEVICE_READER||state==AppState::SYS_PROPS)) enterLocked();
     if(Field::telemetryActive() && (Security::locked() || state!=AppState::FIELD_TOOLS))Field::telemetryStop();
     static bool fieldRadio=false;
     if(Field::telemetryActive() && !fieldRadio){engine.startUpdateRadio();fieldRadio=true;}
@@ -3961,7 +4185,7 @@ void loop() {
          state == AppState::OUTFIT || state == AppState::RAWSCAN || state == AppState::DETECTION_FILTER ||
          state == AppState::IGNORE_LIST || state == AppState::POWER_SAVER || state == AppState::SECURITY || state == AppState::RESEARCH || state == AppState::FIELD_TOOLS || state == AppState::CARE ||
          state == AppState::STATUS_LIGHT ||
-         state == AppState::DIARY || state == AppState::HUNT || state == AppState::DIAGNOSTICS ||
+         state == AppState::DIARY || state == AppState::HUNT || state == AppState::SENSING || state == AppState::DIAGNOSTICS ||
          state == AppState::DESK) &&
         Theme::lockButtonHit(tp.x, tp.y, tft.width()) && ((state!=AppState::FIELD_TOOLS && state!=AppState::CARE) || tp.y<20)) {
         lastTouch = now;
@@ -4081,7 +4305,8 @@ void loop() {
                       state == AppState::SETTINGS || state == AppState::OUTFIT ||
                       state == AppState::RAWSCAN || state == AppState::DETECTION_FILTER ||
                       state == AppState::IGNORE_LIST || state == AppState::DESK || state == AppState::FIELD_TOOLS || state == AppState::CARE) &&
-        ((state!=AppState::FIELD_TOOLS && state!=AppState::CARE) || tp.y<20) &&
+        ((state!=AppState::FIELD_TOOLS && state!=AppState::CARE &&
+          !(state==AppState::CLEAR && Settings::terminalMode())) || tp.y<20) &&
         Theme::rotateButtonHit(tp.x, tp.y, tft.width()) &&
         (now - lastTouch) > TOUCH_DEBOUNCE_MS)) {
         if (g_consoleRotate) { g_consoleRotate = false; Serial.printf("[console] rotation -> %u\n", (unsigned)((screenRotation + 1) % 4)); }
@@ -4395,6 +4620,7 @@ void loop() {
             if (maybeEnterOutfitUnlock()) break;
             drawTwoBand([&](TFT_eSPI& t, bool advance) {
                 uiClearTick(t, now, engine, advance, s_scanPickerOpen);
+                if(!uiZoneCardWanted() && !Squachy::onboardingActive() && !Settings::terminalMode() && December::cardWanted(now)) December::cardDraw(t,now);
                 Theme::drawToast(t, now);
                 if (uiZoneCardWanted()) uiZoneCardDraw(t, now);
 #if CROWD_BENCH
@@ -4464,6 +4690,10 @@ void loop() {
                     enterAlert(*latest);
                 }
             }
+            if(state==AppState::CLEAR && !uiZoneCardWanted() && !Squachy::onboardingActive() && !Settings::terminalMode() && December::cardWanted(now) && touchJustDown){
+                auto hit=December::cardHit(tp.x,tp.y,tft.width(),tft.height());
+                if(hit!=December::CardHit::NONE){lastTouch=now;if(hit!=December::CardHit::CARD)December::cardAnswer(hit==December::CardHit::KEEP);break;}
+            }
             // First-boot walkthrough: tapping its bubble advances (or
             // ends) it. Checked before everything else below so it eats
             // the tap on a hit — but it only ever hits its own bubble,
@@ -4493,7 +4723,31 @@ void loop() {
             if(const uint8_t said=Theme::consumeXyzzy())Squachy::magicWord(said);
     if (Theme::consumePetUnlock())      Squachy::unlockPet();
 
-            bool boring = Settings::boringMode();
+            if (Settings::terminalMode() && state != AppState::CLEAR) break;
+            if (state==AppState::CLEAR && !Settings::terminalMode() && !Settings::boringMode() && !s_scanPickerOpen &&
+                !Field::config.reduced && touchJustDown && now-lastTouch>TOUCH_DEBOUNCE_MS) {
+                if (Theme::mothmanEyesTap(tp.x,tp.y,now)) { Squachy::unlockMothman(); lastTouch=now; break; }
+                if (Pet::mothmanTap(tp.x,tp.y,now)) { lastTouch=now; break; }
+            }
+            if(state==AppState::CLEAR && !Settings::terminalMode() && !Field::config.reduced && touchJustDown && uiClearEncounterTap(tp.x,tp.y,now)){lastTouch=now;break;}
+            if (Settings::terminalMode() && !s_scanPickerOpen && uiTerminalTouch(tp.x,tp.y,tp.valid,touchJustDown,now)) {
+                uint8_t mac[6];
+                DetectionType type;
+                if(uiTerminalTakeOpen(mac, type)) {
+                    for(uint8_t i=0;i<engine.logCount();++i) {
+                        const Detection* d=engine.logAt(i); if(!d || d->type != type || memcmp(d->mac,mac,6)) continue;
+                        enterLog();
+                        memcpy(s_confirmMac,d->mac,6);s_confirmIsBle=d->channel==0;s_confirmType=d->type;
+                        labelTargetFromDetection(*d);
+                        snprintf(s_confirmVendor,sizeof s_confirmVendor,"%s",vendorText(*d));
+                        memcpy(s_confirmName,d->name,sizeof s_confirmName);s_confirmLabelIsName=d->name[0]!=0;
+                        snprintf(s_confirmLabel,sizeof s_confirmLabel,"%s",d->name[0]?d->name:vendorText(*d));
+                        s_confirmPending=true;s_confirmArmed=false;break;
+                    }
+                }
+                lastTouch=now; break;
+            }
+            bool boring = Settings::boringMode() || Settings::terminalMode();
             ButtonId barBtn = tp.valid ? Theme::hitTestButtonBar(tp.x, tp.y, tft.width(), tft.height()) : ButtonId::NONE;
 
             // Left/right 10% slivers of the screen (excluding the button
@@ -4505,7 +4759,7 @@ void loop() {
             // for the gesture classifier instead of also nudging the
             // background, so he can be poked without changing the scene.
             const int edgeZoneW = tft.width() / 10;
-            bool inEdgeZone = tp.valid && barBtn == ButtonId::NONE &&
+            bool inEdgeZone = !Settings::terminalMode() && tp.valid && barBtn == ButtonId::NONE &&
                                (tp.x < edgeZoneW || tp.x >= tft.width() - edgeZoneW);
 
             // Squachy gesture state, tracked across frames from the
@@ -4930,7 +5184,8 @@ void loop() {
             }
             if (tp.valid && (now - lastTouch) > TOUCH_DEBOUNCE_MS) {
                 lastTouch = now;
-                if(uiAlertHitSnoozeAll(tp.x,tp.y,tft.width(),tft.height())){
+                if(uiAlertHitQueue(tp.x,tp.y,tft.width(),tft.height())){engine.alerts.clear();enterClear();}
+                else if(uiAlertHitSnoozeAll(tp.x,tp.y,tft.width(),tft.height())){
                     AlertSnooze::start(now);engine.alerts.clear();enterClear();
                     Theme::showToast("ALL ALERTS SNOOZED","10 min; resume in Alert settings",Theme::CYAN);
                 } else if (uiAlertHitMoreInfo(tp.x, tp.y, tft.width(), tft.height())) {
@@ -5289,7 +5544,7 @@ void loop() {
                             engine.clearHunt();
                             Theme::showToast("HUNT STOPPED", nullptr, Theme::CYAN);
                         } else {
-                            if (s_rawScanIsBle) engine.huntBle(s_confirmMac, s_confirmLabel);
+                            if (s_rawScanIsBle) engine.huntBle(s_confirmMac, s_confirmLabel, s_rawHuntKind);
                             else                engine.huntWifi(s_confirmMac, s_confirmLabel);
                             engine.stopRawScan();
                             enterHunt();
@@ -5372,6 +5627,7 @@ void loop() {
                                 s_confirmTarget.rssi = r->rssi;
                                 snprintf(s_confirmTarget.name, sizeof s_confirmTarget.name, "%s", r->name);
                                 s_confirmLabelIsName = r->name[0] != 0;
+                                s_rawHuntKind = s_confirmLabelIsName ? uint8_t(RAW_KIND_NONE) : r->kind;
                                 strncpy(s_confirmLabel, s_confirmLabelIsName ? r->name : rawBleKindLabel(r->kind),
                                         sizeof(s_confirmLabel) - 1);
                                 haveTarget = true;
@@ -5465,6 +5721,10 @@ void loop() {
                             Regulars::reset();
                         } else if (pending == SettingsRow::BORING_MODE) {
                             Settings::toggleBoringMode();
+                        } else if (pending == SettingsRow::HUMAN_SENSING) {
+#if defined(SENSE_CYD_APP)
+                            enterSensing();
+#endif
                         } else if (pending == SettingsRow::REPLAY_INTRO) {
                             Squachy::replayIntro();
                             enterClear();
@@ -5777,6 +6037,7 @@ void loop() {
             else if (tp.valid)    uiWifiPassTouch(tp.x, tp.y, now, WifiPassTouch::MOVE);
             else if (touchJustUp) uiWifiPassTouch(tp.x, tp.y, now, WifiPassTouch::UP);
             const WifiPassResult r = uiWifiPassResult();
+            if(r!=WifiPassResult::NONE && s_alertTyping!=AlertTyping::NONE){myAlertsTyped(r);break;}
             if (r == WifiPassResult::OK && s_passForNets) {
                 s_passForNets = false;
                 const bool ok = OtaWifi::saveNetwork(uiWifiPassSsid(), uiWifiPassText());
@@ -5795,6 +6056,60 @@ void loop() {
             } else if (r == WifiPassResult::BACK) {
                 uiWifiPassClear();
                 enterUpdate(uiUpdateConnectionOnly());
+            }
+            break;
+        }
+        case AppState::MY_ALERTS: {
+            drawTwoBand([&](TFT_eSPI& t, bool) { uiMyAlertsTick(t, now); });
+            if (touchJustDown) {
+                int slot = -1;
+                const int sel = uiMyAlertsSelected();
+                const bool haveSel = sel >= 0 && MyAlerts::used((uint8_t)sel);
+                switch (uiMyAlertsHit(*canvas, tp.x, tp.y, &slot)) {
+                    case MyAlertsHit::ROW: uiMyAlertsSelect(slot); break;
+                    case MyAlertsHit::ADD:
+                        if (MyAlerts::count() >= MyAlerts::MAX)
+                            Theme::showToast("NOT SAVED", "List full or settings write failed", Theme::AMBER);
+                        else
+                            enterAlertKeyboard(AlertTyping::PATTERN, "WIFI NAME TO WATCH", "* = anything, ? = one",
+                                               "", MyAlerts::PAT_MAX, false);
+                        break;
+                    case MyAlertsHit::LABEL:
+                        if (haveSel) {
+                            s_alertSlot = (uint8_t)sel;
+                            enterAlertKeyboard(AlertTyping::RELABEL, "LABEL FOR", MyAlerts::pattern((uint8_t)sel),
+                                               MyAlerts::label((uint8_t)sel), MyAlerts::LABEL_MAX, true);
+                        }
+                        break;
+                    case MyAlertsHit::REMOVE:
+                        if (haveSel) {
+                            if (MyAlerts::remove((uint8_t)sel)) uiMyAlertsSelect(MyAlerts::nth(0));
+                            else Theme::showToast("NOT REMOVED", "Settings write failed", Theme::AMBER);
+                            Theme::showToast("REMOVED", nullptr, Theme::CYAN);
+                        }
+                        break;
+                    case MyAlertsHit::BACK: enterSettings(); break;
+                    default: break;
+                }
+            }
+            break;
+        }
+        case AppState::CRYPTID_GUIDE: {
+            drawTwoBand([&](TFT_eSPI& t, bool) { uiCryptidGuideDraw(t, now); });
+            if (touchJustDown && now - lastTouch > TOUCH_DEBOUNCE_MS) {
+                lastTouch = now;
+                switch (Theme::hitTestButtonBar(tp.x, tp.y, tft.width(), tft.height())) {
+                    case ButtonId::SCAN:
+                        enterSettings();
+                        break;
+                    case ButtonId::CLR:
+                        if (Squachy::mothmanUnlocked() && !Squachy::jailed()) {
+                            Squachy::equipMothman();
+                            goHome();
+                        }
+                        break;
+                    default: break;
+                }
             }
             break;
         }
@@ -5827,7 +6142,7 @@ void loop() {
                     }
                     case WifiNetsHit::ADD:
                         if (OtaWifi::savedCount() >= OtaWifi::SAVED_MAX)
-                            Theme::showToast("LIST FULL", "Remove one first", Theme::AMBER);
+                            Theme::showToast("NOT SAVED", "List full or settings write failed", Theme::AMBER);
                         else
                             enterWifiAdd();
                         break;
@@ -6728,7 +7043,44 @@ void loop() {
             }
             break;
         }
+        case AppState::SENSING: {
+#if defined(SENSE_CYD_APP)
+            drawTwoBand([&](TFT_eSPI& t,bool advance){uiSensingTick(t,now,advance);Theme::drawToast(t,now);});
+            if (touchJustDown && tp.valid && now-lastTouch>TOUCH_DEBOUNCE_MS) {
+                const auto hit = tp.y < 22 && Theme::settingsButtonHit(tp.x, tp.y) ? SensingTap::BACK :
+                    uiSensingTap(tp.x, tp.y, tft.width(), tft.height(), now);
+                if(hit!=SensingTap::NONE) lastTouch=now;
+                if(hit==SensingTap::RECAL) senseCydRecalibrate();
+                else if(hit!=SensingTap::NONE) { stopSensing(); if(hit==SensingTap::OFF) enterClear(); else returnSettings(); }
+            }
+#endif
+            break;
+        }
         case AppState::HUNT: {
+            static HuntHandoff::Offer lastOffer{};
+            static bool offerWasShown = false;
+            HuntHandoff::Offer offer{};
+            if (engine.huntOffer(now, offer)) {
+                if (IgnoreList::silenced(offer.mac)) {
+                    engine.answerHuntOffer(now, offer.mac, false);
+                } else {
+                    drawTwoBand([&](TFT_eSPI& t, bool) { uiHuntOffer(t, offer); });
+                    if (touchJustDown && offerWasShown && !memcmp(offer.mac, lastOffer.mac, 6) &&
+                        now - lastTouch > TOUCH_DEBOUNCE_MS) {
+                        const int choice = tp.y < 22 && Theme::settingsButtonHit(tp.x, tp.y) ? -1 :
+                            uiHuntOfferHit(tp.x, tp.y, tft.width(), tft.height());
+                        if (choice) {
+                            lastTouch = now;
+                            if (engine.answerHuntOffer(now, offer.mac, choice > 0) && choice > 0)
+                                uiHuntInit(*canvas);
+                        }
+                    }
+                    lastOffer = offer;
+                    offerWasShown = true;
+                    break;
+                }
+            }
+            offerWasShown = false;
             drawTwoBand([&](TFT_eSPI& t, bool advance) { uiHuntTick(t, now, engine, advance); });
             if (tp.valid && (now - lastTouch) > TOUCH_DEBOUNCE_MS) {
                 if (uiHuntHitStop(tp.x, tp.y, tft.width(), tft.height())) {

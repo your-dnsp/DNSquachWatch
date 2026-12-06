@@ -34,7 +34,9 @@ enum class DetectionType : uint8_t {
     // takes exact signatures only, which is what keeps it worth alerting on.
     HACKER  = 17,
     FPV     = 18, // Equipment clue, not proof of an airborne aircraft
-    COUNT   = 19
+    LISTENER = 19, // Smart speaker clue, off by default
+    MINE = 20, // Owner-specified SSID pattern, not a device identity
+    COUNT   = 21
 };
 
 inline const char* detectionTypeName(DetectionType t) {
@@ -57,9 +59,16 @@ inline const char* detectionTypeName(DetectionType t) {
         case DetectionType::EVILTWIN:    return "EVIL TWIN";
         case DetectionType::IBEACON:     return "IBEACON";
         case DetectionType::HACKER:      return "HACKER";
+        case DetectionType::MINE: return "MY ALERT";
+        case DetectionType::LISTENER:    return "LISTENER";
         default:                         return "UNKNOWN";
     }
 }
+
+// Owner-defined patterns are not catalogue entries; numeric IDs remain stable.
+static const uint8_t CATALOGUE_N = (uint8_t)DetectionType::COUNT - 2;
+inline DetectionType catalogueAt(uint8_t i){return (DetectionType)(i+1);}
+inline uint8_t catalogueIndex(DetectionType t){uint8_t i=(uint8_t)t;return i>0 && i<(uint8_t)DetectionType::MINE ? i-1 : CATALOGUE_N;}
 
 // How sure we are that a match is what it claims to be.
 //
@@ -75,7 +84,7 @@ enum class Confidence : uint8_t { LOW_CONF, MED_CONF, HIGH_CONF };
 
 enum class MatchEvidence : uint8_t {
     UNKNOWN, OUI, SSID, BLE_COMPANY, BLE_SERVICE, BLE_NAME, FIND_MY, IBEACON,
-    DEAUTH_BURST, EVIL_TWIN, PWNAGOTCHI, RESEARCH_COMPOSITE, WIFI_REMOTE_ID, BLE_REMOTE_ID, BLE_PAYLOAD
+    DEAUTH_BURST, EVIL_TWIN, PWNAGOTCHI, RESEARCH_COMPOSITE, WIFI_REMOTE_ID, BLE_REMOTE_ID, BLE_PAYLOAD, USER_SSID
 };
 
 enum class AddressRole : uint8_t { MATCHED=0, TRANSMITTER=1, BSSID=2, BLE_ADVERTISER=3 };
@@ -138,11 +147,34 @@ struct Detection {
     // so the gap since the last ask is how long it was really gone. Sits in
     // what was padding.
     uint16_t       askedMin;
+    // ---- the trail (see trail.h) -------------------------------------
+    // The last minute of signal: one reading every four seconds or so,
+    // oldest first from sparkHead. The alert card draws it as a ladder.
+    static const uint8_t SPARK_N = 12;
+    int8_t         spark[SPARK_N];
+    uint8_t        sparkHead;       // next slot to write
+    uint8_t        sparkCount;      // readings held, <= SPARK_N
+    uint8_t        sparkAt;         // millis() >> 12 of the last reading
+    // The places (see places.h) this device was heard at, oldest first,
+    // with the minutes of uptime it was first and last heard there. Three
+    // is what the card draws; an older stop drops off the front.
+    static const uint8_t STOPS_N = 3;
+    uint8_t        stopPlace[STOPS_N];
+    uint16_t       stopFirstMin[STOPS_N];
+    uint16_t       stopLastMin[STOPS_N];
+    uint8_t        stops;
+    // Whether its owner is about: 0 unknown, 1 with its owner, 2 away from
+    // its owner, as the tracker's own advert says (trackers only). ownerMin
+    // is the minute of uptime the state was first seen.
+    uint8_t        owner;
+    uint16_t       ownerMin;
 };
 
 // A detection's vendor, safe to print. A record is zeroed before it is
 // filled, so "no vendor" arrives here as a null pointer.
 inline const char* vendorText(const Detection& d) { return d.vendor ? d.vendor : ""; }
+
+enum : uint8_t { OWNER_UNKNOWN = 0, OWNER_WITH = 1, OWNER_AWAY = 2 };
 
 enum class AppState : uint8_t {
     LOCATION_LABEL = 240, LOCATION_EDIT = 241, REMINGTON = 242,
@@ -214,6 +246,9 @@ enum class AppState : uint8_t {
     CARE             = 44,
     DEVICE_READER    = 45,
     SAFE_MODE        = 46,
+    SENSING          = 48,
+    MY_ALERTS = 49,
+    CRYPTID_GUIDE = 50,
     RULE_ALERT       = 47, // built-in multi-signal rule alert
     DEX              = 37  // the SQUACHY-DEX, from Settings' row. See ui_dex.h.
 };

@@ -1,5 +1,5 @@
 {
-  "version": "1.5",
+  "version": "1.11",
   "files": {
     "DNSP Content/v1.5/DNSQUACHWATCH INSTALLATION.txt": "8f59a7ef94a8b9ed5b59f7992a3be6856e283c1cda688fdd99927e556e1f7ff5",
     "DNSP Content/v1.5/glyphs.bin": "8a4dcfcd1b01a2ad50b0e91b369b8c6b8ed532fb5bb52064c75e72dc5b1c7f14",
@@ -77,6 +77,7 @@
     "DNSP Content/v1.5/guide-071.txt": "2a0b0fc9c9e6af2b84f2b3e6f937236362f74de08675af7a8fc29dc697cb9987",
     "DNSP Content/v1.5/guide-072.txt": "95725fe84853afd2d74c3b402deccfacaf3c8ae417c23bf26dcde88ca3ae4e0d",
     "DNSP Content/v1.5/guide-073.txt": "6fc6bc59d160c3343c8f2ab048c11a9910627298fb1c3e3ad4d7be034afb9434",
-    "DNSP Content/v1.5/translations.bin": "b649882746b750535663f95f2a6605ffaf8571200802b92f1b43e7814baf2d31"
+    "DNSP Content/v1.5/translations.bin": "b649882746b750535663f95f2a6605ffaf8571200802b92f1b43e7814baf2d31",
+    "DNSP Content/v1.11/extended-text.bin": "1d41054461e4a1c6048bfc55afc0ef50e3759d6cf0ebb855d9d7305cac104023"
   }
 }

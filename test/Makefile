@@ -26,15 +26,15 @@ CXXFLAGS := -std=c++17 -O1 -g -Wall -Wextra -Wno-unused-parameter \
 installation_guide_test_FLAGS := -DINSTALLATION_GUIDE_TEST -Istorage_shim
 installation_guide_test_SRCS := $(SRC)/installation_guide.cpp
 
-research_test_SRCS := $(SRC)/location_label.cpp  $(SRC)/research_report.cpp $(SRC)/research.cpp $(SRC)/deauth_tracker.cpp $(SRC)/signatures.cpp $(SRC)/field_tools.cpp $(SRC)/remote_id.cpp
+research_test_SRCS := $(SRC)/location_label.cpp  $(SRC)/research_report.cpp $(SRC)/research.cpp $(SRC)/deauth_tracker.cpp $(SRC)/signatures.cpp $(SRC)/field_tools.cpp $(SRC)/remote_id.cpp $(SRC)/places.cpp
 
-field_test_SRCS := $(SRC)/field_tools.cpp $(SRC)/remote_id.cpp
+field_test_SRCS := $(SRC)/field_tools.cpp $(SRC)/remote_id.cpp $(SRC)/places.cpp
 
 breakout_test_SRCS := $(SRC)/breakout.cpp
 
-care_test_SRCS := $(SRC)/care.cpp $(SRC)/field_tools.cpp $(SRC)/remote_id.cpp
+care_test_SRCS := $(SRC)/care.cpp $(SRC)/field_tools.cpp $(SRC)/remote_id.cpp $(SRC)/places.cpp
 
-drone_watch_test_SRCS := $(SRC)/location_label.cpp $(SRC)/drone_watch.cpp $(SRC)/remote_id.cpp
+drone_watch_test_SRCS := $(SRC)/location_label.cpp $(SRC)/drone_watch.cpp $(SRC)/remote_id.cpp $(SRC)/places.cpp
 
 duress_test_SRCS := $(SRC)/ui_scratch.cpp  $(SRC)/duress_core.cpp $(SRC)/pixel_tide.cpp
 
@@ -53,23 +53,27 @@ ui_scratch_test_SRCS := $(SRC)/ui_scratch.cpp $(SRC)/pixel_tide.cpp
 backup_maintenance_test_FLAGS := -DBACKUP_MAINTENANCE_TEST -Istorage_shim
 backup_maintenance_test_SRCS := $(SRC)/backup_maintenance.cpp
 
-TESTS := backup_maintenance_test ui_scratch_test card_content_test sd_retry_test research_submission_test location_label_test  installation_guide_test alert_snooze_test duress_test drone_watch_test care_test verified_copy_test breakout_test glyph_test field_test research_test deauth_tracker_test dnsp_detection_test dnsp_csv_test dnsp_settings_test remote_id_test ibeacon_test signatures_test emitter_roundtrip_test ignore_list_test hacker_test pwnagotchi_test shim_fidelity_test squachmesh_test qwerty_test meshmsg_test device_info_test security_test emote_script_test blackbox_test bingo_test hunt_test bgretire_test autoquiet_test framepush_test touchfit_test logindex_test dex_test regulars_test gnss_test user_labels_test sketchy_rule_test
+model_units_test_SRCS := $(SRC)/model_units.cpp
 
-dnsp_detection_test_SRCS := $(SIM)/detection_sim.cpp $(SRC)/remote_id.cpp privacy_stub.cpp $(SRC)/detection_info.cpp $(SRC)/device_info.cpp $(SRC)/signatures.cpp
+compact_format_test_SRCS := $(SRC)/compact_format.cpp
+
+TESTS := compact_format_test model_units_test hunt_handoff_test backup_maintenance_test ui_scratch_test card_content_test sd_retry_test research_submission_test location_label_test  installation_guide_test alert_snooze_test duress_test drone_watch_test care_test verified_copy_test breakout_test glyph_test field_test research_test deauth_tracker_test dnsp_detection_test dnsp_csv_test dnsp_settings_test remote_id_test ibeacon_test signatures_test emitter_roundtrip_test ignore_list_test hacker_test pwnagotchi_test shim_fidelity_test squachmesh_test qwerty_test meshmsg_test device_info_test security_test emote_script_test blackbox_test bingo_test hunt_test bgretire_test autoquiet_test framepush_test touchfit_test logindex_test dex_test regulars_test gnss_test user_labels_test sketchy_rule_test
+
+dnsp_detection_test_SRCS := $(SIM)/detection_sim.cpp $(SRC)/remote_id.cpp $(SRC)/places.cpp privacy_stub.cpp $(SRC)/detection_info.cpp $(SRC)/device_info.cpp $(SRC)/signatures.cpp
 deauth_tracker_test_SRCS := $(SRC)/deauth_tracker.cpp
 dnsp_settings_test_SRCS := $(SRC)/settings.cpp
 gnss_test_SRCS := $(SRC)/gnss.cpp
 user_labels_test_SRCS := $(SRC)/user_labels.cpp
 sketchy_rule_test_FLAGS := -DSKETCHY_RULE_TEST -Istorage_shim
-sketchy_rule_test_SRCS := $(SRC)/location_label.cpp  $(SRC)/sketchy_rule.cpp $(SIM)/detection_sim.cpp $(SRC)/remote_id.cpp
+sketchy_rule_test_SRCS := $(SRC)/location_label.cpp  $(SRC)/sketchy_rule.cpp $(SIM)/detection_sim.cpp $(SRC)/remote_id.cpp $(SRC)/places.cpp
 
 # Only the units under test get linked in. Pulling the whole firmware
 # would drag in TFT_eSPI, NimBLE and the UI, and a test that needs a
 # display driver to check a coordinate is not a test anybody runs.
-remote_id_test_SRCS          := $(SRC)/remote_id.cpp
+remote_id_test_SRCS          := $(SRC)/remote_id.cpp $(SRC)/places.cpp
 ibeacon_test_SRCS            := $(SRC)/signatures.cpp
 signatures_test_SRCS         := $(SRC)/signatures.cpp
-emitter_roundtrip_test_SRCS  := $(SRC)/remote_id.cpp
+emitter_roundtrip_test_SRCS  := $(SRC)/remote_id.cpp $(SRC)/places.cpp
 ignore_list_test_SRCS        := $(SRC)/ignore_list.cpp
 hacker_test_SRCS             := $(SRC)/signatures.cpp
 pwnagotchi_test_SRCS         := $(SRC)/signatures.cpp
@@ -88,7 +92,7 @@ emote_script_test_FLAGS      := -DSQUACH_MESH=1
 # The pages against the signature tables and the emulator's profiles.
 device_info_test_SRCS        := $(SRC)/device_info.cpp $(SRC)/signatures.cpp
 # The lock's arithmetic, through the sim's Preferences shim.
-security_test_SRCS           := $(SRC)/location_label.cpp  $(SRC)/security.cpp $(SRC)/ignore_list.cpp $(SRC)/field_tools.cpp $(SRC)/remote_id.cpp
+security_test_SRCS           := $(SRC)/location_label.cpp  $(SRC)/security.cpp $(SRC)/my_alerts.cpp $(SRC)/ignore_list.cpp $(SRC)/field_tools.cpp $(SRC)/remote_id.cpp $(SRC)/places.cpp
 # The rings, on the emulator's RAM flash. The two clock calls it makes are
 # stubbed in the test.
 blackbox_test_SRCS           := $(SRC)/location_label.cpp  $(SRC)/blackbox.cpp
@@ -96,16 +100,16 @@ blackbox_test_FLAGS          := -DBLACKBOX_TEST
 # One LOG row per device, over the same RAM flash.
 logindex_test_SRCS           := $(SRC)/location_label.cpp  $(SRC)/blackbox.cpp $(SRC)/log_index.cpp
 # The DEX's cards and the record, through the Preferences shim; the clock is stubbed.
-dex_test_SRCS                := $(SRC)/dex.cpp $(SIM)/detection_sim.cpp $(SRC)/remote_id.cpp
+dex_test_SRCS                := $(SRC)/dex.cpp $(SIM)/detection_sim.cpp $(SRC)/remote_id.cpp $(SRC)/places.cpp
 # The neighbours table; the clock is stubbed.
 regulars_test_SRCS           := $(SRC)/regulars.cpp
 # The card: winnable, and it keeps what it earned. The clock is stubbed in
 # the test; the engine comes along for its lifetime counts.
-bingo_test_SRCS              := $(SRC)/bingo.cpp $(SIM)/detection_sim.cpp $(SRC)/remote_id.cpp
+bingo_test_SRCS              := $(SRC)/bingo.cpp $(SIM)/detection_sim.cpp $(SRC)/remote_id.cpp $(SRC)/places.cpp
 bingo_test_FLAGS             := -DSQUACH_MESH=1
 # An unfinished egg hunt, through the settings store. Theme and Clock are
 # stubbed in the test; settings.cpp only calls a handful of each.
-autoquiet_test_SRCS       := $(SIM)/detection_sim.cpp $(SRC)/remote_id.cpp
+autoquiet_test_SRCS       := $(SIM)/detection_sim.cpp $(SRC)/remote_id.cpp $(SRC)/places.cpp
 bgretire_test_SRCS := $(SRC)/settings.cpp
 hunt_test_SRCS               := $(SRC)/settings.cpp
 # Header-only, both: the colour arithmetic the overlapped frame push
@@ -116,7 +120,7 @@ shim_fidelity_test_SRCS      :=
 # The touch mapping is plain arithmetic in touch_fit.h.
 touchfit_test_SRCS           :=
 
-readable_storage_test_SRCS := $(SRC)/readable_logs.cpp $(SRC)/blackbox.cpp $(SRC)/location_label.cpp $(SRC)/care.cpp $(SRC)/field_tools.cpp $(SRC)/remote_id.cpp
+readable_storage_test_SRCS := $(SRC)/readable_logs.cpp $(SRC)/blackbox.cpp $(SRC)/location_label.cpp $(SRC)/care.cpp $(SRC)/field_tools.cpp $(SRC)/remote_id.cpp $(SRC)/places.cpp
 readable_storage_test_FLAGS := -DREADABLE_LOGS_TEST -DBLACKBOX_TEST -Istorage_shim
 
 $(OUT)/sd_recovery_test: CXXFLAGS := -Isd_shim $(CXXFLAGS)
@@ -132,14 +136,27 @@ TESTS += raw_ble_kind_test
 .PHONY: all clean
 TESTS += integer_scan_test mesh_airtime_test mesh_tx_policy_test mesh_appearance_test mesh_primary_transport_test mesh_visit_appearance_test
 
+TESTS += extended_text_test sensing_model_test
+extended_text_test_FLAGS := -DEXTENDED_TEXT_TEST=1 -Istorage_shim
+TESTS += myalerts_test places_test alert_skin_test goblin_test encounters_test
+sensing_model_test_SRCS := $(SRC)/sense_cyd/csi_motion_model.cpp $(SRC)/sense_cyd/sense_store.cpp
+sensing_model_test_FLAGS := -DSENSE_CYD_APP=1
+myalerts_test_SRCS := $(SRC)/my_alerts.cpp
+places_test_SRCS := $(SRC)/places.cpp $(SRC)/signatures.cpp
+alert_skin_test_SRCS := $(SRC)/alert_skin_roles.cpp
+goblin_test_SRCS := $(SRC)/goblin.cpp
+encounters_test_SRCS := $(SRC)/encounters.cpp
+encounters_test_FLAGS := -DENCOUNTERS_DICE_ONLY=1
+
+
 all: $(addprefix run-,$(TESTS))
 
 $(OUT):
 	@mkdir -p $(OUT)
 
 define TEST_rule
-$(OUT)/$(1): $(1).cpp $(SRC)/integer_scan.cpp $(SRC)/simulation.cpp $$($(1)_SRCS) $$(wildcard $$(INC)/*.h) $$(wildcard $$(INC)/*.inc) $$(wildcard $$(SIM)/*.h) Makefile | $(OUT)
-	@$$(CXX) $$(CXXFLAGS) $$($(1)_FLAGS) -o $$@ $$< $$($(1)_SRCS) $(SRC)/integer_scan.cpp $(SRC)/simulation.cpp
+$(OUT)/$(1): $(1).cpp $(SRC)/extended_text.cpp $(SRC)/integer_scan.cpp $(SRC)/simulation.cpp $$($(1)_SRCS) $$(wildcard $$(INC)/*.h) $$(wildcard $$(INC)/*.inc) $$(wildcard $$(SIM)/*.h) $(SRC)/detection_watch.inc Makefile | $(OUT)
+	@$$(CXX) $$(CXXFLAGS) $$($(1)_FLAGS) -o $$@ $$< $$($(1)_SRCS) $(SRC)/extended_text.cpp $(SRC)/integer_scan.cpp $(SRC)/simulation.cpp
 
 .PHONY: run-$(1)
 run-$(1): $(OUT)/$(1)

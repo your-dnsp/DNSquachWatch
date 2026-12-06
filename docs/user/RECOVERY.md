@@ -1,4 +1,4 @@
-# DNSquachWatch v1.1.2 recovery
+# DNSquachWatch recovery
 
 Current receiver releases target **ST7789 CYD at an initial 80 MHz display clock**. Keep the complete release ZIP on a computer; it contains the four files required for USB recovery. Confirm the display controller before flashing. ILI9341 receiver support has been removed; those boards are used for the separate simulation project.
 

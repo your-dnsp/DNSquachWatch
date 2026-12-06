@@ -4,6 +4,7 @@
 #include <NimBLEDevice.h>
 #include <string.h>
 #include "security.h"
+#include "detection.h"
 
 #ifndef FIRMWARE_VERSION
 #define FIRMWARE_VERSION "unknown"
@@ -272,6 +273,7 @@ bool available() { return OtaCore::available(); }
 bool begin() {
     if (s_state != State::OFF) return true;
     s_fail = Fail::NONE;
+    if (!DetectionEngine::bleUp()) { s_fail = Fail::RADIO_BUSY; return false; }
     if (!available())       { s_fail = Fail::WRITE_ERROR; return false; }
     if (Security::locked()) { s_fail = Fail::LOCKED;      return false; }
 

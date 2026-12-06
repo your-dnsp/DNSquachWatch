@@ -2,7 +2,7 @@
 
 Download and extract the current ST7789-80MHz kit from [firmware downloads](../../firmware/README.md). Active receiver releases target the classic 2.8-inch ST7789 CYD. ILI9341 receiver support has been removed; see [hardware scope](HARDWARE.md). The four binaries are together at the top of the extracted folder. Firmware is flashed to the ESP32; esptool does not copy anything onto microSD.
 
-If DNSP Content/v1.5 is already on your card, keep it: the current v1.8.1 release changes no content files. For a new installation, download and extract the existing v1.5 microSD-content ZIP. Copy its **DNSP Content** folder to the card root. The supported path is **/DNSP Content/v1.5/**. Eject the card safely and insert it with the CYD powered off. Missing content does not prevent boot, scanning or essential recovery, but the full walkthrough and backup installation document need it.
+For v1.11.0, extract the [separate microSD-content ZIP](../../firmware/v1.11.0/DNSquachWatch-v1.11.0-microSD-content.zip). Copy its **DNSP Content** folder to the card root. Keep **/DNSP Content/v1.5/** for guides, languages and the backup installation document, and add **/DNSP Content/v1.11/** for extended device descriptions, DEX prose and optional dialogue. Existing v1.5 files have not changed. Eject the card safely and insert it with the CYD powered off. Missing content does not prevent boot, scanning or essential recovery; extended text has concise built-in fallbacks.
 
 ## Manual flashing
 
@@ -33,7 +33,7 @@ To also copy the separate extracted card-content folder to a mounted card:
 python3 install_dnsp.py --port /dev/cu.usbserial-100 --card /Volumes/DNSP --content /path/to/microSD-content
 ```
 
-Use **--dry-run** to inspect the operation without changing anything. Content replacement is limited to this versioned content folder; unrelated files are preserved. **--replace-content** permits replacing differing bundled files after review. Never remove power or the card while the board is writing; use Safe Shutdown.
+Use **--dry-run** to inspect the operation without changing anything. Content replacement is limited to the checked bundled files in these versioned content folders; unrelated files are preserved. **--replace-content** permits replacing differing bundled files after review. Never remove power or the card while the board is writing; use Safe Shutdown.
 
 ## Full erase / duress recovery
 
@@ -43,6 +43,8 @@ Full erase removes all onboard flash contents, including PIN and duress settings
 
 ## Updates
 
+When updating from older firmware to v1.11.0, use USB plus the updated card files: older receivers reject the new signed content contract.
+
 The device uses DNSP's public repository and checks the firmware's DNSP signature and matching board target. Card content is installed manually, never fetched by the device. For future signed releases, keep the private signing key offline and use tools/sign_firmware.py; publish only images, signatures and public manifests under ota/. Do not commit private keys. Older DNSP boards using the upstream public key need this USB installation to trust DNSP-signed updates.
 
-The v1.5 card-content download also contains the extended font and translated text. English recovery text remains built in; missing or corrupt translation records fall back to English. Copy the version-matched content before using other languages.
+The card-content download also contains the extended font and translated text. English recovery text remains built in; missing or corrupt translation records fall back to English. Copy the version-matched content before using other languages.

@@ -1,4 +1,5 @@
 #include "card_content.h"
+#include "extended_text.h"
 #include <cstdio>
 #include <cstring>
 #if defined(ARDUINO_ARCH_ESP32)
@@ -23,7 +24,7 @@ bool verifyRequired(){
  if(!verify("/DNSP Content/v1.5/glyphs.bin",19757,0x59f7ea02u))return false;
  if(!verify("/DNSP Content/v1.5/translations.bin",22731,0x3d8dae9fu))return false;
  if(!verify("/DNSP Content/v1.5/DNSQUACHWATCH INSTALLATION.txt",10405,0x6c9b6d0fu))return false;
- return true;
+ return ExtendedText::verify();
 #else
  return false;
 #endif
