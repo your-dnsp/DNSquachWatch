@@ -180,3 +180,13 @@ No claim of universal card compatibility or flawless field behavior is made.
 The compatible upstream target is frozen at 1.51.2; later upstream releases
 require a separate review. Recovery checkpoints, raw test/build logs, QEMU and
 local size reports remain outside the public repository.
+
+## Cross-host packaging check
+
+The immutable macOS build/package source snapshot is commit
+`dd8f1974aa1ce68c65050100f01164cb5cb820fa`; the kit's input fingerprint describes
+that build. Before moving the public branch, the Linux toolchain object was also
+reviewed from the pinned official archive. Its floating formatter has identical
+allocated sections, executable disassembly and non-debug relocations; only debug
+metadata differs. The follow-up build adapter accepts both exact reviewed hashes
+and still rejects unknown objects. The delivered firmware and ZIP are unchanged.

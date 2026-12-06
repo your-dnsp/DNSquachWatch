@@ -56,15 +56,15 @@ class RuntimeTest(unittest.TestCase):
         before = hashlib.sha256(source.read_bytes()).digest()
         with tempfile.TemporaryDirectory() as td:
             flags = formatter.link_flags(toolchain, td)
-            self.assertEqual(hashlib.sha256(Path(flags[0]).read_bytes()).hexdigest(), formatter.FLOAT_SHA256)
+            self.assertIn(hashlib.sha256(Path(flags[0]).read_bytes()).hexdigest(), formatter.EXPECTED_FLOAT_SHA256)
             self.assertEqual(hashlib.sha256(source.read_bytes()).digest(), before)
-            old = formatter.FLOAT_SHA256
+            old = formatter.EXPECTED_FLOAT_SHA256
             try:
-                formatter.FLOAT_SHA256 = '0'*64
+                formatter.EXPECTED_FLOAT_SHA256 = frozenset({'0'*64})
                 with self.assertRaisesRegex(RuntimeError, 'Unreviewed ROM'):
                     formatter.link_flags(toolchain, td)
             finally:
-                formatter.FLOAT_SHA256 = old
+                formatter.EXPECTED_FLOAT_SHA256 = old
 
 
 if __name__ == '__main__':

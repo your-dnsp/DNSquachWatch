@@ -3,7 +3,12 @@ import hashlib
 import subprocess
 from pathlib import Path
 
-FLOAT_SHA256 = '4076db92ea1a52701eeeacbd3f1412b3c3735679a6dd884f5446ea915bca67da'
+# Official pinned macOS and Linux packages: allocated sections, executable
+# code and non-debug relocations are identical; debug metadata differs.
+EXPECTED_FLOAT_SHA256 = frozenset({
+    '4076db92ea1a52701eeeacbd3f1412b3c3735679a6dd884f5446ea915bca67da',
+    'c0beb61e44de121c64fdb4cf202dc7f20428d98d6c2000a4d3a22b15f0a7526e',
+})
 
 
 def link_flags(toolchain, destination):
@@ -12,7 +17,7 @@ def link_flags(toolchain, destination):
     obj = subprocess.check_output([
         str(toolchain / 'bin/xtensa-esp32-elf-ar'), 'p', str(archive),
         'lib_a-nano-vfprintf_float.o'])
-    if hashlib.sha256(obj).hexdigest() != FLOAT_SHA256:
+    if hashlib.sha256(obj).hexdigest() not in EXPECTED_FLOAT_SHA256:
         raise RuntimeError('Unreviewed ROM floating formatter object')
     destination.mkdir(parents=True, exist_ok=True)
     output = destination / 'dnsp_printf_float.o'
