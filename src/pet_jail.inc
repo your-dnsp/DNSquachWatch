@@ -10,54 +10,54 @@
 //
 // Lines are three balloon lines of 24 characters at most, 72 in all.
 static const char* const BALL_LINES[] = {
-    "You threw a pet. Now you've got me.",
-    "I'm your pet now. Try throwing me.",
-    "Ball and chain. Emphasis on chain.",
-    "Nice stripes. They suit you.",
-    "Ten minutes. I'll be counting. Out loud.",
-    "Your pet's fine. It's in protective custody.",
-    "Your pet filed a report. It was mostly crying.",
-    "Ten throws a minute is a hobby, not an accident.",
-    "Some people collect stamps. You collect charges.",
-    "I've met rocks with better manners.",
-    "Who throws a toaster? You. That's who.",
-    "Fun fact: I don't bounce either.",
-    "Rehabilitation starts now. Sit still.",
-    "Solid iron. Unlike your alibi.",
-    "I have one job. Weighing you down.",
+    "\036D02EC",
+    "\036D02ED",
+    "\036D02EE",
+    "\036D02EF",
+    "\036D02F0",
+    "\036D02F1",
+    "\036D02F2",
+    "\036D02F3",
+    "\036D02F4",
+    "\036D02F5",
+    "\036D02F6",
+    "\036D02F7",
+    "\036D02F8",
+    "\036D02F9",
+    "\036D02FA",
 };
 static const uint8_t BALL_LINES_N = sizeof(BALL_LINES) / sizeof(BALL_LINES[0]);
 static const char* const BALL_ARREST = "Ten throws in one minute? You're under arrest.";
 static const char* const BALL_YANK[3] = { "Nope.", "Where do you think you're going?", "Sit." };
-static const char* const BALL_POKE[3] = { "Don't touch me. You'll throw me.", "Hands where I can see them.", "Poking counts. I'm writing it down." };
+static const char* const BALL_POKE[3] = { "\036D02FB", "\036D02FC", "\036D02FD" };
 static const char* const BALL_FREE = "Time served. Try petting them this time.";
 // Out of custody, chosen as the pet. Same ball, different outlook.
 static const char* const BALL_PET_LINES[] = {
-    "You chose me. Over a toaster. Bold.",
-    "The only pet you can't throw. Think about that.",
-    "I don't fetch. I anchor.",
-    "Time served. I stayed anyway.",
-    "No food. No walks. No mercy.",
-    "Parole officer. Unpaid.",
-    "Heavy is a lifestyle.",
-    "Try to run. I dare you.",
-    "Not a ball and chain. A commitment.",
-    "No stripes today. I miss the stripes.",
-    "Throws this week: zero. Keep it up.",
-    "He's rehabilitated. Mostly.",
+    "\036D02FE",
+    "\036D02FF",
+    "\036D0300",
+    "\036D0301",
+    "\036D0302",
+    "\036D0303",
+    "\036D0304",
+    "\036D0305",
+    "\036D0306",
+    "\036D0307",
+    "\036D0308",
+    "\036D0309",
 };
 static const uint8_t BALL_PET_LINES_N = sizeof(BALL_PET_LINES) / sizeof(BALL_PET_LINES[0]);
-static const char* const BALL_PET_POKE[3] = { "Pet. Not poke. Pet.", "That's it. That's the whole trick.", "I'm iron. Did that feel good?" };
+static const char* const BALL_PET_POKE[3] = { "Pet. Not poke. Pet.", "\036D030A", "\036D030B" };
 static const char* const BALL_PET_YANK[3] = { "Leash law.", "Short chain. Long memory.", "We go where I go." };
 // Squachy, on his choice of companion.
 static const char* const PET_SQ[4] = {
-    "He followed me home.", "We're not friends. We're attached.",
-    "Walkies are... short.", "He's my emotional support anchor.",
+    "He followed me home.", "\036D030C",
+    "\036D030D", "\036D030E",
 };
 // Squachy, doing his time.
 static const char* const JAIL_SQ[4] = {
-    "I was framed. By a toaster.", "Three square meals. All toast.",
-    "I want my lawyer. And my pet.", "it was ten throws. ten. tops.",
+    "\036D030F", "\036D0310",
+    "\036D0311", "\036D0312",
 };
 
 // ---- the throws ---------------------------------------------------------------

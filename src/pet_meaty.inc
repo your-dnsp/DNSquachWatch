@@ -54,14 +54,14 @@ static const char* mwLine(int id) {
 // What Squachy says back, in his own bubble: after he eats a catch, and
 // after anything else he says.
 static const char* const MW_BACK_EAT[] = {
-    "please stop eating the evidence", "chew, buddy. chew.", "that's not food",
-    "was that the camera?",
+    "\036D0298", "\036D0299", "\036D029A",
+    "\036D029B",
 };
 static const char* const MW_BACK_TIP[] = {
-    "good meatball", "he means well", "you're doing great, buddy", "sure you did",
+    "\036D029C", "\036D029D", "\036D029E", "\036D029F",
 };
 static const char* const MW_BACK_DANCE[] = {
-    "never do that again", "that was... something", "nailed it, buddy", "my eyes",
+    "\036D02A0", "\036D02A1", "\036D02A2", "\036D02A3",
 };
 
 // He eats every catch. These are what he says with his mouth full.

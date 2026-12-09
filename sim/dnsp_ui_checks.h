@@ -37,6 +37,8 @@
 #include "sense_cyd.h"
 #include "ui_sensing_cyd.h"
 #include "alert_skin.h"
+#include "alley_bg.h"
+#include "../src/alley/alley_mode.h"
 #include "draw_band.h"
 #include "privacy.h"
 extern uint32_t alertStart;
@@ -67,6 +69,44 @@ static void testDetection(DetectionType type,unsigned id) {
     d.active=true;d.hits=1;d.firstSeen=d.lastSeen=millis();engine.postBle(d);
 }
 static int runDnspUiChecks() {
+    if(getenv("DNSP_V2_FEATURE_TEST")) {
+        Settings::markTimeZoneChosen();testStep(8000);engine.clearLog();engine.alerts.clear();
+        suite("v2 Settings scrollbar and Terminal preference");
+        for(bool portrait:{false,true}) {
+            TFT_eSPI panel(portrait?240:320,portrait?320:240);
+            uiSettingsInit(panel);uiSettingsOpenPage(SettingsPage::APPEARANCE);uiSettingsTick(panel,millis(),engine);
+            const int w=panel.width(),h=panel.height();
+            ck("full-height down arrow is reachable",uiSettingsBarPart(panel,w-3,h-3,w,h)==2);
+            uiSettingsBarDrag(panel,h-35,0,w,h);uiSettingsTick(panel,millis(),engine);
+            ck("scrollbar reaches end without activating a row",uiSettingsCurrentPage()==SettingsPage::APPEARANCE);
+            uiSettingsBarDrag(panel,35,0,w,h);uiSettingsTick(panel,millis(),engine);
+            bool found=false;
+            uiSettingsOpenPage(SettingsPage::FONTS);
+            for(int s=0;s<20&&!found;s++){
+                uiSettingsTick(panel,millis(),engine);
+                for(int y=30;y<h-30;y++)if(uiSettingsHitTest(panel,20,y,w,h)==SettingsRow::FONT_TERMINAL)found=true;
+                if(!found)uiSettingsScroll(1);
+            }
+            ck("Terminal font control reachable in both orientations",found);
+        }
+        Settings::setFontStep(Settings::FontKind::TERMINAL,3);Settings::load();
+        ck("Terminal font preference survives reload",Settings::fontStep(Settings::FontKind::TERMINAL)==3);
+        Settings::setFontStep(Settings::FontKind::TERMINAL,2);
+        suite("v2 companion and preserved device actions");
+        ck("versioned SD art pack validates in the renderer",AlleyBg::ready());
+        Squachy::chooseAlleyCat();state=AppState::CLEAR;testStep();testStep(2000);
+        ck("companion is selectable and active",Squachy::petChoice()==Squachy::PetId::ALLEY_CAT&&AlleyMode::enabled());
+        TFT_eSPI portraitPanel(240,320);
+        ck("portrait fallback releases invisible companion touch capture",!AlleyMode::backdrop(portraitPanel,millis(),20,280,true)&&!AlleyMode::enabled());
+        testStep();ck("landscape companion resumes after fallback",AlleyMode::enabled());
+        testTap(15,12);ck("settings still opens over companion",state==AppState::SETTINGS);
+        state=AppState::CLEAR;uiClearInit(tft);testStep();
+        const uint8_t marked[6]={0x38,0x5b,0x44,0xdd,0xdd,0xdd};
+        Detection d{};d.type=DetectionType::FLOCK;memcpy(d.mac,marked,6);d.vendor="Flock-SiLab";d.conf=Confidence::LOW_CONF;d.rssi=-40;d.firstSeen=d.lastSeen=millis();
+        engine.postBle(d);testStep();testStep();ck("normal alert still interrupts companion",state==AppState::ALERT);
+        testTap(20,90);ck("normal alert dismissal works with companion",state==AppState::CLEAR);
+        return report();
+    }
     if (getenv("DNSP_ALERT_BREATHER_TEST")) {
         suite("Routine alert breather retains observations and Watch priority");
         Settings::markTimeZoneChosen();testStep(8000);

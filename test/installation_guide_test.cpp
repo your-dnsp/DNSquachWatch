@@ -15,12 +15,12 @@ int main(){
  ck("reported size",decoded.size()==InstallationGuide::size());
  // The backup reader intentionally validates the immutable v1.5 card file.
  // The current USB kit has a separately versioned installation document.
- FILE*f=fopen("../microSD-content/DNSP Content/v1.5/DNSQUACHWATCH INSTALLATION.txt","rb");ck("versioned card guide opens",f!=nullptr);std::vector<uint8_t> expected;if(f){uint8_t b[256];for(size_t n;(n=fread(b,1,sizeof b,f));)expected.insert(expected.end(),b,b+n);fclose(f);}
+ FILE*f=fopen("../microSD-content/DNSP Content/v2.0/DNSQUACHWATCH INSTALLATION.txt","rb");ck("versioned card guide opens",f!=nullptr);std::vector<uint8_t> expected;if(f){uint8_t b[256];for(size_t n;(n=fread(b,1,sizeof b,f));)expected.insert(expected.end(),b,b+n);fclose(f);}
  ck("decoded output is byte-for-byte exact",decoded==expected);
  char temp[]="/tmp/dnsp-backup-guide-XXXXXX";ck("temporary card fixture",mkdtemp(temp)!=nullptr);
- auto path=std::filesystem::path(temp)/"DNSP Content/v1.5/DNSQUACHWATCH INSTALLATION.txt";
+ auto path=std::filesystem::path(temp)/"DNSP Content/v2.0/DNSQUACHWATCH INSTALLATION.txt";
  std::filesystem::create_directories(path.parent_path());
- std::filesystem::copy_file("../microSD-content/DNSP Content/v1.5/DNSQUACHWATCH INSTALLATION.txt",path);
+ std::filesystem::copy_file("../microSD-content/DNSP Content/v2.0/DNSQUACHWATCH INSTALLATION.txt",path);
  {std::fstream f(path,std::ios::in|std::ios::out|std::ios::binary);f.seekp(20);f.put('X');}
  TestSD::root=temp;decoded.clear();
  ck("corrupt content emits no backup guide",!InstallationGuide::write(collect,&decoded)&&decoded.empty());

@@ -197,6 +197,8 @@ static const char* placeLine(uint8_t pick) {
         { static const char* const L[3] = { "SKY MOVING.", "STARS COLD.", "YETI DIZZY." };    return L[pick % 3]; }
     case Settings::Background::TERMINAL:
         { static const char* const L[3] = { "WORDS FALL.", "YETI NO READ.", "GREEN. HUH." };  return L[pick % 3]; }
+    case Settings::Background::ALLEY:
+        { static const char* const L[3] = { "KITTY!", "CAT. SMALL.", "BOX MINE?" };          return L[pick % 3]; }
     default: return nullptr;
     }
 }
@@ -205,20 +207,20 @@ static const char* placeLine(uint8_t pick) {
 // YOU about him, not to him -- which is what makes the pair read as a
 // double act instead of two things sharing a screen.
 static const char* const YETI_REPLY[] = {
-    "he does this",
-    "ignore him",
-    "that's my guy",
-    "he's harmless",
-    "don't make eye contact",
-    "he found the stairs again",
-    "big fella. few words.",
-    "we don't talk about it",
+    "\036D0283",
+    "\036D0284",
+    "\036D0285",
+    "\036D0286",
+    "\036D0287",
+    "\036D0288",
+    "\036D0289",
+    "\036D028A",
 };
 static const uint8_t YETI_REPLY_N = sizeof(YETI_REPLY) / sizeof(YETI_REPLY[0]);
 static const char* const NAP_REPLY[3] = {
-    "make yourself at home",
-    "right there. sure.",
-    "he's out cold",
+    "\036D028B",
+    "\036D028C",
+    "\036D028D",
 };
 
 // ---- C1iPPY -------------------------------------------------------------
@@ -319,8 +321,8 @@ static const char* const CLIP_SQTHROWN[] = {
 };
 // What Squachy says back, in his own bubble, after a tip has had its turn.
 static const char* const CLIP_BACK[] = {
-    "nobody asked, wire", "go hold a paper", "i'm the detector here",
-    "bent AND smug. wow", "you're a staple's understudy", "thanks. ignoring that.",
+    "\036D028E", "\036D028F", "\036D0290",
+    "\036D0291", "\036D0292", "\036D0293",
 };
 
 static const char* clipCatchLine(uint8_t type) {
@@ -1339,6 +1341,8 @@ static void yetiTick(TFT_eSPI& t, uint32_t now, int screenW, int cx, int halfW, 
 
 void tick(TFT_eSPI& t, uint32_t now, int screenW, int bandTop, int bandBottom) {
     now = pnow(now);
+    // ALLEY CAT is drawn by her own code (src/alley/), not here.
+    if (Squachy::petChoice() == Squachy::PetId::ALLEY_CAT) return;
     s_balloonCeil = bandTop * s_k;
     if (Squachy::petChoice() != Squachy::PetId::MEATY || ballOut(now)) meatyAway();
     // Serving time: the pet is in custody, and the ball is out instead. Or
@@ -1630,6 +1634,7 @@ void tick(TFT_eSPI& t, uint32_t now, int screenW, int bandTop, int bandBottom) {
 // the 3.5", measured 2026-10-09).
 bool anyOut(uint32_t now) {
     now = pnow(now);
+    if (Squachy::petChoice() == Squachy::PetId::ALLEY_CAT) return false;
     if (ballOut(now)) return true;
     const Squachy::PetId which = Squachy::petChoice();
     if (which == Squachy::PetId::CLIPPY)  return Squachy::clippyUnlocked();

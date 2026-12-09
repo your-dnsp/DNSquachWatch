@@ -22,6 +22,12 @@ static DetectionType lookup(uint8_t a, uint8_t b, uint8_t c, Confidence* conf) {
 }
 
 int main() {
+    // Reviewed v2 table semantics, captured before packing the representation.
+    uint32_t fingerprint=2166136261u;
+    auto byte=[&](uint8_t v){fingerprint=(fingerprint^v)*16777619u;};
+    for(unsigned i=0;i<kOuiCount;i++){const auto& r=kOuiTable[i];for(auto v:r.b)byte(v);for(const char* p=r.name();*p;p++)byte(*p);byte(0);byte(uint8_t(r.type));byte(uint8_t(r.conf));}
+    ck("compact OUI table preserves every prefix label type and confidence",kOuiCount==322 && fingerprint==0xba01dc2du);
+
     suite("Every OUI row is well formed");
 
     int locallyAdministered = 0, gradedAboveLow = 0;
@@ -50,10 +56,10 @@ int main() {
 
     int emptyLabel = 0, unknownType = 0;
     for (uint16_t i = 0; i < kOuiCount; i++) {
-        if (!kOuiTable[i].name || !kOuiTable[i].name[0]) emptyLabel++;
+        if (!kOuiTable[i].name() || !kOuiTable[i].name()[0]) emptyLabel++;
         if (kOuiTable[i].type == DetectionType::UNKNOWN) unknownType++;
         // vendor[12] in Detection, so 11 characters plus a terminator.
-        if (kOuiTable[i].name && strlen(kOuiTable[i].name) > 11) emptyLabel++;
+        if (kOuiTable[i].name() && strlen(kOuiTable[i].name()) > 11) emptyLabel++;
     }
     ck("every row has a label that fits Detection::vendor", emptyLabel == 0);
     ck("no row matches to UNKNOWN", unknownType == 0);

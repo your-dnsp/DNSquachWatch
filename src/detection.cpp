@@ -2212,7 +2212,7 @@ void DetectionEngine::processWiFiQ() {
                 if (e.mac[0] == kOuiTable[k].b[0] &&
                     e.mac[1] == kOuiTable[k].b[1] &&
                     e.mac[2] == kOuiTable[k].b[2]) {
-                    d.vendor = kOuiTable[k].name;
+                    d.vendor = kOuiTable[k].name();
                     break;
                 }
             }

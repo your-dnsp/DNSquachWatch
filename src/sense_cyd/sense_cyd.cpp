@@ -26,6 +26,7 @@
 #include "sense_cyd.h"
 #include "sense_store.h"
 #include "settings.h"
+#include "sense_frame_kind.h"
 #include "csi_motion_model.h"
 #include "lwip/ip_addr.h"
 #include "lwip/sockets.h"
@@ -36,7 +37,32 @@
 static const uint8_t  kQueueSize   = 32;
 static const uint16_t kMaxCsiBytes = 128;   // L-LTF only: 64 tones x int8 imag, real
 
-struct Sample { uint16_t length; int8_t rssi; bool fwi; uint32_t at; int8_t iq[kMaxCsiBytes]; };
+struct Sample { uint16_t length; int8_t rssi; bool fwi; uint8_t shape; uint16_t frameLen; uint32_t at; int8_t iq[kMaxCsiBytes]; };
+// ---- A reading's kind: which frame it was measured on -----------------------
+// The radio measures the channel on whatever frame arrives, and the same
+// channel reads a little differently through an 11g frame, an 11n one, a wide
+// one or an STBC one. Mixed into one series, the switches look like movement.
+// And on the boards that listen to the whole channel (SENSE_RICH) the router's
+// frames to the OTHER devices in the house arrive too, each sent its own way
+// (its own rate, its own steering): on the T-Deck an empty room drifted up
+// into POSSIBLE as the router talked to someone else (2026-12-01, 62 router
+// readings a second against our 50 pings). So the router's readings are held
+// to one kind of frame: one shape and one length -- the answers to our pings,
+// which outnumber everything else. Other paths are held to a shape only (a
+// phone's own frames come in every length). Locks on the first second's
+// favourite; moves only when another kind outnumbers it three to one, which
+// starts the calibration again. 11b frames have no training field to measure
+// and are taken only if nothing else comes. (The C6 does the same by reading
+// length; on the classic ESP32 every reading is 128 bytes whatever the frame.)
+using namespace SenseFrames;
+static inline uint8_t IRAM_ATTR csiShape(const wifi_pkt_rx_ctrl_t& r) {
+  if (r.sig_mode == 0) return r.rate < 8 ? SHAPE_11B : SHAPE_11G;   // rates 0-7 are the 11b ones
+  return (uint8_t)(SHAPE_HT20 + (r.cwb ? 2 : 0) + (r.stbc ? 1 : 0));
+}
+static KindLock s_shape;
+static wifi_bandwidth_t s_bwBefore = WIFI_BW_HT40;   // the STA's own, put back at the end
+static bool s_bwSaved = false;
+static volatile uint32_t s_shapeOther = 0;   // the router's readings set aside for their shape
 // The queue and the motion model (~6.6 KB) come from the heap while the
 // screen is up and go back when it closes (senseCydStart / senseCydStop).
 // As fixed RAM they cost every board that much heap all the time, sensing or
@@ -254,6 +280,7 @@ static void IRAM_ATTR csiCb(void* ctx, wifi_csi_info_t* info) {
       Sample& s = q[s_wr];
       s.length = info->len > kMaxCsiBytes ? kMaxCsiBytes : info->len;
       s.rssi = info->rx_ctrl.rssi; s.fwi = info->first_word_invalid;
+      s.shape=csiShape(info->rx_ctrl);s.frameLen=info->rx_ctrl.sig_len;
       s.at = millis(); memcpy(s.iq, info->buf, s.length);
       s_wr = next; s_accepted++;
     }
@@ -362,6 +389,13 @@ static void resetModels() {
   specReset();
 }
 
+static bool     s_scanning = false;
+static uint32_t s_scanAt = 0;
+static bool     s_scanRetried = false;
+static uint8_t  s_pickBssid[6];
+static bool     s_havePick = false;   // kept for the boot: the same access point next visit
+static void beginJoin(const uint8_t* bssid, int channel);
+
 static void startJoin() {
   if (!s_ssid[0]) return;
   csiStop();
@@ -370,6 +404,10 @@ static void startJoin() {
   WiFi.disconnect(false, false);   // as the WiFi update does: the radio stays up for the detector
   WiFi.persistent(false);
   WiFi.mode(WIFI_STA);
+  WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN);
+  WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);
+  if(!s_bwSaved)s_bwSaved=esp_wifi_get_bandwidth(WIFI_IF_STA,&s_bwBefore)==ESP_OK;
+  esp_wifi_set_bandwidth(WIFI_IF_STA,WIFI_BW_HT20);
   // NOT WIFI_PS_NONE: with Bluetooth enabled (NimBLE, its scan merely paused)
   // ESP-IDF aborts in pm_set_sleep_type ("should enable WiFi modem sleep when
   // both WiFi and Bluetooth are enabled"). The default modem sleep stays.
@@ -388,8 +426,61 @@ static void startJoin() {
   // One attempt per startJoin: the library's instant retries are what get a
   // board blocked. (It still retries once on a first connect, by itself.)
   WiFi.setAutoReconnect(false);
-  WiFi.begin(s_ssid, s_pass);
+  // First a look at every access point with this name (a scan of its own,
+  // in the background: the loop keeps drawing), then the join, to the one
+  // picked by its address. See pickAccessPoint. Passive: it listens for
+  // beacons (about every 102 ms) rather than sending probe requests on every
+  // channel -- see tools/check_emissions.sh. 13 channels at 120 ms each.
+  if (s_scanning) esp_wifi_scan_stop();
+  WiFi.scanDelete();
+  s_scanRetried = false;
+  s_scanning = WiFi.scanNetworks(true, false, true, 120) == WIFI_SCAN_RUNNING;
+  s_scanAt = millis();
   s_mode = SENSE_MODE_JOINING; s_joinStartedMs = millis();
+  if (!s_scanning) beginJoin(nullptr, 0);
+  else note("looking for the nearest access point...");
+}
+
+// The access point to join, out of the scan: the strongest with this name,
+// by its own address and channel. Joining by name alone let the radio take
+// whichever answered first, and in a house with a mesh the T-Deck landed on
+// a different one of three almost every time (-59, -69, -77 dBm, all channel
+// 11; 2026-12-01) -- and on the far one an empty room read as MOTION. The
+// one picked last time is kept unless another beats it by 6 dB, so two
+// that are near level do not swap at every join.
+static void pickAccessPoint() {
+  const int n = WiFi.scanComplete();
+  int best = -1, prev = -1, matches = 0;
+  for (int i = 0; i < n; i++) {
+    if (strcmp(WiFi.SSID(i).c_str(), s_ssid) != 0) continue;
+    matches++;
+    if (best < 0 || WiFi.RSSI(i) > WiFi.RSSI(best)) best = i;
+    if (s_havePick && memcmp(WiFi.BSSID(i), s_pickBssid, 6) == 0) prev = i;
+  }
+  int take = best;
+  if (prev >= 0 && best >= 0 && WiFi.RSSI(prev) + 6 >= WiFi.RSSI(best)) take = prev;
+  if (take < 0) {
+    note("no access point with that name in the scan (%d heard); joining by name", n < 0 ? 0 : n);
+    WiFi.scanDelete();
+    beginJoin(nullptr, 0);
+    return;
+  }
+  memcpy(s_pickBssid, WiFi.BSSID(take), 6); s_havePick = true;
+  const int ch = WiFi.channel(take), rssi = WiFi.RSSI(take);
+  if (priv()) note("%d access point%s with this name; the strongest at %d dBm, channel %d", matches, matches == 1 ? "" : "s", rssi, ch);
+  else note("%d access point%s with this name; taking %02X:%02X:%02X:%02X:%02X:%02X at %d dBm, channel %d%s", matches,
+            matches == 1 ? "" : "s", s_pickBssid[0], s_pickBssid[1], s_pickBssid[2], s_pickBssid[3], s_pickBssid[4],
+            s_pickBssid[5], rssi, ch, take == prev && take != best ? " (kept: within 6 dB of the best)" : "");
+  uint8_t b[6]; memcpy(b, s_pickBssid, 6);
+  WiFi.scanDelete();
+  beginJoin(b, ch);
+}
+
+static void beginJoin(const uint8_t* bssid, int channel) {
+  s_scanning = false;
+  if (bssid) WiFi.begin(s_ssid, s_pass, channel, bssid);
+  else       WiFi.begin(s_ssid, s_pass);
+  s_joinStartedMs = millis();
   if (priv()) note("joining a saved network...");
   else note("joining \"%s\"...", s_ssid);
 }
@@ -399,6 +490,7 @@ static void joinFailed(uint32_t now, const char* why) {
   csiStop(); stopPing();
   const uint32_t wait = s_failStreak >= 4 ? 300000UL : 20000UL << s_failStreak;
   if (s_failStreak < 255) s_failStreak++;
+  s_havePick=false;
   WiFi.disconnect(false, false);
   s_waiting = true; s_retryAt = now + wait;
   note("join %s (status %d, reason %u, try %u); next try in %lu s", why, (int)WiFi.status(),
@@ -412,6 +504,7 @@ static void onJoined() {
   s_staSince = s_lastReadingAt = millis();
   portENTER_CRITICAL(&s_queueMux); memcpy(s_apMac, b, 6); portEXIT_CRITICAL(&s_queueMux);
   s_chan = (uint16_t)WiFi.channel();
+  s_shape.reset();s_shapeOther=0;
   resetModels();
   portENTER_CRITICAL(&s_queueMux); s_haveAp = true; portEXIT_CRITICAL(&s_queueMux);
   const bool csi = csiStart();
@@ -486,7 +579,23 @@ static void tickBody(uint32_t now) {
   if (s_mode == SENSE_MODE_JOINING) {
     const uint32_t jt = millis() - s_joinStartedMs;
     const wl_status_t st = WiFi.status();
-    if (s_waiting) { if ((int32_t)(now - s_retryAt) >= 0) startJoin(); }
+    if (s_scanning) {
+      // The scan, then the join. 13 channels at 120 ms is under 2 s; one
+      // that has not finished in 6 joins by name instead.
+      // A scan that failed or heard nothing at all (2 of 21 on the T-Deck,
+      // straight after leaving the last link) gets one more go before the
+      // join falls back to the name.
+      const int sc = WiFi.scanComplete();
+      if (sc != WIFI_SCAN_RUNNING && sc <= 0 && !s_scanRetried) {
+        s_scanRetried = true;
+        WiFi.scanDelete();
+        if (WiFi.scanNetworks(true, false, true, 120) == WIFI_SCAN_RUNNING) { s_scanAt = millis(); note("the scan heard nothing; once more"); }
+        else pickAccessPoint();
+      }
+      else if (sc != WIFI_SCAN_RUNNING) pickAccessPoint();
+      else if (millis() - s_scanAt > 6000) { note("the scan did not finish; joining by name"); WiFi.scanDelete(); beginJoin(nullptr, 0); }
+    }
+    else if (s_waiting) { if ((int32_t)(now - s_retryAt) >= 0) startJoin(); }
     else if (st == WL_CONNECTED) onJoined();
     // The router said no, or the network is not there: done after the
     // library's one retry has had its few seconds.
@@ -517,6 +626,10 @@ static void tickBody(uint32_t now) {
     if (available) { s=s_queue[s_rd]; s_rd=(uint8_t)((s_rd+1)%kQueueSize); }
     portEXIT_CRITICAL(&s_queueMux);
     if (!available) break;
+    s_lastReadingAt=now;
+    const uint16_t kind=kindOf(s.shape,s.frameLen);
+    s_shape.note(kind);
+    if(!s_shape.accept(kind)){s_shapeOther++;continue;}
     s_model->addSample(s.iq, s.length, s.rssi, s.at, s.fwi, CsiMotionModel::SampleEncoding::SIGNED_8_IMAG_REAL);
     specAdd(s.iq, s.length);
     s_modelAccepted++;
@@ -526,6 +639,7 @@ static void tickBody(uint32_t now) {
 
   if (now - s_lastFusionMs >= 1000) {
     s_lastFusionMs = now;
+    if(s_shape.review()) {resetModels();note("router frame kind changed; calibrating again");}
     fuse(now); sendRouter(now);
     static uint8_t statTick = 0;
     if (++statTick >= 10) { statTick = 0; sendStat(now); }
@@ -583,9 +697,12 @@ bool senseCydStart(const char* ssid, const char* pass) {
 // no ping. The caller hands it back to the detector (stopUpdateRadio).
 void senseCydStop() {
   if (!s_running) return;
+  if(s_scanning){esp_wifi_scan_stop();WiFi.scanDelete();s_scanning=false;}
   stopPing(); csiStop();
   portENTER_CRITICAL(&s_queueMux); s_haveAp = false; portEXIT_CRITICAL(&s_queueMux);
   WiFi.disconnect(false, false);
+  WiFi.setScanMethod(WIFI_FAST_SCAN);
+  if(s_bwSaved){esp_wifi_set_bandwidth(WIFI_IF_STA,s_bwBefore);s_bwSaved=false;}
   WiFi.setAutoReconnect(true);   // the library's default, for whatever uses WiFi next
   stopPing(); s_pingGw = 0;
   s_failStreak = 0; s_waiting = false;

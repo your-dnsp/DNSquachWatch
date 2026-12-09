@@ -56,7 +56,7 @@ EXTRA_CXXFLAGS ?=
 CXXFLAGS := -std=c++17 -O1 -g -Wall -Wno-unused-parameter -DSQW_BANDED_FRAME=1 $(EXTRA_CXXFLAGS) \
             -I$(SIM_DIR) -I$(INC) -DSQUACH_MESH=1 -DSENSE_CYD_APP=1
 
-UI_SRCS  :=  $(SRC)/model_units.cpp  $(SRC)/extended_text.cpp  $(SRC)/sense_cyd/ui_sensing_cyd.cpp $(SRC)/sense_cyd/sense_store.cpp $(SIM_DIR)/sense_cyd_sim.cpp $(SRC)/integer_scan.cpp $(SRC)/simulation.cpp $(SRC)/ui_scratch.cpp  $(SRC)/card_content.cpp  $(SRC)/research_submission.cpp $(SRC)/location_label.cpp $(SRC)/ui_location.cpp $(SRC)/remington.cpp  $(SRC)/crash_reports.cpp $(SRC)/ui_device.cpp $(SRC)/alert_snooze.cpp $(SRC)/duress_core.cpp $(SRC)/duress_device.cpp $(SRC)/pixel_tide.cpp $(SRC)/drone_watch.cpp $(SRC)/care.cpp $(SRC)/backup.cpp $(SRC)/backup_maintenance.cpp $(SRC)/readable_logs.cpp $(SRC)/scan_profile.cpp $(SRC)/ui_care.cpp $(SRC)/research_report.cpp $(SRC)/breakout.cpp $(SRC)/ui_breakout.cpp $(SRC)/user_labels.cpp $(SRC)/user_labels_storage.cpp $(SRC)/ui_labels.cpp $(SRC)/sketchy_rule.cpp $(SRC)/ui_rule_alert.cpp $(SRC)/field_tools.cpp $(SRC)/field_storage.cpp $(SRC)/ui_field.cpp $(SRC)/language.cpp \
+UI_SRCS  :=  $(SRC)/alley_bg.cpp $(SRC)/alley/alley_cat.cpp $(SRC)/alley/alley_mode.cpp   $(SRC)/model_units.cpp  $(SRC)/extended_text.cpp  $(SRC)/sense_cyd/ui_sensing_cyd.cpp $(SRC)/sense_cyd/sense_store.cpp $(SIM_DIR)/sense_cyd_sim.cpp $(SRC)/integer_scan.cpp $(SRC)/simulation.cpp $(SRC)/ui_scratch.cpp  $(SRC)/card_content.cpp  $(SRC)/research_submission.cpp $(SRC)/location_label.cpp $(SRC)/ui_location.cpp $(SRC)/remington.cpp  $(SRC)/crash_reports.cpp $(SRC)/ui_device.cpp $(SRC)/alert_snooze.cpp $(SRC)/duress_core.cpp $(SRC)/duress_device.cpp $(SRC)/pixel_tide.cpp $(SRC)/drone_watch.cpp $(SRC)/care.cpp $(SRC)/backup.cpp $(SRC)/backup_maintenance.cpp $(SRC)/readable_logs.cpp $(SRC)/scan_profile.cpp $(SRC)/ui_care.cpp $(SRC)/research_report.cpp $(SRC)/breakout.cpp $(SRC)/ui_breakout.cpp $(SRC)/user_labels.cpp $(SRC)/user_labels_storage.cpp $(SRC)/ui_labels.cpp $(SRC)/sketchy_rule.cpp $(SRC)/ui_rule_alert.cpp $(SRC)/field_tools.cpp $(SRC)/field_storage.cpp $(SRC)/ui_field.cpp $(SRC)/language.cpp \
             $(SRC)/research.cpp \
             $(SRC)/research_storage.cpp \
             $(SRC)/ui_research.cpp \
@@ -214,7 +214,7 @@ DEPS      := $(UI_OBJS:.o=.d) $(SIM_OBJS:.o=.d) $(LIVE_OBJS:.o=.d)
 # cwd always wins over vpath), then the firmware tree -- so a file here
 # that shared a name with one in src/ would silently shadow it. None do
 # today; the guard keeps it that way.
-vpath %.cpp $(SRC) $(SRC)/sense_cyd $(SIM_DIR)
+vpath %.cpp $(SRC) $(SRC)/alley $(SRC)/sense_cyd $(SIM_DIR)
 CLASH := $(filter $(notdir $(wildcard $(SIM_DIR)/*.cpp)),$(notdir $(wildcard $(SRC)/*.cpp)))
 ifneq ($(CLASH),)
 $(error same basename in $(SRC) and $(SIM_DIR), vpath would pick the wrong one: $(CLASH))

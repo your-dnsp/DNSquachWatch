@@ -32,6 +32,7 @@ static inline uint32_t tempo(uint32_t ms) { return ms * s_tempoPct / 100; }
 #include <Arduino.h>
 #include <Preferences.h>
 #include "december.h"
+#include "alley_bg.h"        // the deja vu cat needs her pack on the card
 // -DSQW_SQUACHY_LAPS splits his draw time onto the [frame] line's x slots:
 // x6 tick() before drawBody, x1 drawBody's start, x2 the fur colours, x3 a
 // costume's back layer, x4 the aura, x5 everything from the outline to the
@@ -183,24 +184,24 @@ static ReactPose curReactPose();       // below, once s_reactType is declared
 
 // ---- Line banks (string literals live in flash, not RAM) ----
 static const char* const IDLE_LINES[] = {
-    "Stay squachy out there.",
-    "Been in these walls for years.",
-    "Don't be a skid. Learn the craft.",
-    "This WiFi is giving me ideas.",
-    "I'm everywhere and nowhere.",
-    "They built cameras. I built better hiding spots.",
-    "Big feet, bigger opsec.",
-    "Too quiet. I love it.",
-    "Snacks fuel good opsec. Pack extra.",
-    "This screen's my new hideout.",
+    "\036D020A",
+    "\036D020B",
+    "\036D020C",
+    "\036D020D",
+    "\036D020E",
+    "\036D020F",
+    "\036D0210",
+    "\036D0211",
+    "\036D0212",
+    "\036D0213",
     "Bigfoot sightings up 40% lately.",
-    "Locks keep out the polite. I'm not polite.",
-    "The best hack teaches someone.",
-    "I contain multitudes and RF signals.",
-    "Every good cryptid needs a hobby.",
-    "This counts as cardio. Fight me.",
-    "Cryptid by night, operator by day.",
-    "Nobody suspects the Sasquach.",
+    "\036D0214",
+    "\036D0215",
+    "\036D0216",
+    "\036D0217",
+    "\036D0218",
+    "\036D0219",
+    "\036D021A",
 };
 
 static const char* const ENCOURAGE_LINES[] = {
@@ -905,6 +906,9 @@ static int      s_glideW    = 0;
 // the UN-animated base: a tap target that bobbed would move under a finger
 // mid-press. Anything standing ON him needs the opposite.
 static int   s_lastCrownY = 0;
+// Alley Cat's perches (companionAnchors): his painted head and right hand.
+static int s_paintedHeadX = 0, s_socketHeadX = 0, s_socketHeadY = 0;
+static int s_socketHandX = 0, s_socketHandY = 0;
 // Set while drawBody() is drawing somebody who is NOT our Squachy: a visiting
 // peer, the alert screen's cameo, the boot splash's wave. They all go through
 // the same body code, and drawBody() publishes the live crown -- so the last
@@ -997,6 +1001,32 @@ static void say(const char* line, uint32_t ms) {
     s_nextTone   = 0;
 }
 
+// Alley Cat's cat (src/alley/alley_cat.cpp), as her MeowKit build has them.
+bool companionAnchors(int& headX, int& headY, int& handX, int& handY) {
+    if (s_lastCx < -5000) return false;
+    headX = s_socketHeadX;
+    headY = s_socketHeadY;
+    handX = s_socketHandX;
+    handY = s_socketHandY;
+    return true;
+}
+
+bool speechActive(uint32_t now) {
+    return bubbleText && int32_t(bubbleUntil - now) > 0;
+}
+
+bool tryCompanionLine(const char* line, uint32_t now) {
+    if (!line || !*line || s_onboardActive || speechActive(now)) return false;
+    // Her lines come off the card into her own buffers, which she reuses
+    // (and which go when she does); the bubble keeps the pointer, so it
+    // gets a copy of its own.
+    static char s_companionLine[48];
+    strncpy(s_companionLine, line, sizeof s_companionLine - 1);
+    s_companionLine[sizeof s_companionLine - 1] = 0;
+    say(s_companionLine, 4200);
+    return true;
+}
+
 void setIdleProvider(IdleProvider fn) { s_idleProvider = fn; }
 
 // Every bubble stays up at least this long, no matter which line fires.
@@ -1009,10 +1039,10 @@ static const char* const STRETCH_LINES[] = {
     "\036D00F8",
     "\036D00F9",
     "\036D00FA",
-    "Back on watch.",
+    "\036D021B",
 };
 static const char* const GUM_LINES[] = {
-    "Watch this.",
+    "\036D021C",
     "\036D00FB",
     "\036D00FC",
     "\036D00FD",
@@ -1020,7 +1050,7 @@ static const char* const GUM_LINES[] = {
 static const char* const LEAN_LINES[] = {
     "\036D00FE",
     "\036D00FF",
-    "Shh. Listening.",
+    "\036D021D",
     "\036D0100",
 };
 static const char* const TRIP_LINES[] = {
@@ -1032,7 +1062,7 @@ static const char* const TRIP_LINES[] = {
 static const char* const SHAKE_LINES[] = {
     "\036D0105",
     "\036D0106",
-    "Bad radio. BAD.",
+    "\036D021E",
 };
 static const char* const BACK_LINES[] = {
     "\036D0107",
@@ -1041,7 +1071,7 @@ static const char* const BACK_LINES[] = {
     "\036D010A",
 };
 static const char* const SIT_LINES[] = {
-    "Taking a knee.",
+    "\036D021F",
     "\036D010B",
     "\036D010C",
     "\036D010D",
@@ -1057,19 +1087,19 @@ static const char* const TICKLE_BELLY_LINES[] = {
     "\036D0113",
 };
 static const char* const TICKLE_FEET_LINES[] = {
-    "Not the feet!",
+    "\036D0220",
     "\036D0114",
     "\036D0115",
 };
 static const char* const THROW_LINES[] = {
-    "WHEEEEEE!",
-    "Not like THIS!",
+    "\036D0221",
+    "\036D0222",
     "\036D0116",
-    "Tell my fans I-",
+    "\036D0223",
     "\036D0117",
 };
 static const char* const LAND_LINES[] = {
-    "Stuck it.",
+    "\036D0224",
     "\036D0118",
     "\036D0119",
 };
@@ -1080,10 +1110,10 @@ static const char* const DIZZY_LINES[] = {
     "\036D011D",
 };
 static const char* const FLICK_LINES[] = {
-    "HEY!",
-    "Rude.",
+    "\036D0225",
+    "\036D0226",
     "\036D011E",
-    "Ow. My dignity.",
+    "\036D0227",
 };
 
 static const char* const DUCK_LINES[] = {
@@ -1409,6 +1439,7 @@ static const char* const BG_LINES[][3] = {
     // Written anyway: the assert below wants a row, and a placeholder row
     // is how the last set of stale lines got in.
     /* BLACK     */ { "\036D0149", "\036D014A", "\036D014B" },
+    /* ALLEY */ { "Rainy alley. The cat was here first.", "That cat has seen things. Respect.", "If it fits, it sits. Same, honestly." },
 };
 static_assert(sizeof(BG_LINES) / sizeof(BG_LINES[0]) == Settings::BACKGROUND_COUNT,
               "BG_LINES must have exactly one row per Settings::Background value -- "
@@ -1422,7 +1453,7 @@ static_assert(sizeof(BG_LINES) / sizeof(BG_LINES[0]) == Settings::BACKGROUND_COU
 // brings one up it is a nudge, the second is clearer, and from then on he just
 // tells you what to do. Counted in RAM, so a reboot starts the nudges over,
 // which is right for somebody who has not been paying attention.
-enum Egg : uint8_t { EGG_WOLF, EGG_CHROME, EGG_PET, EGG_EYE, EGG_PARKA, EGG_YZZERD, EGG_O9K, EGG_REEK, EGG_GLYPH, EGG_TOASTY, EGG_IGLOO, EGG_N };
+enum Egg : uint8_t { EGG_WOLF, EGG_CHROME, EGG_PET, EGG_EYE, EGG_PARKA, EGG_YZZERD, EGG_O9K, EGG_REEK, EGG_GLYPH, EGG_TOASTY, EGG_IGLOO, EGG_ALLEY, EGG_N };
 static const char* const HINTS[EGG_N][3] = {
     /* FIRE: five taps on the moon */
     { "That moon's got a werewolf look to it.",
@@ -1468,6 +1499,10 @@ static const char* const HINTS[EGG_N][3] = {
     { "Somebody lives in that igloo.",
       "Two eyes in that igloo door. Saw 'em.",
       "Knock on the igloo three times!" },
+    /* DIGITAL: Neo's deja vu cat (in TH3 0N3, ALLEY CAT's pack on the card), tapped on both walks */
+    { "Ever see the same black cat twice?",
+      "In the long coat, a black cat walks by. Twice.",
+      "Wear TH3 0N3. Tap the black cat, then tap her again!" },
 };
 static uint8_t s_hintSaid[EGG_N] = {};
 
@@ -1487,6 +1522,7 @@ static bool eggLocked(uint8_t e) {
         case EGG_GLYPH:  return !outfitUnlocked((uint8_t)OutfitId::TH3_0N3);
         case EGG_TOASTY: return !s_toasterUnlocked;
         case EGG_IGLOO:  return !s_meatyUnlocked;
+        case EGG_ALLEY:  return s_th3Unlocked && AlleyBg::ready() && !Settings::alleyUnlocked();
         default:         return false;
     }
 }
@@ -1501,7 +1537,7 @@ static uint8_t eggsHere(uint8_t out[3]) {
         case Settings::Background::STARFIELD: add(EGG_EYE); break;
         case Settings::Background::SNOWFALL:  add(EGG_PARKA); add(EGG_IGLOO); break;
         case Settings::Background::TERMINAL:  add(EGG_YZZERD); break;
-        case Settings::Background::DIGITAL:   add(EGG_GLYPH); break;
+        case Settings::Background::DIGITAL:   add(EGG_GLYPH); add(EGG_ALLEY); break;
         default: break;
     }
     // The one that lives in no background: the aura is the place.
@@ -2811,10 +2847,13 @@ bool consumePetUnlockCard() {
     return true;
 }
 
+// ALLEY CAT can be out: earned (Neo's deja vu cat) and her pack on the card.
+static bool alleyCatOut() { return Settings::alleyUnlocked() && AlleyBg::ready(); }
+
 bool petUnlocked() { ensurePrefsLoaded(); return s_petUnlocked; }
 bool clippyUnlocked() { ensurePrefsLoaded(); return s_clippyUnlocked; }
 bool toasterUnlocked() { ensurePrefsLoaded(); return s_toasterUnlocked; }
-bool anyPetUnlocked() { ensurePrefsLoaded(); return s_petUnlocked || s_clippyUnlocked || s_toasterUnlocked || s_ballUnlocked || s_meatyUnlocked || s_mothmanUnlocked; }
+bool anyPetUnlocked() { ensurePrefsLoaded(); return s_petUnlocked || s_clippyUnlocked || s_toasterUnlocked || s_ballUnlocked || s_meatyUnlocked || s_mothmanUnlocked || alleyCatOut(); }
 bool meatyUnlocked() { ensurePrefsLoaded(); return s_meatyUnlocked; }
 bool ballUnlocked() { ensurePrefsLoaded(); return s_ballUnlocked; }
 bool ballPetOn() { ensurePrefsLoaded(); return s_ballUnlocked && (PetId)s_petSel == PetId::BALL && !s_jailLeft; }
@@ -2836,6 +2875,7 @@ static bool petOutNow() {
     if (p == PetId::BALL)    return s_ballUnlocked;
     if (p == PetId::MEATY) return s_meatyUnlocked;
     if (p == PetId::MOTHMAN) return s_mothmanUnlocked;
+    if (p == PetId::ALLEY_CAT) return alleyCatOut();
     return false;
 }
 
@@ -2946,6 +2986,14 @@ void unlockMeaty(const char* why) {
 
 const char* takeMeatyIntro() { const char* w = s_meatyIntro; s_meatyIntro = nullptr; return w; }
 
+// The console's ALLEY: earn her and put her out, for the bench.
+void chooseAlleyCat() {
+    ensurePrefsLoaded();
+    Settings::unlockAlley();
+    s_petSel = (uint8_t)PetId::ALLEY_CAT;
+    s_petPrefs.putUChar("petSel", s_petSel);
+}
+
 void relockMeaty() {
     ensurePrefsLoaded();
     s_meatyUnlocked = false;
@@ -2964,9 +3012,9 @@ bool mouthPoint(int& x, int& y) {
 
 void petLandedAt(int x) {
     static const char* const NEAR_MISS[7] = {
-        "Hey! Watch the feet.", "Incoming!", "That nearly took a toe.",
-        "We don't throw friends. Okay, we do.", "Not at ME.",
-        "I felt that through the floor.", "Nice shot. Terrible aim.",
+        "Hey! Watch the feet.", "Incoming!", "\036D02C3",
+        "\036D02C4", "Not at ME.",
+        "\036D02C5", "\036D02C6",
     };
     if (s_lastCx <= -9999 || s_grabbed || s_thPhase != Throw::NONE) return;
     if (abs(x - s_lastCx) > (int)(26.0f * s_lastScale)) return;   // his feet, not the spot beside them
@@ -3010,7 +3058,12 @@ bool petEnabled()  { ensurePrefsLoaded(); return s_petSel != 0;  }
 
 PetId petChoice() {
     ensurePrefsLoaded();
-    return (s_petSel < (uint8_t)PetId::COUNT) ? (PetId)s_petSel : PetId::OFF;
+    const PetId p = (s_petSel < (uint8_t)PetId::COUNT) ? (PetId)s_petSel : PetId::OFF;
+    // ALLEY CAT lives on the card. Started without it (or it was pulled, or
+    // her pack went bad): the stock pet stands in, if earned, and nothing
+    // is saved, so she is back the next time the card is.
+    if (p == PetId::ALLEY_CAT && !alleyCatOut()) return s_petUnlocked ? PetId::SHAGGY : PetId::OFF;
+    return p;
 }
 
 const char* petName() {
@@ -3022,6 +3075,7 @@ const char* petName() {
         case PetId::BALL:   return "BALL & CHAIN";
         case PetId::MEATY: return "M3@ty";
         case PetId::MOTHMAN: return "MOTHMAN";
+        case PetId::ALLEY_CAT: return "ALLEY CAT";
         default:            return "OFF";
     }
 }
@@ -3029,6 +3083,8 @@ const char* petName() {
 void cyclePet() {
     ensurePrefsLoaded();
     if (jailed()) return;
+    // From the stand-in the row shows while her card is out, not from her.
+    s_petSel = (uint8_t)petChoice();
     // Round to the next one that is earned: SHAGGY and the yeti come together,
     // C1iPPY and T0@$TY each on their own.
     for (uint8_t k = 0; k < (uint8_t)PetId::COUNT; k++) {
@@ -3201,8 +3257,8 @@ void unlockShark() {
         static const char* const AGAIN[4] = {
             "got him again.",
             "he never learns.",
-            "twice now. rude of us.",
-            "same fish. same result.",
+            "\036D02C7",
+            "\036D02C8",
         };
         mood      = Mood::BOUNCE;
         moodUntil = millis() + tempo(1600);
@@ -3377,76 +3433,76 @@ bool dancing() { return mood == Mood::DANCE; }
 void setListening(bool v) { s_listening = v; }
 
 static const char* const MEET_HOST_LINES[] = {
-    "Oh -- company.",
-    "Well. Look who found us.",
-    "Huh. Same shades and everything.",
-    "Didn't think there were more of me.",
-    "Company. The good kind.",
-    "Someone else is watching too.",
-    "Two of us now. Better odds.",
-    "Look at that. Reinforcements.",
-    "Hey. You're one of mine.",
-    "Wasn't expecting that.",
-    "Another one. Hey.",
-    "Now there's a sight.",
-    "Didn't hear you come up.",
-    "Look what the airwaves dragged in.",
-    "Room for two up here.",
-    "You're a long way from home.",
-    "Well I'll be.",
-    "Two shadows now.",
-    "You made good time.",
-    "Wondered when you'd show.",
-    "That's a familiar shape.",
-    "Hey. Nice of you.",
-    "I know that walk.",
-    "Come on up.",
-    "Wasn't sure you were real.",
-    "You brought weather with you.",
-    "Been a while since anybody came by.",
-    "Good. I was getting weird.",
-    "Somebody else with sense.",
-    "Stand where you like.",
-    "You look like the last one.",
-    "There goes the quiet.",
-    "Well. That's new.",
-    "Knew somebody was out there.",
+    "\036D0228",
+    "\036D0229",
+    "\036D022A",
+    "\036D022B",
+    "\036D022C",
+    "\036D022D",
+    "\036D022E",
+    "\036D022F",
+    "\036D0230",
+    "\036D0231",
+    "\036D0232",
+    "\036D0233",
+    "\036D0234",
+    "\036D0235",
+    "\036D0236",
+    "\036D0237",
+    "\036D0238",
+    "\036D0239",
+    "\036D023A",
+    "\036D023B",
+    "\036D023C",
+    "\036D023D",
+    "\036D023E",
+    "\036D023F",
+    "\036D0240",
+    "\036D0241",
+    "\036D0242",
+    "\036D0243",
+    "\036D0244",
+    "\036D0245",
+    "\036D0246",
+    "\036D0247",
+    "\036D0248",
+    "\036D0249",
 };
 static const char* const MEET_GUEST_LINES[] = {
-    "Heard there was someone watching.",
+    "\036D02C9",
     "Room for one more?",
-    "Saw your signal. Had to say hi.",
-    "Nice setup you've got.",
-    "Same job, different pocket.",
-    "Just passing through.",
-    "Figured I'd check in.",
-    "Been walking a while.",
+    "\036D02CA",
+    "\036D02CB",
+    "\036D02CC",
+    "\036D02CD",
+    "\036D02CE",
+    "\036D02CF",
     "Good spot for it.",
-    "You get many visitors?",
+    "\036D02D0",
     "Quiet round here?",
     "Don't mind me.",
-    "Mind if I stand here a bit?",
-    "Somebody said you were watching.",
-    "Heard you from down the road.",
-    "You've got a better sunset than me.",
-    "Followed the signal in.",
+    "\036D02D1",
+    "\036D02D2",
+    "\036D02D3",
+    "\036D02D4",
+    "\036D02D5",
     "You're hard to miss.",
-    "Thought I heard family.",
+    "\036D02D6",
     "Long walk. Worth it.",
-    "This the good side of the hill?",
-    "Nobody told me you were tall.",
-    "I'll only stay a minute.",
-    "Been looking for one of you.",
-    "Your porch light's on.",
+    "\036D02D7",
+    "\036D02D8",
+    "\036D02D9",
+    "\036D02DA",
+    "\036D02DB",
     "Sorry. Didn't knock.",
-    "You always stand out here?",
-    "I go where it's quiet.",
-    "That's a good pair of shades.",
+    "\036D02DC",
+    "\036D02DD",
+    "\036D02DE",
     "Made it before dark.",
-    "Somebody has to check on you.",
-    "I was in the neighbourhood.",
-    "You're further out than I thought.",
-    "Nice night to be nobody.",
+    "\036D02DF",
+    "\036D02E0",
+    "\036D02E1",
+    "\036D02E2",
 };
 // Standing-around banter, written as PAIRS.
 //
@@ -3739,44 +3795,44 @@ static bool ctxPick(uint32_t seed) {
 // paired table above replaced, and leaving the old pools in as a fallback
 // would only mean a path that can still produce it.
 static const char* const PART_HOST_LINES[] = {
-    "Take it easy out there.",
-    "Stay sharp.",
-    "Come back sometime.",
-    "See you around.",
-    "That was nice.",
-    "Watch yourself.",
-    "Mind how you go.",
-    "Don't be a stranger.",
-    "Go on then.",
-    "Safe signals.",
-    "Don't get seen.",
-    "Go careful.",
-    "You know where I am.",
-    "Anytime. Seriously.",
-    "That went quick.",
-    "Take the low road.",
-    "Say hi to the others.",
-    "Right. Back to it.",
+    "\036D024A",
+    "\036D024B",
+    "\036D024C",
+    "\036D024D",
+    "\036D024E",
+    "\036D024F",
+    "\036D0250",
+    "\036D0251",
+    "\036D0252",
+    "\036D0253",
+    "\036D0254",
+    "\036D0255",
+    "\036D0256",
+    "\036D0257",
+    "\036D0258",
+    "\036D0259",
+    "\036D025A",
+    "\036D025B",
 };
 static const char* const PART_GUEST_LINES[] = {
     "Back to it, then.",
     "Keep your eyes open.",
     "Been good. Later.",
-    "Same time next signal.",
+    "\036D02E3",
     "Don't get followed.",
     "Later, big guy.",
-    "Thanks for the company.",
-    "I'll leave you to it.",
+    "\036D02E4",
+    "\036D02E5",
     "Good watching.",
-    "Keep it quiet out there.",
+    "\036D02E6",
     "That was a good one.",
     "I'll find my way.",
     "Don't wait up.",
-    "Back into the dark, then.",
-    "You were good company.",
-    "Watch the sky for me.",
-    "Next time I'll stay longer.",
-    "See you on the airwaves.",
+    "\036D02E7",
+    "\036D02E8",
+    "\036D02E9",
+    "\036D02EA",
+    "\036D02EB",
 };
 #define POOL_N(a) (uint8_t)(sizeof(a) / sizeof((a)[0]))
 
@@ -3784,8 +3840,7 @@ static const char* const PART_GUEST_LINES[] = {
 // a full sentence, and the leftover seconds were the dead air that made a
 // conversation look like two statues taking turns.
 uint32_t lineMs(const char* line) {
-    uint32_t n = 0;
-    while (line && line[n]) n++;
+    uint32_t n = ExtendedText::authoredLength(line);
     uint32_t ms = 1200 + n * 65;
     if (ms < 1800) ms = 1800;
     if (ms > 4000) ms = 4000;
@@ -3855,13 +3910,13 @@ uint32_t lastShockAt() { return s_dtStart; }
 // catches up with them. Four apiece: these come round once in a minute or
 // two, not every beat, so four does not wear thin the way a banter pool would.
 static const char* const DANCE_CALLS[] = {
-    "Dance-off. Now.", "Beat this.", "Watch the feet.", "Try and keep up.",
+    "\036D025C", "\036D025D", "\036D025E", "\036D025F",
 };
 static const char* const DANCE_REPLIES[] = {
     "Hold my pelt.", "Oh, it's ON.", "Amateur hour.", "My turn.",
 };
 static const char* const SCARE_LINES[] = {
-    "Was that for us?", "Did you see that?", "I felt that one.", "Not again.",
+    "\036D0260", "\036D0261", "\036D0262", "\036D0263",
 };
 
 uint32_t    visitDanceCall(uint32_t seed)  { return visitSay(DANCE_CALLS[seed % 4]); }
@@ -3871,15 +3926,15 @@ const char* visitScareLine(uint32_t seed)  { return SCARE_LINES[seed % 4]; }
 // A returning visitor, rock-paper-scissors, snowballs, and waking up. Small
 // pools for the same reason as the dance-off's: these come round rarely.
 static const char* const FRIEND_HELLOS[] = {
-    "Back again!", "My favourite visitor.", "You again? Good.", "The usual spot?",
+    "\036D0264", "\036D0265", "\036D0266", "\036D0267",
 };
 static const char* const RPS_CALLS[] = {
-    "Rock, paper, scissors!", "Best of one. Go!", "Rock, paper, SHOOT!", "Settle it.",
+    "\036D0268", "\036D0269", "\036D026A", "\036D026B",
 };
-static const char* const RPS_WIN[]  = { "Undefeated.", "Too easy.", "Read you like a book." };
-static const char* const RPS_LOSE[] = { "Best of three?", "Rigged.", "I let you win." };
-static const char* const RPS_TIE[]  = { "Great minds.", "Again. Again.", "Jinx." };
-static const char* const SNOW_CALLS[] = { "Think fast!", "Heads up!", "Incoming!", "Catch!" };
+static const char* const RPS_WIN[]  = { "\036D026C", "\036D026D", "\036D026E" };
+static const char* const RPS_LOSE[] = { "\036D026F", "\036D0270", "\036D0271" };
+static const char* const RPS_TIE[]  = { "\036D0272", "\036D0273", "\036D0274" };
+static const char* const SNOW_CALLS[] = { "\036D0275", "\036D0276", "\036D0277", "\036D0278" };
 static const char* const SNOW_REPLIES[] = {
     "Oh, it's ON.", "You'll pay for that.", "Cold! COLD!", "My turn.",
 };
@@ -3980,20 +4035,20 @@ void setGoblinGuest(const char* name, uint16_t level, uint8_t hoard) {
 }
 
 static const char* const GOB_PART_LINES[] = {
-    "Back to the hoard!",
-    "Packets to count. Bye!",
-    "Off I go. Keep it shiny.",
+    "\036D0279",
+    "\036D027A",
+    "\036D027B",
 };
 static const char* const GOB_MEET_HOST[] = {
-    "A goblin! In MY woods?",
-    "Hey, little buddy!",
-    "A Goblin Scout! Hi!",
-    "Whoa. Nice ears.",
+    "\036D027C",
+    "\036D027D",
+    "\036D027E",
+    "\036D027F",
 };
 static const char* const GOB_PART_HOST[] = {
-    "Bye, goblin!",
-    "Come back with loot!",
-    "Safe travels, little buddy.",
+    "\036D0280",
+    "\036D0281",
+    "\036D0282",
 };
 struct GobExchange { const char* host; const char* guest; };
 static const GobExchange GOB_HANG[] = {
@@ -7500,7 +7555,7 @@ static void drawBody(TFT_eSPI& t, int cx, int hy, int headTopY, uint32_t now, Mo
     // while the head moved would read as detached.
     const int hh = hy + s_headDrop + actHead;
     // Only our own Squachy says where his head is -- see s_cameo.
-    if (!s_cameo) s_lastCrownY = hh;
+    if (!s_cameo) { s_lastCrownY = hh; s_paintedHeadX = cx2; }
 
     // PARKA recolours his fur orange so the coat's sleeves and legs need no
     // repainting -- but that recolour must stop at his neck. His HEAD is his
@@ -9314,6 +9369,10 @@ void tick(TFT_eSPI& t, int cx, int topY, int availHeight, uint32_t now,
     SQ_LAP(X6);
     // Walking it off looks like walking, where he has nothing else on.
     drawBody(t, bodyCx, hy, headTopY, now, (gliding && mood == Mood::IDLE) ? Mood::WALK : mood, scale);
+    s_socketHeadX = s_paintedHeadX;
+    s_socketHeadY = s_lastCrownY - (int)(scale * 5.0f);
+    s_socketHandX = s_armR1x;
+    s_socketHandY = s_armR1y;
     s_actReact   = -1;
     if (now < s_petFxUntil) drawHeartFx(t, bodyCx, headTopY, now);
     if (scanningFx) drawScanFx(t, bodyCx, headTopY, now, scale);

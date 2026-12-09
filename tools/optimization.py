@@ -48,3 +48,15 @@ env.Append(LINKFLAGS=format_link_flags(toolchain.parent, local_sdk))
 # Xtensa's linker also chooses alignment when relaxing calls. Prefer compact
 # legal call sequences; relocation/ABI checks and all size gates remain on.
 env.Append(LINKFLAGS=['-Wl,--size-opt'])
+
+
+# No client certificate/private-key feature is exposed by this receiver.
+# Retain public RSA/ECDSA verification and ephemeral ECDH for HTTPS; reject
+# the unused private signing/decryption callbacks retained by generic pk tables.
+env.Append(LINKFLAGS=['-Wl,--wrap='+s for s in (
+ 'mbedtls_rsa_private','mbedtls_rsa_pkcs1_sign','mbedtls_rsa_pkcs1_decrypt','mbedtls_rsa_pkcs1_encrypt',
+ 'mbedtls_rsa_check_privkey','mbedtls_rsa_check_pub_priv','mbedtls_ecdsa_write_signature')])
+
+# Only modern ECDHE/AEAD suites are needed by the outbound GitHub client.
+env.Append(LINKFLAGS=['-Wl,--wrap='+s for s in ('mbedtls_ssl_list_ciphersuites',
+ 'mbedtls_ssl_ciphersuite_from_id','mbedtls_ssl_ciphersuite_from_string')])

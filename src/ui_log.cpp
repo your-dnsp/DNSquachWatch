@@ -81,6 +81,8 @@ uint16_t uiLogRowCount(const DetectionEngine& eng) {
     return (uint16_t)(eng.logCount() + LogIndex::count());
 }
 
+// Main-task row scratch. Initialize before tasks, avoiding lazy construction.
+static Detection s_restoredRow;
 const Detection* uiLogRow(const DetectionEngine& eng, int idx) {
     if (idx < 0) return nullptr;
     if (idx < (int)eng.logCount()) return eng.logAt((uint8_t)idx);
@@ -107,7 +109,7 @@ const Detection* uiLogRow(const DetectionEngine& eng, int idx) {
 
     // Built into one row of its own, because everything downstream -- the
     // drawing, the long press, the confirm panel -- speaks Detection.
-    static Detection row;
+    Detection& row=s_restoredRow;
     memset(&row, 0, sizeof row);
     memcpy(row.mac, r.mac, 6);
     row.rssi      = r.rssi;
@@ -360,6 +362,7 @@ if (!Theme::stillBackdrop(t)) switch (Settings::background()) {
         case Settings::Background::SNOWFALL:   Theme::drawSnowfall(t, now, bgTop, bodyBottom); break;
         case Settings::Background::SPECTRUM:   Theme::drawGibson(t, now, bgTop, bodyBottom, eng); break;
         case Settings::Background::SYNTHWAVE: Theme::drawSynthwave(t, now, bgTop, bodyBottom); break;
+        case Settings::Background::ALLEY:     Theme::drawAlley(t, now, bgTop, bodyBottom); break;
         // Fills rather than skips -- see the note in drawActiveBackground.
         case Settings::Background::BLACK:      t.fillRect(0, bgTop, t.width(), bodyBottom - bgTop, Theme::BG); break;
         default:                               Theme::drawDigitalRain(t, now, bgTop, bodyBottom, true); break;

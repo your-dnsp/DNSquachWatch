@@ -20,10 +20,11 @@ bool verifyRequired(){
  delay(1);
 #endif
  }f.close();return hash==expected;};
- for(unsigned i=0;i<guideCount;i++){char path[64];snprintf(path,sizeof path,"/DNSP Content/v1.5/guide-%03u.txt",i);if(!verify(path,0,checks[i]))return false;}
- if(!verify("/DNSP Content/v1.5/glyphs.bin",19757,0x59f7ea02u))return false;
- if(!verify("/DNSP Content/v1.5/translations.bin",22731,0x3d8dae9fu))return false;
- if(!verify("/DNSP Content/v1.5/DNSQUACHWATCH INSTALLATION.txt",10405,0x6c9b6d0fu))return false;
+ for(unsigned i=0;i<guideCount;i++){char path[64];snprintf(path,sizeof path,"/DNSP Content/v2.0/guide-%03u.txt",i);if(!verify(path,0,checks[i]))return false;}
+ if(!verify("/DNSP Content/v2.0/glyphs.bin",19757,0x59f7ea02u))return false;
+ if(!verify("/DNSP Content/v2.0/translations.bin",22731,0x3d8dae9fu))return false;
+ if(!verify("/DNSP Content/v2.0/DNSQUACHWATCH INSTALLATION.txt",10929,0x1324ea4eu))return false;
+ if(!verify("/DNSP Content/v2.0/packs/ALLEYCAT.PAK",210516,0x61648dd0u))return false;
  return ExtendedText::verify();
 #else
  return false;
@@ -35,10 +36,10 @@ void guide(uint8_t page,bool mounted,Guide& view){
  if(page==cached&&mounted==wasMounted)return;
  cached=page;wasMounted=mounted;
  snprintf(view.title,sizeof view.title,"CARD CONTENT NEEDED");
- snprintf(view.body,sizeof view.body,"Install DNSP Content/v1.5 from the release kit onto microSD. Recovery, scanning and Remington remain built in.");
+ snprintf(view.body,sizeof view.body,"Install DNSP Content/v2.0 from the release kit onto microSD. Recovery, scanning and Remington remain built in.");
 #if defined(ARDUINO_ARCH_ESP32) || defined(CARD_CONTENT_TEST)
  if(!mounted||page>=guideCount)return;
- char path[64],data[240]{};snprintf(path,sizeof path,"/DNSP Content/v1.5/guide-%03u.txt",page);
+ char path[64],data[240]{};snprintf(path,sizeof path,"/DNSP Content/v2.0/guide-%03u.txt",page);
  File f=SD.open(path,FILE_READ);if(!f||f.size()>=sizeof data){f.close();return;}
  size_t n=f.size();bool ok=f.read((uint8_t*)data,n)==(int)n;f.close();uint32_t h=2166136261u;
  for(size_t i=0;i<n;i++)h=(h^(uint8_t)data[i])*16777619u;

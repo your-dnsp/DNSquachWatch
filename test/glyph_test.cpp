@@ -20,7 +20,7 @@ int main() {
         }
     }
     ck("normal and Japanese glyphs match original source",all);
-    std::ifstream file("../microSD-content/DNSP Content/v1.5/glyphs.bin",std::ios::binary);
+    std::ifstream file("../microSD-content/DNSP Content/v2.0/glyphs.bin",std::ios::binary);
     std::vector<uint8_t> external((std::istreambuf_iterator<char>(file)),{});
     ck("card font equals retained source fixture",external.size()==sizeof glyphBits&&memcmp(external.data(),glyphBits,sizeof glyphBits)==0);
     all=external.size()==sizeof glyphBits;

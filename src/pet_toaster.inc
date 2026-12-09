@@ -92,8 +92,8 @@ static const char* const TOAST_SQTHROWN[] = {
 };
 // What Squachy says back, in his own bubble, after a tip has had its turn.
 static const char* const TOAST_BACK[] = {
-    "stop calling me master", "good toaster.", "you're doing great, buddy",
-    "who's a brave appliance?",
+    "\036D0294", "\036D0295", "\036D0296",
+    "\036D0297",
 };
 
 static const char* toastCatchLine(uint8_t type) {

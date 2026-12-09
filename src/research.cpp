@@ -37,7 +37,7 @@ void safeNote(char* dst,const char* text){size_t i=0;if(text)for(;i<48&&text[i];
 void toHex(const uint8_t* p,size_t n,char* out){const char* h="0123456789abcdef";for(size_t i=0;i<n;i++){out[i*2]=h[p[i]>>4];out[i*2+1]=h[p[i]&15];}out[n*2]=0;}
 bool enqueue(const Record& r){if(count==12){inc(s.dropped);return false;}queue[(head+count++)%12]=r;return true;}
 // Parse the complete AD stream once. Never join evidence across MAC changes or advertisements.
-struct Fields { bool axonCompany=false,axonService=false,metaCompany=false,metaService=false,xuntong=false,accessory=false,serial=false; uint8_t ravens=0; char name[33]{}; uint16_t company[8]{},service[16]{}; uint8_t nc=0,ns=0; char uuid128[4][33]{}; uint8_t nu=0; bool malformed=false; };
+struct Fields { bool axonCompany=false,axonService=false,metaCompany=false,metaService=false,xuntong=false,accessory=false,heycyan=false,serial=false; uint8_t ravens=0; char name[33]{}; uint16_t company[8]{},service[16]{}; uint8_t nc=0,ns=0; char uuid128[4][33]{}; uint8_t nu=0; bool malformed=false; };
 Fields fields(const uint8_t* p,size_t n){
     Fields f; if(!p && n){f.malformed=true;return f;}
     for(size_t at=0;at<n;){uint8_t len=p[at++];if(!len)break;if(len>n-at){f.malformed=true;break;}uint8_t type=p[at];const uint8_t* d=p+at+1;size_t size=len-1;
@@ -47,7 +47,7 @@ Fields fields(const uint8_t* p,size_t n){
         if(type==2||type==3||type==0x16){size_t end=type==0x16?(size>=2?2:0):size;if((type!=0x16&&size%2)||(type==0x16&&size<2))f.malformed=true;
             for(size_t i=0;i+1<end;i+=2){uint16_t id=d[i]|(d[i+1]<<8);if(f.ns<16)f.service[f.ns++]=id;f.axonService|=id==0xfc81||id==0xfe6b||id==0xfe6c;f.metaService|=id==0xfd5f;if(id>=0x3100&&id<=0x3500&&(id&255)==0)f.ravens|=1u<<((id-0x3100)/256);}}
         if(type==6||type==7||type==0x21){size_t end=type==0x21?(size>=16?16:0):size;if((type!=0x21&&size%16)||(type==0x21&&size<16))f.malformed=true;
-            for(size_t i=0;i+15<end;i+=16){uint8_t rev[16];for(size_t j=0;j<16;j++)rev[j]=d[i+15-j];char value[33];toHex(rev,16,value);f.accessory|=!strcmp(value,"e8ccbb38953246a89fe51814df172e6f");if(f.nu<4)strcpy(f.uuid128[f.nu++],value);}}
+            for(size_t i=0;i+15<end;i+=16){uint8_t rev[16];for(size_t j=0;j<16;j++)rev[j]=d[i+15-j];char value[33];toHex(rev,16,value);f.accessory|=!strcmp(value,"e8ccbb38953246a89fe51814df172e6f");f.heycyan|=!strcmp(value,"7905fff0b5ce4e99a40f4b1e122d00d0");if(f.nu<4)strcpy(f.uuid128[f.nu++],value);}}
         if(type==8||type==9){size_t k=size<32?size:32;for(size_t j=0;j<k;j++)f.name[j]=(d[j]>=32&&d[j]<127)?char(d[j]):' ';f.name[k]=0;}
         at+=len;
     }return f;
@@ -154,6 +154,7 @@ Match matchBle(const uint8_t* p,size_t n){
     if(f.axonCompany||f.axonService||axName){m.type=DetectionType::AXON;m.label="Axon-equip";m.bits=(f.axonCompany?COMPANY:0)|(f.axonService?SERVICE:0)|(axName?NAME:0);m.rule=100;m.conf=(f.axonCompany&&f.axonService)?Confidence::MED_CONF:Confidence::LOW_CONF;}
     else if(f.accessory||penguin||f.serial||(f.xuntong&&numeric)){m.type=DetectionType::FLOCK;m.label="Flock-acc?";m.bits=ACCESSORY|(f.accessory?SERVICE:0)|((penguin||numeric)?NAME:0)|(f.xuntong?COMPANY:0)|(f.serial?SERIAL_PATTERN:0);m.rule=102;m.conf=(f.accessory&&(penguin||f.xuntong))?Confidence::MED_CONF:Confidence::LOW_CONF;}
     else if(f.ravens){unsigned n=0;for(unsigned i=0;i<5;i++)if(f.ravens&(1u<<i))n++;m.type=DetectionType::RAVEN;m.label="Raven";m.bits=SERVICE;m.rule=104;m.conf=n>=3?Confidence::MED_CONF:Confidence::LOW_CONF;}
+    else if(f.heycyan){m.type=DetectionType::META;m.label="HeyCyan";m.bits=SERVICE;m.rule=106;m.conf=Confidence::LOW_CONF;}
     else if(f.metaCompany||f.metaService||glasses){m.type=DetectionType::META;m.label=(glasses||(f.metaCompany&&f.metaService))?"Glasses?":"Meta-radio";m.bits=(f.metaCompany?COMPANY:0)|(f.metaService?SERVICE:0)|(glasses?NAME:0);m.rule=101;m.conf=(f.metaCompany&&f.metaService)?Confidence::MED_CONF:Confidence::LOW_CONF;}
     Guard g;for(uint8_t i=0;i<current.count;i++)if(ruleBle(current.rules[i],f)){m.bits|=IMPORTED;if(m.type==DetectionType::UNKNOWN){m.type=current.rules[i].type;m.rule=current.rules[i].id;m.label="SD-rule?";}break;}return m;
 }

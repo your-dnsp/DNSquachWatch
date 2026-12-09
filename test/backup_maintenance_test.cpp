@@ -17,7 +17,7 @@ int main(){char temp[]="/tmp/dnsp-maintenance-XXXXXX";assert(mkdtemp(temp));Test
   const bool isOld=!strcmp(v,"v1.6")||!strcmp(v,"v1.6.5")||!strcmp(v,"v1.7.0")||!strcmp(v,"v1.7.1");
   assert(SD.exists("/dnsp-backup-4")!=isOld);
  }
- assert(ContentContract::supported("{\"required_content\":\"v1.5\"}"));assert(ContentContract::supported("{\"required_content\":\"v1.11\"}"));assert(!ContentContract::supported("{}"));assert(!ContentContract::supported("{\"required_content\":\"v1.6\"}"));assert(!ContentContract::supported("{\"required_content\":\"v1.5\",\"required_content\":\"v1.6\"}"));assert(!ContentContract::supported("{\"required_content\" \"v1.5\"}"));unsigned char digest[32];
+ assert(!ContentContract::supported("{\"required_content\":\"v1.5\"}"));assert(ContentContract::supported("{\"required_content\":\"v2.0\"}"));assert(!ContentContract::supported("{}"));assert(!ContentContract::supported("{\"required_content\":\"v1.6\"}"));assert(!ContentContract::supported("{\"required_content\":\"v1.5\",\"required_content\":\"v1.6\"}"));assert(!ContentContract::supported("{\"required_content\" \"v1.5\"}"));unsigned char digest[32];
  assert(ContentContract::imageDigest("{\"signed_image_sha256\":\"" "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef" "\"}",digest));assert(digest[0]==1&&digest[31]==0xef);
  assert(!ContentContract::imageDigest("{}",digest));assert(!ContentContract::imageDigest("{\"signed_image_sha256\":\"01\"}",digest));
  assert(!ContentContract::imageDigest("{\"signed_image_sha256\":\"",digest));

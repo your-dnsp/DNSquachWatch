@@ -12,5 +12,6 @@ void reset();
 // Only trusted optional dialogue banks use these compact references.
 uint16_t speechId(const char* text);
 const char* speech(const char* text, Slot purpose = Slot::SPEECH_HOST);
+uint16_t authoredLength(const char* text); // original byte length, including before the card read
 bool verify(); // full integrity check for explicit content/OTA validation
 }

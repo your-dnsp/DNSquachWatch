@@ -77,7 +77,7 @@ static void uiTerminalDraw(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng
     tmWidth = t.width();
     tmBottom = bottom;
     tmHeader = top;
-    const bool large = Field::config.large || tmWidth >= 480;
+    const bool large = Field::config.large || tmWidth >= 480 || Theme::fontDelta(Settings::FontKind::TERMINAL)>0;
     const bool side = tmWidth >= 300 && !large;
     const int logW = side ? tmWidth - 100 : tmWidth - 4;
     const int rowSize = large ? 2 : 1;

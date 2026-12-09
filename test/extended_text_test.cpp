@@ -7,6 +7,8 @@
 #include <filesystem>
 #include <unistd.h>
 int main(){
+ assert(ExtendedText::authoredLength("abc")==3);assert(ExtendedText::authoredLength("\036D0001")>6);
+
  TestSD::root="../microSD-content";TestSD::maxHandles=1;
  using namespace ExtendedText;
  assert(speechId("ordinary")==0xffff && speechId("\036DFFFF")==0xffff && speechId("\036D0088x")==0xffff);
@@ -39,20 +41,20 @@ int main(){
  char temp[]="/tmp/dnsp-extended-text-XXXXXX";assert(mkdtemp(temp));
  TestSD::root=temp;tick(false,true,500);tick(true,true,600);
  assert(!strcmp(get(1,Slot::DEVICE,fallback),fallback));assert(!verify());
- auto path=std::filesystem::path(temp)/"DNSP Content/v1.11/extended-text.bin";
+ auto path=std::filesystem::path(temp)/"DNSP Content/v2.0/extended-text.bin";
  std::filesystem::create_directories(path.parent_path());
- std::filesystem::copy_file("../microSD-content/DNSP Content/v1.11/extended-text.bin",path);
+ std::filesystem::copy_file("../microSD-content/DNSP Content/v2.0/extended-text.bin",path);
  // Corrupt the stored CRC for record 1; length/offset remain plausible.
  {std::fstream f(path,std::ios::in|std::ios::out|std::ios::binary);f.seekp(12+10+6);f.put('\0');}
  reset();tick(true,true,700);assert(!strcmp(get(1,Slot::DEVICE,fallback),fallback));assert(!verify());
  // Repair, but the failed read has bounded retry backoff.
- std::filesystem::copy_file("../microSD-content/DNSP Content/v1.11/extended-text.bin",path,std::filesystem::copy_options::overwrite_existing);
+ std::filesystem::copy_file("../microSD-content/DNSP Content/v2.0/extended-text.bin",path,std::filesystem::copy_options::overwrite_existing);
  tick(true,true,800);assert(!strcmp(get(1,Slot::DEVICE,fallback),fallback));
  for(unsigned i=0;i<unsigned(Slot::COUNT);++i)tick(true,true,10700+i);assert(strstr(get(1,Slot::DEVICE,fallback),"Flipper Zero"));
  // Forged offsets and lengths cannot escape the bounded file/buffer.
  {std::fstream f(path,std::ios::in|std::ios::out|std::ios::binary);f.seekp(12+10);for(unsigned i=0;i<4;++i)f.put(char(0xff));}
  reset();tick(true,true,10800);assert(!strcmp(get(1,Slot::DEVICE,fallback),fallback));
- std::filesystem::copy_file("../microSD-content/DNSP Content/v1.11/extended-text.bin",path,std::filesystem::copy_options::overwrite_existing);
+ std::filesystem::copy_file("../microSD-content/DNSP Content/v2.0/extended-text.bin",path,std::filesystem::copy_options::overwrite_existing);
  {std::fstream f(path,std::ios::in|std::ios::out|std::ios::binary);f.seekp(12+10+4);f.put(char(0xff));f.put(char(0xff));}
  reset();tick(true,true,10900);assert(!strcmp(get(1,Slot::DEVICE,fallback),fallback));
  // Oversized/truncated content is rejected before record reads.

@@ -10,13 +10,15 @@
 #include <cstring>
 #include <unistd.h>
 TFT_eSPI tft;
+// This harness isolates storage; the art reader is tested separately.
+namespace AlleyBg {bool mounted=false;void cardMounted(){mounted=true;} void cardGone(){mounted=false;}}
 namespace Research {void setSink(Sink){} void setReportSink(ReportSink){} bool storageSink(const char*,const char*,bool){return false;} bool storageReport(const Stats&){return false;} void storageWipe(){}}
 namespace BlackBox {uint16_t bootNumber(){return 1;}}
 namespace Clock {bool trusted(){return false;}uint32_t nowEpoch(){return 0;}}
 namespace LocationLabel {const char* text(uint32_t){return "no-label-set";}}
 int main(){
  char dir[]="/tmp/dnsp-sd-recovery-XXXXXX";assert(mkdtemp(dir));TestSD::root=dir;
- SdLog log;assert(log.begin()&&log.ready());
+ SdLog log;assert(log.begin()&&log.ready());assert(AlleyBg::mounted);
  assert(CardTest::clock==1000000);
  assert(BusTest::begins==1&&BusTest::sck==18&&BusTest::mosi==23&&BusTest::miso==19);
  char status[320];log.describe(status,sizeof status);assert(strstr(status,"FAT32"));assert(strstr(status,"unavailable"));assert(FatTest::queries==0);

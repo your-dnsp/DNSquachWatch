@@ -57,7 +57,7 @@ model_units_test_SRCS := $(SRC)/model_units.cpp
 
 compact_format_test_SRCS := $(SRC)/compact_format.cpp
 
-TESTS := compact_format_test model_units_test hunt_handoff_test backup_maintenance_test ui_scratch_test card_content_test sd_retry_test research_submission_test location_label_test  installation_guide_test alert_snooze_test duress_test drone_watch_test care_test verified_copy_test breakout_test glyph_test field_test research_test deauth_tracker_test dnsp_detection_test dnsp_csv_test dnsp_settings_test remote_id_test ibeacon_test signatures_test emitter_roundtrip_test ignore_list_test hacker_test pwnagotchi_test shim_fidelity_test squachmesh_test qwerty_test meshmsg_test device_info_test security_test emote_script_test blackbox_test bingo_test hunt_test bgretire_test autoquiet_test framepush_test touchfit_test logindex_test dex_test regulars_test gnss_test user_labels_test sketchy_rule_test
+TESTS := alley_animation_test compact_format_test model_units_test hunt_handoff_test backup_maintenance_test ui_scratch_test card_content_test sd_retry_test research_submission_test location_label_test  installation_guide_test alert_snooze_test duress_test drone_watch_test care_test verified_copy_test breakout_test glyph_test field_test research_test deauth_tracker_test dnsp_detection_test dnsp_csv_test dnsp_settings_test remote_id_test ibeacon_test signatures_test emitter_roundtrip_test ignore_list_test hacker_test pwnagotchi_test shim_fidelity_test squachmesh_test qwerty_test meshmsg_test device_info_test security_test emote_script_test blackbox_test bingo_test hunt_test bgretire_test autoquiet_test framepush_test touchfit_test logindex_test dex_test regulars_test gnss_test user_labels_test sketchy_rule_test
 
 dnsp_detection_test_SRCS := $(SIM)/detection_sim.cpp $(SRC)/remote_id.cpp $(SRC)/places.cpp privacy_stub.cpp $(SRC)/detection_info.cpp $(SRC)/device_info.cpp $(SRC)/signatures.cpp
 deauth_tracker_test_SRCS := $(SRC)/deauth_tracker.cpp
@@ -133,10 +133,17 @@ crash_reports_test_SRCS := $(SRC)/crash_reports.cpp
 TESTS += pocket_screen_test
 TESTS += raw_ble_kind_test
 
+TESTS += alley_pack_test sense_frame_kind_test packed_glyph_index_test
+packed_glyph_index_test_FLAGS := -DDNSP_PACKED_GLYPH_TEST=1
+alley_pack_test_SRCS := $(SRC)/alley_bg.cpp $(SRC)/draw_band.cpp
+alley_pack_test_FLAGS := -DSQW_BANDED_FRAME=1
+
 .PHONY: all clean
 TESTS += integer_scan_test mesh_airtime_test mesh_tx_policy_test mesh_appearance_test mesh_primary_transport_test mesh_visit_appearance_test
 
-TESTS += extended_text_test sensing_model_test
+TESTS += extended_text_test sensing_model_test csi_motion_test
+csi_motion_test_FLAGS := -DSENSE_CYD_APP=1
+csi_motion_test_SRCS := $(SRC)/sense_cyd/csi_motion_model.cpp
 extended_text_test_FLAGS := -DEXTENDED_TEXT_TEST=1 -Istorage_shim
 TESTS += myalerts_test places_test alert_skin_test goblin_test encounters_test
 sensing_model_test_SRCS := $(SRC)/sense_cyd/csi_motion_model.cpp $(SRC)/sense_cyd/sense_store.cpp

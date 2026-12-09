@@ -83,6 +83,7 @@ int main() {
     // the wrong value would quietly move the neighbours too.
     for (uint8_t v = 0; v < Settings::BACKGROUND_COUNT; v++) {
         if (v == (uint8_t)Background::TUNNEL) continue;
+        if (v == (uint8_t)Background::ALLEY)  continue;   // requires a validated SD art pack
         if (v == (uint8_t)Background::BLACK)  continue;   // gated on boring mode
         Preferences p;
         p.begin("settings", false);

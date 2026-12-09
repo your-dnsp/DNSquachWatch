@@ -118,3 +118,15 @@ env.Append(CCFLAGS=['-ffat-lto-objects'])
 # and supports these instruction alignments; omit optional target NOP padding
 # in the constrained image, retaining all features and partition sizes.
 env.Append(CCFLAGS=['-mno-target-align'], LINKFLAGS=['-mno-target-align'])
+
+# Apply LTO to every source-built library and Arduino core translation unit.
+# Prebuilt ESP-IDF archives remain untouched. Middleware runs after the narrow
+# runtime SD/touch/display adapters above, retaining their reviewed sources.
+def source_lto(env,node):
+    name=str(node).replace('\\','/')
+    if not name.endswith(('.c','.cc','.cpp')):return node
+    cxx=list(env['CXXFLAGS'])+['-flto','-ffat-lto-objects']
+    if '/alley/' in name:
+        cxx=[f for f in cxx if not f.startswith('-std=')]+['-std=gnu++17']
+    return env.Object(node,CCFLAGS=list(env['CCFLAGS'])+['-flto','-ffat-lto-objects'],CXXFLAGS=cxx)
+env.AddBuildMiddleware(source_lto,'*')

@@ -77,8 +77,8 @@ rather than being silently redirected to a fork.
 
 Increment the shared version for every changed firmware output. Update internal
 UI, splash, exports, manifests, download paths and release notes consistently.
-Use version/model-only output names. Existing DNSP Content/v1.5 stays compatible
-unless an intentional content change is documented and packaged separately.
+Use version/model-only output names. The v2.0 release consolidates runtime assets under DNSP Content/v2.0;
+package that complete folder separately. Never rewrite an older content contract.
 Never require routine flash erasure or card formatting for an update.
 
 Keep the repository organized; local probes, signing private keys, generated

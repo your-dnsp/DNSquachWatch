@@ -28,6 +28,9 @@ namespace ExtendedText {
 '''
     header+=f'constexpr uint16_t recordCount={len(records)};\nconstexpr uint32_t fileSize={len(packed)}, fileHash=0x{fnv(packed):08x}u;\n'
     header+=f'constexpr const char* assetPath="/DNSP Content/{catalog["content_version"]}/extended-text.bin";\n'
+    lengths=[len(r['text'].encode()) for r in records]
+    header+='static const uint8_t recordLength[]={'+','.join(str(n if n<256 else 0) for n in lengths)+'};\n'
+    header+='struct LongLength {uint16_t id,length;};\nstatic const LongLength longLength[]={'+','.join('{%d,%d}'%(i,n) for i,n in enumerate(lengths) if n>255)+'};\n'
     header+='static const uint32_t recordHash[]={'+','.join(f'0x{v:08x}u' for v in checks)+'};\n}\n'
     (ROOT/'include/extended_text_data.h').write_text(header)
     import hashlib

@@ -19,6 +19,15 @@ static void deauthFrame(uint8_t* f,bool protectedFrame=false){
  memcpy(f+4,dst,6);memcpy(f+10,mac,6);memcpy(f+16,bssid,6);f[24]=7;
 }
 int main(){
+ const uint8_t cyan[]={17,7,0xd0,0x00,0x2d,0x12,0x1e,0x4b,0x0f,0xa4,0x99,0x4e,0xce,0xb5,0xf0,0xff,0x05,0x79};
+ auto cy=matchBle(cyan,sizeof cyan);ck("HeyCyan exact 128-bit service is a cautious glasses clue",cy.type==DetectionType::META&&cy.conf==Confidence::LOW_CONF&&(cy.bits&SERVICE)&&cy.rule==106);
+ uint8_t nearCyan[sizeof cyan];memcpy(nearCyan,cyan,sizeof cyan);nearCyan[17]^=1;
+ ck("HeyCyan near-miss is not the same service",matchBle(nearCyan,sizeof nearCyan).type==DetectionType::UNKNOWN);
+ memcpy(nearCyan,cyan,sizeof cyan);nearCyan[1]=0xff;
+ ck("UUID bytes in unrelated manufacturer payload do not match HeyCyan",matchBle(nearCyan,sizeof nearCyan).type==DetectionType::UNKNOWN);
+ const uint8_t supplier[]={0x38,0x5b,0x44,0x12,0x34,0x56};Confidence grade;
+ ck("new shared-supplier Flock candidate stays LOW",lookupOui(supplier,&grade)==DetectionType::FLOCK&&grade==Confidence::LOW_CONF);
+
  suite("Composite evidence and negative controls");
  auto ax=ad(0xff,{0x4d,3});ck("Axon company is equipment clue, not confirmed camera",match(ax).type==DetectionType::AXON&&match(ax).conf==Confidence::LOW_CONF);
  join(ax,ad(3,{0x81,0xfc}));auto m=match(ax);ck("Axon company and service both retained",m.bits==(COMPANY|SERVICE)&&m.conf==Confidence::MED_CONF);

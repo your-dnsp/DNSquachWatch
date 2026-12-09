@@ -7,7 +7,7 @@ rows=[json.loads('['+x+']') for x in re.findall(r'^\{(".*")\},?$',s,re.M)]
 rows=[row for row in rows if len(row)==7]
 font=re.findall(r'static const uint8_t glyphBits\[\]=\{(.*?)\};',s,re.S)[-1]
 expected=bytes(int(x.strip(),0) for x in font.split(',') if x.strip())
-c=r/'microSD-content/DNSP Content/v1.5'
+c=r/'microSD-content/DNSP Content/v2.0'
 assert (c/'glyphs.bin').read_bytes()==expected
 blob=(c/'translations.bin').read_bytes();at=0;count=0
 for row in rows:

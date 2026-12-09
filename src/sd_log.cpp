@@ -3,6 +3,7 @@
 #include "sd_log.h"
 #include "blackbox.h"
 #include "clock.h"
+#include "alley_bg.h"
 #include "deauth_tracker.h"
 #include "research.h"
 namespace Research { bool storageSink(const char*, const char*, bool); }
@@ -192,6 +193,7 @@ bool SdLog::begin() {
     Serial.println("[sd] FAT metadata and root validated without a free-space scan; SD ready");
     snprintf(_recovery,sizeof _recovery,"Card mounted; FAT volume and root directory verified.");
     _ready = true;
+    AlleyBg::cardMounted();
     Research::setSink(Research::storageSink);
     Research::setReportSink(Research::storageReport);
     openDaily();
@@ -370,6 +372,7 @@ bool SdLog::safeEnd() {
     _bootPending = false; // Shutdown cannot be followed by a delayed mount.
     if (!_ready) return true;
     const bool ok = _drive < 10 && disk_ioctl(_drive, CTRL_SYNC, nullptr) == RES_OK && _writeErrors == 0;
+    AlleyBg::cardGone();
     SD.end();
     _ready = false;
     return ok;

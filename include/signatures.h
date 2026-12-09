@@ -18,7 +18,17 @@
 // does build on ESP32, so the prefix really is evidence. It is just
 // evidence shared with every dev board on earth, and saying so is the
 // difference between a detector and a rumour.
-struct OuiEntry   { uint8_t  b[3];     const char* name; DetectionType type; Confidence conf; };
+// Runtime signature metadata only; Detection/history/export formats are unchanged.
+// Names share an immutable pool instead of repeating a 32-bit pointer per OUI.
+struct OuiEntry {
+    uint8_t b[3],labelId;
+    DetectionType type:5;
+    Confidence conf:3;
+    constexpr OuiEntry(const uint8_t (&prefix)[3],const char* label,DetectionType kind,Confidence grade);
+    const char* name() const;
+};
+static_assert(sizeof(OuiEntry)==5,"compact OUI metadata");
+static_assert(unsigned(DetectionType::COUNT)<=32,"expand compact type field for a new type");
 struct UuidEntry  { uint16_t uuid;     const char* name; DetectionType type; };
 struct NameEntry  { const char* name;  DetectionType type; };
 struct SsidEntry  { const char* prefix; const char* name; DetectionType type; };

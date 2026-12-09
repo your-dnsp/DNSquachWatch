@@ -1,7 +1,9 @@
+#include "extended_text.h"
 #include "model_units.h"
 #include "alert_snooze.h"
 // SquachWatch-CYD — clear (idle) screen implementation
 #include "ui_clear.h"
+#include "alley/alley_mode.h"
 #include "field_tools.h"
 #if SQUACH_LORA && defined(TDECK_PLUS)
 #include "ui_lorachat.h"   // the LORA n NEW pill: the tiles drop under it while it is up
@@ -2524,7 +2526,7 @@ void uiClearDrawCrowd(TFT_eSPI& t, uint32_t now, const Mesh::SquadMember* crowd,
         // A phone (the companion app) wears the WATCH screen's headset: it can't
         // catch anything itself, and at a glance it looks like any other board.
         Squachy::setHeadset(p.phone);
-        const char* line = (isGuest && !msgFresh) ? s_visitGuestLine : nullptr;
+        const char* line = (isGuest && !msgFresh) ? ExtendedText::speech(s_visitGuestLine,ExtendedText::Slot::SPEECH_PET) : nullptr;
         // His bubble hangs from the caller's row when it names one; the gap
         // is taken from where his head is this frame, so the bubble holds
         // still while he drifts.
@@ -3658,7 +3660,7 @@ static void drawVisit(TFT_eSPI& t, uint32_t now, const SquachMesh::Peer* guest,
         drawGoblin(t, gx, squachyBottom - encLift, gs, now, s_goblinHost,
                    visitWalking() || fiveWalking(now), s_vp == VisitPhase::HIGH_FIVE, hx, hy,
                    stillGreeting && s_vp != VisitPhase::HIGH_FIVE, now < s_guestLaughUntil,
-                   msgFresh ? nullptr : s_visitGuestLine);
+                   msgFresh ? nullptr : ExtendedText::speech(s_visitGuestLine,ExtendedText::Slot::SPEECH_PET));
         s_msgGbOn = false;
     } else {
         Squachy::setNameTag((guest->custom && guest->name[0]) ? guest->name
@@ -3666,7 +3668,7 @@ static void drawVisit(TFT_eSPI& t, uint32_t now, const SquachMesh::Peer* guest,
         Squachy::setHeadset(guest->phone);   // a phone wears the headset, as in the crowd
         Squachy::drawWaving(t, gx, squachyBottom - encLift - scriptGuestLift(now, gs,
                                 squachyBottom - (int)(58.0f * gs) - 20), now, gs,
-                            msgFresh ? nullptr : s_visitGuestLine,
+                            msgFresh ? nullptr : ExtendedText::speech(s_visitGuestLine,ExtendedText::Slot::SPEECH_PET),
                             // Mouthing it while the red bubble is up.
                             msgFresh || s_visitGuestLine != nullptr,
                             (visitWalking() || fiveWalking(now) || scriptWalking(now)) ? 2 : 0,
@@ -3723,6 +3725,10 @@ static void drawVisit(TFT_eSPI& t, uint32_t now, const SquachMesh::Peer* guest,
     // standing close on a big panel stood right over them.
     Squachy::redrawOwnBubble(t, now);
 
+    // Generated encounter guests have no remote device to message.
+    if(encGuestHere()) return;
+    // Generated encounter guests have no remote device to message.
+    if(encGuestHere()) return;
     // Where he is this frame, for the message bubble and its button.
     s_msgGuestOn = true;
     s_msgGx      = gx;
@@ -5166,7 +5172,10 @@ void uiClearTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool adv
     // from the space he is given, so telling him about these rows would make
     // him a tenth bigger and move everything hanging off him.
     FrameProf::lap(FrameProf::CHROME);   // the counting and geometry above
-    if (Settings::terminalMode()) uiTerminalDraw(t, now, eng, titleBottom + 2, bar.y - 2);
+    const bool alleyPainted = !s_infoOnly && !Settings::boringMode() && !Settings::terminalMode() &&
+        AlleyMode::backdrop(t,now,bandTop,squachyBottom,advance);
+    if(alleyPainted) {}
+    else if (Settings::terminalMode()) uiTerminalDraw(t, now, eng, titleBottom + 2, bar.y - 2);
     else Theme::drawActiveBackground(t, now, 0, h, eng, advance);
     Theme::clearBackgroundFloor();
     // December 1 to 26: snow, lights under the tiles, a drift at his feet.
@@ -5446,7 +5455,7 @@ void uiClearTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool adv
         // The rainbow ALL CLEAR used to own. It was the good part and it was
         // wasted on the state you see least; now it runs on the state that
         // actually matters. Same hue-wash as Squachy's party-mode confetti.
-        static const uint16_t RAINBOW[6] = {
+        const uint16_t RAINBOW[6] = {
             Theme::RED, Theme::AMBER, Theme::GREEN,
             Theme::CYAN, Theme::VAPOR_PURPLE, Theme::PINK
         };
@@ -5718,7 +5727,8 @@ void uiClearTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool adv
 
     // The pet, last of the scene: over the counters, under the buttons.
     Pet::setGround(sqFeet);
-    if (!(Settings::boringMode() || Settings::terminalMode())) drawPets(t, now, w, h, bandTop, petFloor);
+    if(alleyPainted) AlleyMode::overlay(t,now,bandTop,squachyBottom);
+    else if (!(Settings::boringMode() || Settings::terminalMode())) drawPets(t, now, w, h, bandTop, petFloor);
 
     // Soft buttons, straight over the background: it repaints the whole
     // strip under them every frame, margins and gaps included. Each

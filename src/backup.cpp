@@ -145,7 +145,7 @@ bool start(bool card,uint32_t now,const DetectionEngine* engine){
  if(busy())return false;if(!card){strcpy(message,"No mounted microSD.");return false;}
  if(!Research::settled() || !DroneWatch::settled()){strcpy(message,"Wait for research records to finish saving.");return false;}
  if(!Care::bootReady(now)){strcpy(message,"Wait for 30 seconds of responsive operation after boot.");return false;}
- if(!InstallationGuide::write([](void*,const uint8_t*,size_t){return true;},nullptr)){strcpy(message,"Install verified DNSP Content/v1.5 on microSD before backup.");return false;}
+ if(!InstallationGuide::write([](void*,const uint8_t*,size_t){return true;},nullptr)){strcpy(message,"Install verified DNSP Content/v2.0 on microSD before backup.");return false;}
  part=esp_ota_get_running_partition();esp_app_desc_t desc;
  if(!part||esp_ota_get_partition_description(part,&desc)!=ESP_OK){strcpy(message,"Running application could not be identified.");return false;}
 #if defined(DNSP_SD_COMPAT)

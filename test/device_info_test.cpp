@@ -72,7 +72,7 @@ int main() {
     {
         bool ok = true;
         for (uint16_t i = 0; i < kOuiCount; i++)
-            ok &= reaches(kOuiTable[i].type, kOuiTable[i].name, "", "OUI row");
+            ok &= reaches(kOuiTable[i].type, kOuiTable[i].name(), "", "OUI row");
         for (uint16_t i = 0; i < kSsidCount; i++)
             ok &= reaches(kSsidPrefixes[i].type, kSsidPrefixes[i].name, "", "SSID row");
         for (uint16_t i = 0; i < kUuidCount; i++)

@@ -23,7 +23,7 @@ const char *name(uint8_t n) {
 static const char* translated(size_t row,uint8_t language) {
 #if defined(ARDUINO_ARCH_ESP32)
     static char text[512];
-    File f=SD.open("/DNSP Content/v1.5/translations.bin",FILE_READ);
+    File f=SD.open("/DNSP Content/v2.0/translations.bin",FILE_READ);
     uint8_t header[6];
     if(!f||!f.seek(translationOffsets[row][language-1])||f.read(header,6)!=6){f.close();return catalog[row][0];}
     const size_t n=header[0]|(size_t(header[1])<<8);
@@ -108,17 +108,17 @@ uint16_t nextCodepoint(const char *&p) {
         return '?';
     return u;
 }
-static const Glyph &glyph(uint16_t cp) {
-    size_t lo = 0, hi = sizeof glyphs / sizeof glyphs[0];
+static Glyph glyph(uint16_t cp) {
+    size_t lo = 0, hi = glyphCount;
     while (lo < hi) {
         size_t m = (lo + hi) / 2;
-        if (glyphs[m].cp < cp)
+        if (glyphAt(m).cp < cp)
             lo = m + 1;
         else
             hi = m;
     }
-    if (lo < sizeof glyphs / sizeof glyphs[0] && glyphs[lo].cp == cp)
-        return glyphs[lo];
+    if (lo < glyphCount && glyphAt(lo).cp == cp)
+        return glyphAt(lo);
     return glyph('?');
 }
 int width(const char *p) {
@@ -173,7 +173,7 @@ static void ink(TFT_eSPI &t, uint16_t cp, int x, int y, uint16_t color) {
         // each glyph. A Huffman glyph consumes at most 34*15 bits (64 bytes).
         // No persistent file handle competes with backup/logging handles.
         static bool checked=false;
-        File f=SD.open("/DNSP Content/v1.5/glyphs.bin",FILE_READ);
+        File f=SD.open("/DNSP Content/v2.0/glyphs.bin",FILE_READ);
         uint8_t encoded[64];
         if(f && f.size()==19757) {
             if(!checked){uint32_t h=2166136261u;size_t total=0;int n;

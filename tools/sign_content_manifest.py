@@ -9,7 +9,7 @@ def main():
     p.add_argument('--key',type=Path,required=True)
     p.add_argument('--target',choices=['cyd-fast'],required=True)
     p.add_argument('--version',required=True)
-    p.add_argument('--required-content',default='v1.11')
+    p.add_argument('--required-content',default='v2.0')
     p.add_argument('--output',type=Path,required=True)
     a=p.parse_args()
     digest=hashlib.sha256(b'SQWOTA1\n'+a.target.encode()+b'\n'+a.image.read_bytes()).hexdigest()

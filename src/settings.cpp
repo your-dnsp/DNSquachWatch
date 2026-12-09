@@ -92,10 +92,18 @@ static bool        s_clock24Hour   = false;
 // FONTS: per kind of text, 0..4 for -2..+2 around the built size (2 is as
 // built). Keys fntMenu, fntText, fntBtn, fntBub, fntXp, fntPet. And a face
 // per kind, 0 as built, 1 PIXEL, 2 SMOOTH: keys fcMenu .. fcPet.
-static uint8_t     s_fontStep[(int)FontKind::COUNT] = { 2, 2, 2, 2, 2, 2 };
-static uint8_t     s_fontFace[(int)FontKind::COUNT] = { 0, 0, 0, 0, 0, 0 };
-static const char* const FONT_KEYS[(int)FontKind::COUNT] = { "fntMenu", "fntText", "fntBtn", "fntBub", "fntXp", "fntPet" };
-static const char* const FACE_KEYS[(int)FontKind::COUNT] = { "fcMenu", "fcText", "fcBtn", "fcBub", "fcXp", "fcPet" };
+// What a board starts on before anyone touches FONTS. The Tab5's picks from
+// its size lab (2026-10-20): button labels a step bigger and the counter
+// tiles a step smaller on its 5" glass, everything else as built.
+#if defined(TAB5)
+static const uint8_t FONT_DEFAULT[(int)FontKind::COUNT] = { 2, 2, 3, 2, 1, 2, 2 };
+#else
+static const uint8_t FONT_DEFAULT[(int)FontKind::COUNT] = { 2, 2, 2, 2, 2, 2, 2 };
+#endif
+static uint8_t     s_fontStep[(int)FontKind::COUNT] = { FONT_DEFAULT[0], FONT_DEFAULT[1], FONT_DEFAULT[2], FONT_DEFAULT[3], FONT_DEFAULT[4], FONT_DEFAULT[5], FONT_DEFAULT[6] };
+static uint8_t     s_fontFace[(int)FontKind::COUNT] = { 0, 0, 0, 0, 0, 0, 0 };
+static const char* const FONT_KEYS[(int)FontKind::COUNT] = { "fntMenu", "fntText", "fntBtn", "fntBub", "fntXp", "fntPet", "fntTerm" };
+static const char* const FACE_KEYS[(int)FontKind::COUNT] = { "fcMenu", "fcText", "fcBtn", "fcBub", "fcXp", "fcPet", "fcTerm" };
 static const uint8_t CLOCK_BG_N  = 7;
 // Bit N = DetectionType N enabled. UNKNOWN (0) is never included -- see
 // Types that arrive switched OFF, on a fresh install and on upgrade alike.
@@ -135,6 +143,7 @@ static Confidence  s_minConf    = Confidence::LOW_CONF;
 static bool        s_boringMode = false;
 static bool s_terminalMode = false;
 static bool        s_glitchEffects = true;
+static bool        s_alleyUnlocked = false;   // ALLEY CAT earned (the deja vu cat)
 
 // ---- power saver ---------------------------------------------------------
 // Indices into the tables below rather than raw values, so the menu can
@@ -208,7 +217,12 @@ static uint8_t  s_radioDutyIx  = RADIO_DUTY_DEFAULT;
 static bool     s_buzzer       = false;
 // The speaker (sound.h): off until somebody finds the row, MED when they do.
 static uint8_t  s_soundMode    = 0;    // 0 OFF, 1 ALERTS, 2 ALL
-static uint8_t  s_soundVol     = 25;   // percent: the speaker is loud, so it starts low
+#if defined(WIO_TRACKER_L2_PRO)
+static constexpr uint8_t DEFAULT_SOUND_VOLUME = 85;
+#else
+static constexpr uint8_t DEFAULT_SOUND_VOLUME = 25;
+#endif
+static uint8_t  s_soundVol     = DEFAULT_SOUND_VOLUME;
 
 // ---- LoRa -----------------------------------------------------------------
 // SURVEY by default: the detector posture, everything in the band. FOCUS is
@@ -263,6 +277,7 @@ const char* backgroundName(Background b) {
         case Background::TUNNEL:    return "WIREFRAME TUNNEL";
         case Background::SYNTHWAVE: return "SYNTHWAVE";
         case Background::BLACK:     return "BLACK";
+        case Background::ALLEY:     return "ALLEY CAT";
         default:                    return "?";
     }
 }
@@ -430,12 +445,29 @@ const char* loraListenName() {
     static const char* const N[5] = { "OFF", "MESHTASTIC", "MESHCORE", "BOTH", "LORAWAN" };
     return N[s_loraListen <= 4 ? s_loraListen : 3];
 }
-uint8_t loraTxDbm() { return s_loraTx; }
+uint8_t loraTxDbm() {
+#if defined(WIO_TRACKER_L2_PRO)
+    if (Lora::region() == Lora::REGION_EU && s_loraTx > 14) return 14;
+#endif
+    return s_loraTx;
+}
 void cycleLoraTx() {
-    s_loraTx = s_loraTx == 0 ? 10 : s_loraTx == 10 ? 20 : s_loraTx == 20 ? 22 : 0;
+    const uint8_t current = loraTxDbm();
+    s_loraTx = current == 0 ? 10 : current == 10 ? 20 : current == 20 ? 22 : 0;
     s_prefs.putUChar("loraTx", s_loraTx);
 }
-const char* loraTxName() { return s_loraTx == 0 ? "OFF" : s_loraTx == 10 ? "10 dBm" : s_loraTx == 20 ? "20 dBm" : "22 dBm"; }
+const char* loraTxName() {
+    const uint8_t dbm = loraTxDbm();
+    switch (dbm) {
+        case 0: return "OFF";
+        case 10: return "10 dBm";
+#if defined(WIO_TRACKER_L2_PRO)
+        case 14: return "14 dBm";
+#endif
+        case 20: return "20 dBm";
+        default: return "22 dBm";
+    }
+}
 uint8_t loraRegion() { return s_loraRegion; }
 void setLoraRegion(uint8_t r) { s_loraRegion = r > 3 ? 0 : r; s_prefs.putUChar("loraRgn", s_loraRegion); }   // 0 AUTO, 1 EU, 2 US, 3 AU
 uint8_t loraFocus() { return s_loraFocus; }
@@ -599,6 +631,7 @@ void load() {
     s_boringMode = s_prefs.getBool("boring", false);
     s_terminalMode = s_prefs.getBool("terminal", false);
     s_glitchEffects = s_prefs.getBool("glitchfx", true);
+    s_alleyUnlocked = s_prefs.getBool("alleyCat", false);
     // BLACK only exists while boring mode does. A board that saved it and
     // then had boring mode turned off -- or one restored from someone
     // else's settings -- would otherwise boot to a flat screen with the
@@ -611,6 +644,9 @@ void load() {
     // cycle out. Moved to the default rather than to DIGITAL -- it is what a
     // fresh device shows, and the two look nothing alike.
     if (s_background == Background::TUNNEL) s_background = Background::SYNTHWAVE;
+    // ALLEY was briefly a background of its own (never released); it is the
+    // ALLEY CAT pet's now.
+    if (s_background == Background::ALLEY) s_background = Background::DIGITAL;
     s_powerSaver   = s_prefs.getBool("pwrOn", DEFAULT_POWER_SAVER);
 #if SQW_WIFI_5G
     s_wifi5        = s_prefs.getBool("wifi5", true);
@@ -652,8 +688,8 @@ void load() {
     s_buzzer       = s_prefs.getBool("buzzer", false);
     s_soundMode    = s_prefs.getUChar("sndMode", 0);
     if (s_soundMode > 2) s_soundMode = 0;
-    s_soundVol     = s_prefs.getUChar("sndLvl", 25);
-    if (s_soundVol > 100) s_soundVol = 25;
+    s_soundVol     = s_prefs.getUChar("sndLvl", DEFAULT_SOUND_VOLUME);
+    if (s_soundVol > 100) s_soundVol = DEFAULT_SOUND_VOLUME;
     s_loraMode     = s_prefs.getUChar("loraMode", 2);
     if (s_loraMode > 2) s_loraMode = 2;
     s_loraFocus    = s_prefs.getUChar("loraFocus", 0);
@@ -738,8 +774,15 @@ void cyclePalette() {
     Theme::applyPalette(s_palette);
 }
 
+// ALLEY CAT mode (src/alley/alley_mode.cpp): while she is the pet, her alley
+// is the background, on every screen, and the edge taps leave it alone.
+static bool (*s_alleyMode)() = nullptr;
+void setAlleyModeProvider(bool (*fn)()) { s_alleyMode = fn; }
+bool alleyMode() { return s_alleyMode && s_alleyMode(); }
+
 Background background() {
     if (s_deskActive && s_deskBg != 255 && backgroundSelectable((Background)s_deskBg)) return (Background)s_deskBg;
+    if (alleyMode()) return Background::ALLEY;
     return s_background;
 }
 void deskActive(bool on) {
@@ -791,12 +834,20 @@ Background deskBackground() {
 void cycleDeskBackground()     { stepDeskBackground(1); }
 void cyclePrevDeskBackground() { stepDeskBackground(-1); }
 
+// Constant-initialised, so the emulator can set it before main() runs.
+static bool s_artPackReady = false;
+void setArtPackReady(bool ready) { s_artPackReady = ready; }
+bool alleyUnlocked() { return s_alleyUnlocked; }
+
 bool backgroundSelectable(Background b) {
     // TUNNEL is retired and never selectable again -- see the note on the
     // enum. Everything else about it is deleted; only the number survives,
     // so that saved bytes keep meaning what they meant.
     if (b == Background::TUNNEL) return false;
-    // BLACK is the only conditional one, and it is gated on boring mode
+    // ALLEY is never in the ring: it comes with the ALLEY CAT pet (her cat
+    // belongs in her alley), and alleyMode() puts it up while she is out.
+    if (b == Background::ALLEY) return false;
+    // BLACK is the other conditional one, and it is gated on boring mode
     // rather than hidden behind a second setting: somebody who has already
     // turned the mascot off is exactly the person who wants the option, and
     // nobody else would go looking for it.
@@ -821,6 +872,7 @@ static const uint32_t BG_SAVE_AFTER_MS = 1500;
 static uint32_t s_bgDirtyAt = 0;   // 0 = saved
 
 void cycleBackground() {
+    if (alleyMode()) return;
     for (uint8_t i = 0; i < BACKGROUND_COUNT; i++) {
         s_background = (Background)(((uint8_t)s_background + 1) % BACKGROUND_COUNT);
         if (backgroundSelectable(s_background)) break;
@@ -829,11 +881,20 @@ void cycleBackground() {
 }
 
 void cyclePrevBackground() {
+    if (alleyMode()) return;
     for (uint8_t i = 0; i < BACKGROUND_COUNT; i++) {
         s_background = (Background)(((uint8_t)s_background + BACKGROUND_COUNT - 1) % BACKGROUND_COUNT);
         if (backgroundSelectable(s_background)) break;
     }
     s_bgDirtyAt = millis() | 1u;
+}
+
+// The ALLEY CAT pet, earned (Neo's deja vu cat, both walks). True the first time.
+bool unlockAlley() {
+    if (s_alleyUnlocked) return false;
+    s_alleyUnlocked = true;
+    s_prefs.putBool("alleyCat", true);
+    return true;
 }
 
 void tick(uint32_t now) {

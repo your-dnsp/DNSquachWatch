@@ -2,6 +2,7 @@
 #include "ui_wifipass.h"
 #include "theme.h"
 #include "privacy.h"
+#include "qwerty.h"
 #include <Arduino.h>
 #include <stdio.h>
 #include <string.h>
@@ -23,12 +24,27 @@ const char K_SYM   = 2;
 const char K_DEL   = '\b';
 const char K_OK    = '\n';
 
+// The key rectangles. With SquachMesh built in they are the phone screen's
+// QWERTY store (qwerty.h, keyStore): one keyboard is ever on screen, and
+// each lays out again when it draws.
+const uint8_t KEY_CAP = 48;
+#if SQUACH_MESH
+using Key = Qwerty::Key;
+static_assert(Qwerty::KEY_N >= KEY_CAP, "the shared store holds a full board");
+Key* const s_keys = Qwerty::keyStore();
+#else
 struct Key { int16_t x, y, w, h; char ch; };
-Key     s_keys[48];
+Key     s_keys[KEY_CAP];
+#endif
 uint8_t s_keyN = 0;
 
 char     s_ssid[33] = "";
-char     s_buf[PASS_MAX + 1] = "";
+#if defined(WIO_TRACKER_L2_PRO)
+constexpr uint8_t TEXT_MAX = 160; // longest Meshtastic message
+#else
+constexpr uint8_t TEXT_MAX = PASS_MAX;
+#endif
+char     s_buf[TEXT_MAX + 1] = "";
 uint8_t  s_len     = 0;
 bool     s_shift   = false;
 bool     s_sym     = false;
@@ -84,7 +100,7 @@ char charFor(uint8_t row, uint8_t col) {
 }
 
 void put(int x, int y, int w, int h, char ch) {
-    if (s_keyN >= sizeof s_keys / sizeof s_keys[0]) return;
+    if (s_keyN >= KEY_CAP) return;
     s_keys[s_keyN++] = { (int16_t)x, (int16_t)y, (int16_t)w, (int16_t)h, ch };
 }
 
@@ -222,7 +238,7 @@ void drawField(TFT_eSPI& t, int w, uint32_t now) {
     Theme::drawSteelPanel(t, MARGIN - 3, FIELD_Y - 3, fw + 6, FIELD_H + 6, true);
     t.fillRect(MARGIN, FIELD_Y, fw, FIELD_H, Theme::BLACK);
     const bool reveal = s_len && now - s_typedAt < 900;
-    char shown[PASS_MAX + 1];
+    char shown[TEXT_MAX + 1];
     for (uint8_t i = 0; i < s_len; i++) shown[i] = (s_show || (reveal && i + 1 == s_len)) ? s_buf[i] : '*';
     shown[s_len] = '\0';
     t.setTextSize(2);

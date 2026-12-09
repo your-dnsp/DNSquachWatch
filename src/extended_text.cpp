@@ -56,6 +56,7 @@ uint16_t speechId(const char* p){
  for(uint8_t i=2;i<6;++i){uint8_t v;char c=p[i];if(c>='0'&&c<='9')v=c-'0';else if(c>='A'&&c<='F')v=c-'A'+10;else return NONE;id=(id<<4)|v;}
  return id<recordCount?id:NONE;
 }
+uint16_t authoredLength(const char* text){uint16_t id=speechId(text);if(id==NONE)return text?strlen(text):0;if(recordLength[id])return recordLength[id];for(const auto& r:longLength)if(r.id==id)return r.length;return 0;}
 const char* speech(const char* text,Slot purpose){
  uint16_t id=speechId(text);return id==NONE?text:get(id,purpose,purpose==Slot::SPEECH_PET?"Here with you.":"Still watching.");
 }

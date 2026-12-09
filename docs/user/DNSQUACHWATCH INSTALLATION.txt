@@ -18,9 +18,9 @@ partitions.bin
 boot_app0.bin
 firmware.bin
 
-THIS RELEASE: DNSquachWatch v1.11.0 — ST7789, 80 MHz
+THIS RELEASE: DNSquachWatch v2.0.0 — ST7789, 80 MHz
 
-Use DNSquachWatch-v1.11.0-ST7789-80MHz. This release has no ILI9341 image.
+Use DNSquachWatch-v2.0.0-ST7789-80MHz. This release has no ILI9341 image.
 Keep all four .bin files from this folder together. You do not need a
 source-code folder to flash. Do not mix versions.
 
@@ -290,21 +290,21 @@ followed by a space, then the location of the firmware folder.
 
 ## WINDOWS EXAMPLE:
 
-cd "C:\Users\YourName\Downloads\DNSquachWatch-v1.11.0-ST7789-80MHz"
+cd "C:\Users\YourName\Downloads\DNSquachWatch-v2.0.0-ST7789-80MHz"
 
 This kit is only for the supported ST7789 CYD; do not flash it onto an ILI9341 panel.
 
 
 ## MAC EXAMPLE:
 
-cd "/Users/YourName/Desktop/DNSquachWatch/DNSquachWatch-v1.11.0-ST7789-80MHz"
+cd "/Users/YourName/Desktop/DNSquachWatch/DNSquachWatch-v2.0.0-ST7789-80MHz"
 
 This kit is only for the supported ST7789 CYD; do not flash it onto an ILI9341 panel.
 
 
 ## LINUX EXAMPLE:
 
-cd "/home/YourName/Downloads/DNSquachWatch-v1.11.0-ST7789-80MHz"
+cd "/home/YourName/Downloads/DNSquachWatch-v2.0.0-ST7789-80MHz"
 
 This kit is only for the supported ST7789 CYD; do not flash it onto an ILI9341 panel.
 
@@ -461,12 +461,12 @@ NOTHING WORKS:
 
 Disconnect the device, close the Terminal or Command Prompt, reconnect the device, open a new Terminal or Command Prompt, and start again at Step 4.
 
-MICROSD CONTENT FOR v1.11.0
+MICROSD CONTENT FOR v2.0.0
 
-Download the separate DNSquachWatch-v1.11.0-microSD-content.zip.
-Copy its DNSP Content folder to the card root. Keep v1.5/ and add v1.11/.
+Download the separate DNSquachWatch-v2.0.0-microSD-content.zip.
+Copy its DNSP Content folder to the card root. All bundled content is inside v2.0/.
 The card content is separate from the four ESP32 flashing binaries.
 Extended text has concise built-in fallbacks. Eject the card safely before
 putting it in the powered-off device. Use Safe Shutdown before card removal.
 Use USB for this update from older releases; their OTA content contract does
-not accept v1.11. Flash normally without erasing saved settings.
+not accept v2.0. Flash normally without erasing saved settings.

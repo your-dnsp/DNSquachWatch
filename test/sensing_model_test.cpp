@@ -23,7 +23,7 @@ int main() {
         m.addSample(tones,sizeof tones,-45,t,false,Enc::SIGNED_8_IMAG_REAL);
         m.tick(t,++accepted,0);
     }
-    ck("classic int8 CSI decodes all 64 tones",m.carriers()==64);
+    ck("classic int8 CSI uses the 50 data tones",m.carriers()==50);
     ck("steady calibration completes",m.calibrated() && m.calibrationPercent(10000)==100);
     ck("constant calibrated channel stays still",m.state()==Model::State::STILL && m.motionScore()<12);
     ck("healthy sample rate is measured",m.samplesPerSecond()==40 && m.reliability()>50);
@@ -32,7 +32,7 @@ int main() {
     m.reset(UINT32_MAX-2000u,3000,1000);
     ck("calibration timer wraps safely",m.calibrationPercent(499)==83);
     m.addSample(tones,128,-45,500,true,Enc::SIGNED_8_IMAG_REAL);
-    ck("invalid first word skips two classic tones",m.carriers()==62);
+    ck("invalid first word lies in excluded guard tones",m.carriers()==50);
 
     suite("Sensing session storage");
     ck("session starts",SenseStore::begin());

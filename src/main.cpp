@@ -403,6 +403,8 @@ static uint8_t s_senseRestart = 0; // 1: enter sensing, 2: restore normal radio
 #include "security.h"
 #include "ui_security.h"
 #include "squachy.h"
+#include "alley/alley_mode.h"
+#include "alley_bg.h"
 #include "cap_touch.h"
 #if defined(TWATCH_S3)
 #define XPOWERS_CHIP_AXP2101
@@ -1589,6 +1591,7 @@ static uint8_t s_snoozeStep = 0;
 static uint32_t s_snoozeTapAt = 0;
 static const uint32_t SNOOZE_PICK_MS = 3000;
 static void enterAlert(const Detection& d) {
+    AlleyMode::notifyDetection(millis());
     s_snoozeStep = 0;
     if(state==AppState::BREAKOUT){BreakoutUI::suspend(millis());s_backToBreakout=true;}
     s_showFlockResources = false;
@@ -3711,7 +3714,7 @@ static void openSettingsRow(SettingsRow row,uint32_t now,int gestureStartX,int g
                         case SettingsRow::FONTS: uiSettingsOpenPage(SettingsPage::FONTS); break;
                         case SettingsRow::FONT_MENUS: case SettingsRow::FONT_TEXT:
                         case SettingsRow::FONT_BUTTONS: case SettingsRow::FONT_BUBBLES:
-                        case SettingsRow::FONT_PETS: case SettingsRow::FONT_XP:
+                        case SettingsRow::FONT_PETS: case SettingsRow::FONT_XP: case SettingsRow::FONT_TERMINAL:
                             uiSettingsFontTap(frame, gestureStartX, gestureStartY, tft.width(), tft.height()); break;
                         case SettingsRow::CLOCK_FONT:     Settings::cycleClockFont();     break;
                         case SettingsRow::CLOCK_SIZE:     Settings::cycleClockSize();     break;
@@ -4022,6 +4025,12 @@ void loop() {
         touchJustDown = false;
         touchJustUp = false;
     }
+    const bool alleyScene = state == AppState::CLEAR && !s_scanPickerOpen && !Security::locked();
+    AlleyMode::page(alleyScene, now);
+    if (!s_swallowTouch && alleyScene && AlleyMode::captures(tp.valid,tp.x,tp.y,now,false)) {
+        if (tp.valid) lastTouch=now;
+        tp.valid=false; touchJustDown=false; touchJustUp=prevTouchValid;
+    }
     engine.loop();
 #if defined(SENSE_CYD_APP)
     if (state == AppState::SENSING && !Security::locked()) {
@@ -4070,6 +4079,10 @@ void loop() {
         OtaWifi::state()==OtaWifi::State::OFF && OtaBle::state()==OtaBle::State::OFF &&
         !Backup::busy() && !BackupMaintenance::busy() && Research::settled() && !Research::active() &&
         DroneWatch::settled() && !DroneWatch::focused() && !ReadableLogs::busy(),now);
+    AlleyBg::tick(engine.sd().ready() && !s_shutdownDone && state!=AppState::SAFE_OFF && state!=AppState::CARE && state!=AppState::SENSING &&
+        OtaWifi::state()==OtaWifi::State::OFF && OtaBle::state()==OtaBle::State::OFF &&
+        !Backup::busy() && !BackupMaintenance::busy() && Research::settled() && !Research::active() &&
+        DroneWatch::settled() && !DroneWatch::focused() && !ReadableLogs::busy());
     Places::tick(now);
     Encounters::runTick(now);
     LocationLabel::wifi(OtaWifi::lastAuthenticatedNetwork());
@@ -5694,6 +5707,9 @@ void loop() {
             // a long touch that never moved is spent, not acted on. Buttons
             // that need a hold (nothing on this screen) are unaffected.
             static uint32_t gestureDownMs = 0;
+            static uint8_t barPart=0;
+            static int barGrab=0;
+            static uint32_t barStepAt=0;
             // While a confirm panel is up it owns the screen: it answers the
             // tap, and the list underneath neither scrolls nor acts. Handled
             // before the gesture machinery rather than inside it so a drag
@@ -5743,8 +5759,16 @@ void loop() {
                 gestureStartY = tp.y;
                 lastY = tp.y;
                 gestureDownMs = now;
+                barPart=uiSettingsBarPart(*canvas,tp.x,tp.y,tft.width(),tft.height());
+                if(barPart==1 || barPart==2) { uiSettingsScroll(barPart==1?-1:1);barStepAt=now; }
+                else if(barPart==3) {barGrab=uiSettingsBarGrab(*canvas,tp.y,tft.width(),tft.height());uiSettingsBarDrag(*canvas,tp.y,barGrab,tft.width(),tft.height());}
+                uiSettingsBarHeld(barPart);
             }
-            if (tp.valid && gestureActive) {
+            if(tp.valid && gestureActive && barPart) {
+                lastTouch=now;
+                if(barPart==3)uiSettingsBarDrag(*canvas,tp.y,barGrab,tft.width(),tft.height());
+                else if(now-gestureDownMs>400 && now-barStepAt>=110){uiSettingsScroll(barPart==1?-1:1);barStepAt=now;}
+            } else if (tp.valid && gestureActive) {
                 int dy = tp.y - lastY;
                 if (abs(dy) > 10) {
                     gestureMoved = true;
@@ -5752,6 +5776,7 @@ void loop() {
                     lastY = tp.y;
                 }
             }
+            if(touchJustUp && barPart){barPart=0;uiSettingsBarHeld(0);gestureActive=false;break;}
             if (touchJustUp && gestureActive) {
                 if (!gestureMoved && now - gestureDownMs > TAP_MAX_MS) {
                     gestureActive = false;

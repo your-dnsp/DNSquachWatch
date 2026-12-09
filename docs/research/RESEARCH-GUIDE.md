@@ -1,10 +1,12 @@
-## v1.1.2 session controls
+# DNSquachWatch research guide
+
+## Session controls
 
 CURRENT MODE states the selected Redacted/RAW setting; SWITCH TO names the next action. RAW requires confirmation. REC mm:ss | N saved indicates an active session; SAVING means pending writes remain. Controls cannot change session mode mid-recording or while saving.
 
-# DNSquachWatch v1.1.2 research guide
+## Scope
 
-This release includes an experimental research layer on the user-selected CYD ST7789 **80 MHz display** target (`cyd-fast`). This exact v1.1.2 build has not yet completed its physical-board validation.
+The research layer runs on the classic 2.8-inch CYD ST7789 **80 MHz display** target (`cyd-fast`). The rules are experimental observations, not authenticated device identities. Validation scope is recorded with each release.
 
 ## Start a research session
 
@@ -18,7 +20,7 @@ Coverage reports **enabled time**, channels visited, observations, saved rows, q
 
 ## What gets recorded
 
-JSONL schema 2 records include schema and catalog versions, session and observation IDs, relative uptime, radio/address type, RSSI, channel, classification, supporting-field bits, rule ID and a separate human verdict. There is no GPS or UTC claim. The final JSONL summary records per-channel enabled milliseconds, losses, saved DEAUTH frames, and coherent per-source DEAUTH bursts.
+Versioned JSONL records include schema and catalog versions, session and observation IDs, relative uptime, radio/address type, RSSI, channel, classification, supporting-field bits, rule ID and a separate human verdict. There is no GPS or UTC claim. The final JSONL summary records per-channel enabled milliseconds, losses, saved DEAUTH frames, and coherent per-source DEAUTH bursts.
 
 RAW includes MAC addresses and the first **96 bytes** of the observed BLE AD stream or WiFi management frame, with original and captured lengths. WiFi data-frame contents are not recorded. The ESP-IDF FCS is removed before management-frame analysis. The Bluetooth bytes are the advertising data supplied by NimBLE, potentially including a scan response, not a complete over-the-air packet capture. These files are **not PCAP**.
 
@@ -98,3 +100,19 @@ Verify actual microSD write/removal/full-card behavior, scanning transitions, re
 ## Current field observations
 
 Research exports now label ExpressLRS equipment clues (rule 105) and WiFi Remote ID (rule 106). These remain observations, not authenticated identities. See FIELD-GUIDE.md for per-aircraft freshness and quality warnings.
+
+## v2.0 identifier refresh
+
+Reviewed source snapshots on December 8, 2026:
+
+| Source | Pinned revision | Result |
+|---|---|---|
+| [FlipDeFlock](https://github.com/ReconGrunt/FlipDeFlock) | `668ef4347450dc3d7c39c78d03c617465eb55a2b` | Compared all 30 built-in Flock prefixes; added the missing `38:5B:44` supplier candidate as LOW. Its source lists no stated corroboration. |
+| [flock-detection](https://github.com/zmattmanz/flock-detection) | `e2fdb43e508de72e6f7f01b38a770ee6694bf3cb` | Broad SSID/supplier hints reviewed; no blanket promotion of generic names/prefixes. |
+| [FLOCK](https://github.com/Ringmast4r/FLOCK) | `a6632fc5bd631566e01e0e074596ac67f6a3eb85` | Mapping/documentation; no additional radio database imported. |
+| [flock-public-records-toolkit](https://github.com/rpriven/flock-public-records-toolkit) | `041c9d6165437eef818f748f933580ac5b580f46` | Public-records research; no radio identifiers imported. |
+| [flock-you](https://github.com/colonelpanichacks/flock-you) | `1e814bc07ec9cd7c7580fe70b3d16237aa024b37` | Firmware-derived prefixes already present; shared QCA factory clue remains LOW. |
+
+Generic Raven services, supplier company IDs and incompatible fingerprint hashes are not automatic confirmed Flock identifiers. This review is not a fresh independent IEEE registration audit.
+
+The upstream v1.52 camera/glasses update also includes the [HeyCyan SDK service UUID](https://github.com/ebowwa/HeyCyanSmartGlassesSDK). DNSP matches the decoded 128-bit service in service lists or service-data, classifies it LOW, and explains that the glasses category extends beyond Meta. Unrelated payload bytes and UUID near misses do not match.

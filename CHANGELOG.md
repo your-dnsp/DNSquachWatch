@@ -1,5 +1,12 @@
 # DNSquachWatch changelog
 
+## v2.0.0
+
+- Integrate reviewed upstream v1.52.0: Alley Cat, camera/glasses identifiers, sensing refinements, settings scrollbar and Terminal font control.
+- Refresh Flock research sources; keep the new supplier-prefix clue LOW and unverified.
+- Consolidate runtime card assets under DNSP Content/v2.0 with validated optional text/art and built-in fallbacks. Upgrade from 1.x via USB without erasing saved settings.
+- Compact immutable metadata and unused TLS roles while retaining the existing app slots, history/security reserves and DNSP behavior.
+
 ## v1.11.0
 
 - Review upstream through v1.51.2; preserve DNSP detection evidence, per-source DEAUTH, signed updates, location labels, research submissions and recovery.

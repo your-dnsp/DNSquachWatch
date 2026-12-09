@@ -3,9 +3,9 @@ from pathlib import Path
 import json,struct,re,hashlib
 root=Path(__file__).resolve().parents[1]
 catalog=json.loads((root/'assets/extended-text/catalog.json').read_text())
-rows=catalog['records'];assert catalog['format']==1 and catalog['content_version']=='v1.11'
+rows=catalog['records'];assert catalog['format']==1 and catalog['content_version']=='v2.0'
 assert len({r['key'] for r in rows})==len(rows)
-blob=(root/'microSD-content/DNSP Content/v1.11/extended-text.bin').read_bytes()
+blob=(root/'microSD-content/DNSP Content/v2.0/extended-text.bin').read_bytes()
 assert blob[:8]==b'DNSPTXT1';count,stride=struct.unpack_from('<HH',blob,8)
 assert count==len(rows) and stride==10
 end=12+count*stride
@@ -30,10 +30,10 @@ for i,r in enumerate(rows):
     end=at+n
 assert end==len(blob)
 manifest=json.loads((root/'microSD-content/manifest.json').read_text())
-assert manifest['files']['DNSP Content/v1.11/extended-text.bin']==hashlib.sha256(blob).hexdigest()
+assert manifest['files']['DNSP Content/v2.0/extended-text.bin']==hashlib.sha256(blob).hexdigest()
 # Every compact speech reference identifies its original bank/item. Formatting
 # banks and onboarding remain built in; references never enter the RF parsers.
-s='\n'.join((root/n).read_text() for n in ['src/squachy.cpp','src/pet.cpp','src/pet_toaster.inc'])
+s='\n'.join((root/n).read_text() for n in ['src/squachy.cpp','src/pet.cpp','src/pet_toaster.inc','src/pet_meaty.inc','src/pet_jail.inc','src/th3_0n3.inc'])
 refs=re.findall(r'"\\036D([0-9A-F]{4})"',s)
 assert len(refs)==sum(r['key'].startswith(('speech/','pet-speech/')) for r in rows)
 for ref in refs:assert rows[int(ref,16)]['key'].startswith(('speech/','pet-speech/'))
