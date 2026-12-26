@@ -14,6 +14,10 @@ int main() {
     setenv("SQUACHSIM_NVS","out/dnspnvs",1);remove("out/dnspnvs/settings.nvs");
     suite("Alert duration migration and persistence");
     Settings::load();ck("upgrades keep the plain alert by default",Settings::alertSkin()==0);ck("existing installs default to thirty seconds",Settings::alertSeconds()==30);
+    Detection recorder{};recorder.type=DetectionType::LISTENER;recorder.vendor="PLAUD";
+    ck("recorder independent of speakers",Settings::wanted(recorder)&&!Settings::typeEnabled(recorder.type));
+    Settings::toggleRecorders();Settings::load();ck("recorder filter persists",!Settings::wanted(recorder));
+    Settings::toggleRecorders();
     ck("fresh install locks landscape rotation",Settings::rotationLocked()&&Settings::rotation()==3);
     ck("iBeacon, Tile and Listener default off",!Settings::typeEnabled(DetectionType::IBEACON)&&!Settings::typeEnabled(DetectionType::TILE)&&!Settings::typeEnabled(DetectionType::LISTENER)&&Settings::enabledTypeCount()==uint8_t(DetectionType::COUNT)-5);
     Settings::toggleType(DetectionType::TILE);Settings::load();ck("explicit Tile opt-in survives reload",Settings::typeEnabled(DetectionType::TILE));

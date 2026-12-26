@@ -1387,7 +1387,7 @@ static void rowContent(SettingsRow r, const DetectionEngine& eng, char* valBuf, 
             // hardware. Shortened here only; the destination screen
             // keeps the full name in its title bar.
             label = "TYPE FILTER";
-            snprintf(valBuf, valBufN, "%u/%u", (unsigned)Settings::enabledTypeCount(),
+            snprintf(valBuf, valBufN, "%u/%u", (unsigned)Settings::enabledTypeCount()+Settings::recordersEnabled(),
                      (unsigned)DetectionType::COUNT - 1);
             value = valBuf;
             break;
@@ -1594,39 +1594,7 @@ void uiSettingsTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng) {
     int top, bodyBottom, rowH, headerH, tallH;
     computeGeom(t, h, top, bodyBottom, rowH, headerH, tallH);
 
-    // Whatever background style CLEAR is showing, drawn at reduced
-    // strength behind this screen's own rows -- see
-    // Theme::dimPaletteForOverlay()'s comment for how (temporarily
-    // blending the shared palette toward BG, not per-pixel alpha,
-    // which TFT_eSPI can't do cheaply). 179/256 =~ 70% toward BG, i.e.
-    // the effect reads at roughly 30% of its normal strength.
-    Theme::Palette saved = Theme::dimPaletteForOverlay(179);
-        // The background starts at the TOP OF THE SCREEN, not at the body's own
-    // top. Those first sixteen rows used to be the title bar's; nothing owns
-    // them now except the two corner buttons, which draw their own opaque
-    // boxes over whatever is behind them. Leaving the animation to start
-    // below them left a flat dead strip across the top of this screen --
-    // the same relic CLEAR had, and the same fix.
-    //
-    // Only the BACKGROUND moves. Everything else on this screen still
-    // begins where it did, so no content shifts.
-    const int bgTop = 0;
-switch (Field::config.reduced ? Settings::Background::BLACK : Settings::background()) {
-        case Settings::Background::STARFIELD: Theme::drawStarfield(t, now, bgTop, bodyBottom); break;
-        case Settings::Background::TOASTERS:   Theme::drawFlyingToasters(t, now, bgTop, bodyBottom); break;
-        case Settings::Background::AQUARIUM:   Theme::drawAquarium(t, now, bgTop, bodyBottom); break;
-        case Settings::Background::TERMINAL:   Theme::drawTerminalLog(t, now, bgTop, bodyBottom); break;
-        case Settings::Background::FIREFLIES:  Theme::drawFireflies(t, now, bgTop, bodyBottom); break;
-        case Settings::Background::FIRE:       Theme::drawFire(t, now, bgTop, bodyBottom); break;
-        case Settings::Background::SNOWFALL:   Theme::drawSnowfall(t, now, bgTop, bodyBottom); break;
-        case Settings::Background::SPECTRUM:   Theme::drawGibson(t, now, bgTop, bodyBottom, eng); break;
-        case Settings::Background::SYNTHWAVE: Theme::drawSynthwave(t, now, bgTop, bodyBottom); break;
-        case Settings::Background::ALLEY:     Theme::drawAlley(t, now, bgTop, bodyBottom); break;
-        // Fills rather than skips -- see the note in drawActiveBackground.
-        case Settings::Background::BLACK:      t.fillRect(0, bgTop, t.width(), bodyBottom - bgTop, Theme::BG); break;
-        default:                               Theme::drawDigitalRain(t, now, bgTop, bodyBottom, true); break;
-    }
-    Theme::restorePalette(saved);
+    Theme::drawMenuBackground(t, now, bodyBottom, eng);
 
     const char* pageTitle = MENU_PAGES[(uint8_t)s_page].title;
     Theme::drawTitleBar(t, pageTitle);

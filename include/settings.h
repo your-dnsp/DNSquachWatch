@@ -563,6 +563,9 @@ namespace Settings {
     // included -- it's the "matched a signature but not a specific
     // brand" fallback, not a type someone would want to blanket-mute.
     bool     typeEnabled(DetectionType t);
+    bool     wanted(const Detection& d);
+    bool     recordersEnabled();
+    void     toggleRecorders();
 
     // How big Squachy is drawn, as a percentage of the size the layout
     // would otherwise give him. SMALL 70, MEDIUM 85, LARGE 100.

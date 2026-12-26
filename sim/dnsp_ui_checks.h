@@ -19,6 +19,8 @@
 #include "research.h"
 #include "ui_research.h"
 #include "ui_field.h"
+#include "ui_scratch.h"
+#include "ui_detfilter.h"
 #include "ui_breakout.h"
 #include "ui_care.h"
 #include "care.h"
@@ -69,6 +71,47 @@ static void testDetection(DetectionType type,unsigned id) {
     d.active=true;d.hits=1;d.firstSeen=d.lastSeen=millis();engine.postBle(d);
 }
 static int runDnspUiChecks() {
+    if(getenv("DNSP_WEATHER_TEST")) {
+        suite("Radio Weather and RECORDER in both orientations");
+        for (bool portrait:{false,true}) {
+            TFT_eSPI panel(portrait?240:320,portrait?320:240);
+            const int w=panel.width(),h=panel.height();
+            uiDetFilterInit(panel);uiDetFilterScroll(99);
+            uiDetFilterTick(panel,millis(),engine);
+            bool found=false;
+            for(int y=30;y<h;y++)
+                if(uiDetFilterHitTest(panel,20,y,w,h)==DETFILTER_RECORDERS)found=true;
+            ck("recorder control reachable",found);
+            FieldUI::openPage(FieldUI::RADIO_ACTIVITY);
+            auto& r=UiScratch::storage.radio;
+            for(unsigned i=0;i<60;i++) {
+                FieldUI::sampleRadio(1000+i*1000,engine);
+                for(int j=0;j<13;j++)r.level[i][j]=(i*7+j*31)%101;
+            }
+            auto tap=[&](int x,int y){return FieldUI::tap(x,y,w,h,millis(),engine);};
+            const int right=Field::config.left?28:w-28;
+            tap(right,h-24);
+            ck("history opens",r.history&&r.count==60);
+            tap(40,60+4*((h-120)/13));
+            tap(40,h-55);
+            FieldUI::sampleRadio(65000,engine);
+            ck("hold keeps the selected channel and sample",r.held&&r.channel==4&&r.at==60000);
+            FieldUI::draw(panel,millis(),engine);
+            if(const char* dir=getenv("DNSP_TEST_SHOTS")){
+                std::vector<uint8_t> rgb;
+                for(auto v:panel.pixelsRGB565()){rgb.push_back(((v>>11)&31)*255/31);rgb.push_back(((v>>5)&63)*255/63);rgb.push_back((v&31)*255/31);}
+                char path[1024];snprintf(path,sizeof path,"%s/weather-%s.png",dir,portrait?"portrait":"landscape");
+                ck("weather screenshot",PngWriter::write(path,w,h,rgb.data()));
+            }
+            tap(40,h-55);FieldUI::sampleRadio(66000,engine);
+            ck("resumes with gaps",!r.held&&r.sample(1,0)==255);
+            tap(right,h-24);ck("return to bars",!r.history);
+            ck("back exits",tap(w-right,h-24));
+            FieldUI::openPage(FieldUI::RADIO_ACTIVITY);
+            ck("fresh session",!r.count&&!r.started);
+        }
+        return report();
+    }
     if(getenv("DNSP_V2_FEATURE_TEST")) {
         Settings::markTimeZoneChosen();testStep(8000);engine.clearLog();engine.alerts.clear();
         suite("v2 Settings scrollbar and Terminal preference");
@@ -614,12 +657,14 @@ static int runDnspUiChecks() {
     testShot("queued-alert");
     testStep(15000);ck("default survives fifteen seconds",state==AppState::ALERT);
     testStep(15100);testStep();
+    ck("queued card waits for the quiet interval",state==AppState::CLEAR);
+    testStep(15000);
     ck("queued card gets a fresh timer",state==AppState::ALERT && lastAlertType==DetectionType::AIRTAG && alertStart>first+30000);
     testStep(15000);ck("next card retains its own full duration",state==AppState::ALERT);
 
     suite("Every selectable duration");
     for(unsigned seconds:{45,60,15,30}) {
-        Settings::cycleAlertSeconds();engine.clearLog();state=AppState::CLEAR;
+        Settings::cycleAlertSeconds();engine.clearLog();state=AppState::CLEAR;testStep(15001);
         testDetection(DetectionType::FLOCK,seconds);testStep();
         for (unsigned wait=0; wait<3 && state!=AppState::ALERT; ++wait) testStep();
         if (state==AppState::OUTFIT_UNLOCK) { testStep(12001); testStep(); }
@@ -630,7 +675,8 @@ static int runDnspUiChecks() {
         ck("card dismisses after chosen deadline",state==AppState::CLEAR);
     }
     suite("User-opened evidence is readable without timeout");
-    engine.clearLog();state=AppState::CLEAR;testDetection(DetectionType::FLOCK,9);testStep();testStep();
+    engine.clearLog();state=AppState::CLEAR;testStep(15001);testDetection(DetectionType::FLOCK,9);testStep();testStep();
+    ck("camera card visible before opening evidence", state==AppState::ALERT);
     testTap(tft.width()-45,tft.height()-30);testShot("why-matched");
     testStep(60000);ck("reading holds the alert open",state==AppState::ALERT);
     // Why -> primer -> device explanation -> external resources -> return.
@@ -650,7 +696,7 @@ static int runDnspUiChecks() {
     suite("Locked notification policy");
     Security::setPinLength(Security::PinLen::FOUR);Security::setPin("1234");
     while(Security::lockAlerts()!=Security::LockAlerts::NONE) Security::cycleLockAlerts();
-    Security::lock();state=AppState::LOCKED;engine.clearLog();
+    Security::lock();state=AppState::LOCKED;engine.clearLog();testStep(15001);
     testDetection(DetectionType::FLOCK,20);testStep();
     ck("NONE cannot expose a queued alert",state==AppState::LOCKED);
     while(Security::lockAlerts()!=Security::LockAlerts::TYPE_ONLY) Security::cycleLockAlerts();
@@ -838,12 +884,16 @@ static int runDnspUiChecks() {
     engine.clearLog();state=AppState::CLEAR;testStep();
     testDetection(DetectionType::FLOCK,211);testDetection(DetectionType::AIRTAG,212);testStep();
     ck("burst opens alert",state==AppState::ALERT);testShot("snooze-all-popup");
-    testTap(tft.width()-60,tft.height()-60);
+    int16_t quietX[8]{},quietY[8]{};
+    ck("quiet all has a visible hit target",uiAlertStops(tft.width(),tft.height(),quietX,quietY,8)>=2);
+    testTap(quietX[1],quietY[1]);
     ck("popup snoozes whole burst",AlertSnooze::active(millis())&&state==AppState::CLEAR);
     auto count=engine.logCount();testDetection(DetectionType::DRONE,213);testStep();
     ck("detection log continues without popup",engine.logCount()>count&&state==AppState::CLEAR);
     testShot("snoozed-scanning");AlertSnooze::resume();engine.alerts.clear();
-    testDetection(DetectionType::AIRTAG,214);testStep();ck("fresh alert resumes normally",state==AppState::ALERT);
+    testDetection(DetectionType::AIRTAG,214);testStep();
+    ck("resume respects the quiet interval",state==AppState::CLEAR);
+    testStep(15001);ck("fresh alert resumes normally",state==AppState::ALERT);
     engine.clearLog();state=AppState::SETTINGS;uiSettingsInit(tft);uiSettingsOpenPage(SettingsPage::ALERTS);testStep();
     ck("stored alert history directly reachable",menuTap(SettingsRow::ALERT_HISTORY)&&FieldUI::currentPage()==FieldUI::ALERT_HISTORY_SCAN);
     testTap(20,tft.height()-24);ck("alert history back returns to alert settings",state==AppState::SETTINGS&&uiSettingsCurrentPage()==SettingsPage::ALERTS);
@@ -982,6 +1032,7 @@ static int runDnspUiChecks() {
     SimTouch::down=false;testStep();
     testDetection(DetectionType::AIRTAG,82);testStep();
     testStep(61000);testStep();
+    ck("quiet interval resumes the game",state==AppState::BREAKOUT);testStep(15001);
     ck("queued alert still interrupts resumed screen",state==AppState::ALERT&&lastAlertType==DetectionType::AIRTAG);
     testStep(61000);testStep(400);
     ck("alert timeout returns to paused game",state==AppState::BREAKOUT&&BreakoutUI::game().phase==Breakout::Phase::PAUSED);

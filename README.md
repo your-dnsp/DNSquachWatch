@@ -1,6 +1,6 @@
-# DNSquachWatch v2.0.0
+# DNSquachWatch v2.1.0
 
-DNSquachWatch is **dnsprincess's friends-and-family edition of SquachWatch** for the classic 2.8-inch ESP32 Cheap Yellow Display (CYD), based on **SquachWatch v1.52.0**. It keeps Squachy, the original visual identity, and the spirit of the project while adding device & microSD recovery, additional OUI and device research, labeling and OUI research contribution mechanisms, accessibility tools, security enhancements, additional scanning and logging capabilities, additional drone detection & support for FPV pilots, and whimsical additions.
+DNSquachWatch is **dnsprincess's friends-and-family edition of SquachWatch** for the classic 2.8-inch ESP32 Cheap Yellow Display (CYD), based on **SquachWatch v1.56.0**. It keeps Squachy, the original visual identity, and the spirit of the project while adding device & microSD recovery, additional OUI and device research, labeling and OUI research contribution mechanisms, accessibility tools, security enhancements, additional scanning and logging capabilities, additional drone detection & support for FPV pilots, and whimsical additions.
 
 **SquachWatch was created by Talking Sasquach / skizzophrenic.** This edition builds on that work; DNSP is responsible for the modifications. For the original firmware, visit [squachwatch.com](https://squachwatch.com/) or [the upstream project](https://github.com/skizzophrenic/SquachWatch-CYD).
 
@@ -16,17 +16,17 @@ The original [SquachWatch project](https://github.com/skizzophrenic/SquachWatch-
 
 | Your display | Firmware |
 |---|---|
-| ST7789, newer CYD batches | [ST7789-80MHz kit (v2.0.0)](firmware/v2.0.0/ST7789-80MHz/DNSquachWatch-v2.0.0-ST7789-80MHz.zip) |
+| ST7789, newer CYD batches | [ST7789-80MHz kit (v2.1.0)](firmware/v2.1.0/ST7789-80MHz/DNSquachWatch-v2.1.0-ST7789-80MHz.zip) |
 
 The current kit targets the **classic 2.8-inch ST7789 CYD** and starts with an **80 MHz display clock**. System settings can switch the display to 40 MHz; the flash clock stays at 40 MHz. Confirm your display controller before flashing: an ST7789 image is not suitable for an ILI9341 panel. Keep the kit's four flashing binaries together.
 
-**Update the microSD content for v2.0.x:** download the [separate card-content ZIP](firmware/v2.0.0/DNSquachWatch-v2.0.0-microSD-content.zip) and copy its **DNSP Content** folder to the card root. Everything is now under **DNSP Content/v2.0/**, including guides, fonts, translations, extended descriptions, optional dialogue and the companion art pack. Copy the whole folder, including `packs/`. Older content folders can be retained or archived; v2.0 does not read them. Concise built-in help remains available without extended text, and the new companion requires its valid art pack. Flashing the ESP32 does not copy card files. **Upgrade from 1.x via USB without erasing saved settings:** older OTA checks reject the new content contract. No Wi-Fi content download is used.
+**Already using the v2.0 card? Keep it as is.** For a new card, download the [card content](firmware/v2.0.0/DNSquachWatch-v2.0.0-microSD-content.zip) and copy the complete **DNSP Content/v2.0/** folder, including `packs/`, to the card root. From 1.x, update by USB without erasing settings. Flashing does not copy card files.
 
 Each firmware ZIP includes all four flashing binaries, image checksums, an optional offline installer, and recovery instructions. See [installation guide](docs/user/INSTALLATION.md) for installation and manual card copying, or [GitHub Releases](https://github.com/your-dnsp/DNSquachWatch/releases) for published kits and download checksums.
 
 ## Latest update
 
-**v2.0.0 brings the reviewed SquachWatch v1.52 improvements:** Alley Cat, camera/glasses signatures, sensing refinements, settings scrolling and Terminal font controls. It refreshes Flock research and consolidates runtime card assets under **DNSP Content/v2.0/** while preserving DNSP labels, evidence, recovery and signed updates.
+**v2.1.0** adds a minute of live radio history, an offline Field Desk for reviewing alerts and priority handling for crowded rooms. [See what changed from upstream](docs/development/history/UPSTREAM-v1.56.0-REVIEW.md).
 
 Copy the updated card content, then flash normally **without erasing**. See the [changelog](CHANGELOG.md) for history.
 

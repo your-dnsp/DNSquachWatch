@@ -586,6 +586,7 @@ namespace Theme {
     // the animation rather than the cost of itself.
     uint32_t backgroundUs();
 
+    void drawMenuBackground(TFT_eSPI&, uint32_t now, int bottom, const DetectionEngine&);
     void drawActiveBackground(TFT_eSPI& t, uint32_t now, int yStart, int yEnd,
                               const DetectionEngine& eng, bool advance = true);
 

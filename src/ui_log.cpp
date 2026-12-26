@@ -334,40 +334,7 @@ void uiLogTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, int scroll
     const int bodyH      = bodyBottom - bodyTop;
 
 
-    // Body -- whatever background style CLEAR is showing, drawn at
-    // reduced strength behind the list, same treatment Settings' body
-    // got (see Theme::dimPaletteForOverlay()'s comment). Rows never had
-    // a full-row fillRect of their own to begin with (just a
-    // drawFastHLine separator plus per-field two-arg setTextColor()
-    // calls, which already erase their own glyph cells against
-    // Theme::BG), so this drops in with no further changes needed.
-    Theme::Palette saved = Theme::dimPaletteForOverlay(179);
-        // The background starts at the TOP OF THE SCREEN, not at the body's own
-    // top. Those first sixteen rows used to be the title bar's; nothing owns
-    // them now except the two corner buttons, which draw their own opaque
-    // boxes over whatever is behind them. Leaving the animation to start
-    // below them left a flat dead strip across the top of this screen --
-    // the same relic CLEAR had, and the same fix.
-    //
-    // Only the BACKGROUND moves. Everything else on this screen still
-    // begins where it did, so no content shifts.
-    const int bgTop = 0;
-if (!Theme::stillBackdrop(t)) switch (Settings::background()) {
-        case Settings::Background::STARFIELD: Theme::drawStarfield(t, now, bgTop, bodyBottom); break;
-        case Settings::Background::TOASTERS:   Theme::drawFlyingToasters(t, now, bgTop, bodyBottom); break;
-        case Settings::Background::AQUARIUM:   Theme::drawAquarium(t, now, bgTop, bodyBottom); break;
-        case Settings::Background::TERMINAL:   Theme::drawTerminalLog(t, now, bgTop, bodyBottom); break;
-        case Settings::Background::FIREFLIES:  Theme::drawFireflies(t, now, bgTop, bodyBottom); break;
-        case Settings::Background::FIRE:       Theme::drawFire(t, now, bgTop, bodyBottom); break;
-        case Settings::Background::SNOWFALL:   Theme::drawSnowfall(t, now, bgTop, bodyBottom); break;
-        case Settings::Background::SPECTRUM:   Theme::drawGibson(t, now, bgTop, bodyBottom, eng); break;
-        case Settings::Background::SYNTHWAVE: Theme::drawSynthwave(t, now, bgTop, bodyBottom); break;
-        case Settings::Background::ALLEY:     Theme::drawAlley(t, now, bgTop, bodyBottom); break;
-        // Fills rather than skips -- see the note in drawActiveBackground.
-        case Settings::Background::BLACK:      t.fillRect(0, bgTop, t.width(), bodyBottom - bgTop, Theme::BG); break;
-        default:                               Theme::drawDigitalRain(t, now, bgTop, bodyBottom, true); break;
-    }
-    Theme::restorePalette(saved);
+    Theme::drawMenuBackground(t, now, bodyBottom, eng);
     // Title bar
     char title[32];
     snprintf(title, sizeof(title), ">> LOG  (%u) <<", (unsigned)uiLogRowCount(eng));

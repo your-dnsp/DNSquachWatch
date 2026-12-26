@@ -134,6 +134,10 @@ inline const SimDetectionProfile kSimProfiles[] = {
     { DetectionType::EVILTWIN,    {0x02, 0xE7, 0x11}, "EvilTwin",    "HomeNet-5G",     -52, true,  "Evil twin AP" },
     // Six hex of the proximity UUID, then major.minor -- as the detector does.
     { DetectionType::IBEACON,     {0x02, 0x00, 0x4C}, "iBeacon",     "B9407F 10.42",   -59, false, "iBeacon" },
+    { DetectionType::AXON, {0xfc,1,0x9e}, "VIEVU", "", -54,false,"Body camera" },
+    { DetectionType::ALPR, {0,0x30,0x7e}, "Redflex", "", -56,false,"Road camera" },
+    { DetectionType::CAMERA, {0xf0,0x55,0x82}, "Insta360", "", -60,false,"Action camera" },
+    { DetectionType::HACKER, {2,0,1}, "WardriveESP", "", -62,true,"Radio bridge" },
     // HACKER -- a Flipper-advertised address and name; no OUI-only match
     { DetectionType::HACKER,      {0x80, 0xE1, 0x26}, "Flipper",     "Flipper Ozzyx",  -49, false, "Flipper Zero" },
     { DetectionType::HACKER,      {0x02, 0x50, 0x57}, "Pwnagotchi",  "rikki",          -62, true,  "Pwnagotchi" },

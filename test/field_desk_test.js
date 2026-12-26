@@ -1,0 +1,18 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const html=fs.readFileSync(__dirname+'/../tools/field_desk.html','utf8');
+const scripts=Array.from(html.matchAll(/<script>([^]*?)<\/script>/g),m=>m[1]);
+const {parse,analyze,demo}=vm.runInNewContext(scripts[0]+';({parse,analyze,demo})');
+const rows=parse(demo()).rows;
+assert.equal(analyze(rows,'all','0','all').n,72);
+assert.equal(analyze(rows,'41','1','all').n,8);
+assert.equal(analyze(rows,'all','1','ble').wifi,0);
+const [head,row]=demo().split('\n');
+assert.ok(row.includes(',,,,'));
+const data=parse([head,row.replace('AIRTAG','<img>').replace(',,,,',',private,,,'),row,'garbage'].join('\r\n'));
+assert.equal(data.rows.length,1);assert.equal(data.skipped,2);
+assert.equal(data.rows[0].type,'OTHER');
+assert.doesNotMatch(JSON.stringify(data),/private|img|abcdef/);
+assert.throws(()=>parse('type,mac'));
+assert.doesNotMatch(html,/innerHTML|fetch\(|XMLHttpRequest|localStorage|https?:/);
+new vm.Script(scripts[1]);
+console.log('Field Desk filters, input validation and aggregate-only rendering PASS');

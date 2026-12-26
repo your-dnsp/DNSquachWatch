@@ -1,6 +1,7 @@
 #include "fast_sprite.h"
 
 #if defined(ARDUINO_ARCH_ESP32)
+extern "C" const unsigned char* dnsp_glcd();
 
 // 16-bit colour to the sprite's 8-bit byte: the library's own expression.
 bool FastSprite::s_fast = true;
@@ -92,7 +93,7 @@ void FastSprite::drawChar(int32_t x, int32_t y, uint16_t c, uint32_t color, uint
     if (gfxFont) { TFT_eSprite::drawChar(x, y, c, color, bg, size); return; }
 #endif
     if (!s_fast || _bpp != 8 || !_created || _vpOoB) { TFT_eSprite::drawChar(x, y, c, color, bg, size); return; }
-    if (c < 32) return;
+    if (c < 32 || c > 255) return;
     // Only a cell that sits wholly inside the viewport. One that crosses
     // the edge goes to the library, which clips it pixel by pixel.
     const int32_t cx = x + _xDatum, cy = y + _yDatum;
@@ -115,10 +116,11 @@ void FastSprite::drawChar(int32_t x, int32_t y, uint16_t c, uint32_t color, uint
     const int32_t stride = _iwidth;
     uint8_t* cell = _img8 + cx + cy * stride;
 
+    const auto* pixels = dnsp_glcd();
     // Column by column, the library's order: five columns from the table
     // and a sixth blank one, low bit of each column byte at the top.
     for (int8_t i = 0; i < 6; i++) {
-        uint8_t line = (i == 5) ? 0 : pgm_read_byte(font + (c * 5) + i);
+        uint8_t line = (i == 5) ? 0 : pgm_read_byte(pixels + (c * 5) + i);
         if (size == 1) {
             uint8_t* p = cell + i;
             for (int8_t j = 0; j < 8; j++) {

@@ -654,6 +654,13 @@ private:
     uint8_t        _ridMac[6] = {0, 0, 0, 0, 0, 0};
 
     // Detection log
+    void enqueueAlert(const Detection& d) {
+#if defined(ARDUINO_ARCH_ESP32)
+        if (!eligibleForQueue(d)) return;
+#endif
+        alerts.push(d);
+    }
+    static bool eligibleForQueue(const Detection& d);
     bool appendLive(const Detection& d) {
         if (d.type == DetectionType::UNKNOWN || (uint8_t)d.type >= (uint8_t)DetectionType::COUNT) return false;
         if (_logCount == LOG_CAP && _log[_logHead].active) {
@@ -671,7 +678,7 @@ private:
         if (d.active) ++_typeCounts[(uint8_t)d.type];
         ++_lifetimeTotal;
         ++_lifetimeByType[(uint8_t)d.type];
-        alerts.push(*_latest);
+        enqueueAlert(*_latest);
         return true;
     }
     DetectionQueue<16> _blePending;

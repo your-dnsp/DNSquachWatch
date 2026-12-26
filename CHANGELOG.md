@@ -1,5 +1,11 @@
 # DNSquachWatch changelog
 
+## v2.1.0
+
+- Explore live Radio Activity history and review exported alert summaries locally with Field Desk.
+- Prioritize queued alerts during busy periods and expand BLE and Wi-Fi recognition, including a separate recorder filter.
+- Share menu rendering and font data, reduce FIRE memory use and retain both OTA slots. Existing v2.0 card content works unchanged.
+
 ## v2.0.0
 
 - Integrate reviewed upstream v1.52.0: Alley Cat, camera/glasses identifiers, sensing refinements, settings scrollbar and Terminal font control.

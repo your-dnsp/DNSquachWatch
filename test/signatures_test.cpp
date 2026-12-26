@@ -25,8 +25,21 @@ int main() {
     // Reviewed v2 table semantics, captured before packing the representation.
     uint32_t fingerprint=2166136261u;
     auto byte=[&](uint8_t v){fingerprint=(fingerprint^v)*16777619u;};
-    for(unsigned i=0;i<kOuiCount;i++){const auto& r=kOuiTable[i];for(auto v:r.b)byte(v);for(const char* p=r.name();*p;p++)byte(*p);byte(0);byte(uint8_t(r.type));byte(uint8_t(r.conf));}
-    ck("compact OUI table preserves every prefix label type and confidence",kOuiCount==322 && fingerprint==0xba01dc2du);
+    for(unsigned i=0;i<322 && i<kOuiCount;i++){const auto& r=kOuiTable[i];for(auto v:r.b)byte(v);for(const char* p=r.name();*p;p++)byte(*p);byte(0);byte(uint8_t(r.type));byte(uint8_t(r.conf));}
+    ck("compact OUI table preserves every prefix label type and confidence",kOuiCount==339 && fingerprint==0xba01dc2du);
+    Confidence grade{};
+    const char* vendor=nullptr;
+    const uint8_t camera[]={0x00,0x30,0x7e,0xdd,0xdd,0xdd};
+    ck("same pass resolves Redflex prefix, grade and label",lookupOui(camera,&grade,&vendor)==DetectionType::ALPR && grade==Confidence::MED_CONF && !strcmp(vendor,"Redflex"));
+    ck("recorder prefix and company",lookup(0x9c,6,0xcf,&grade)==DetectionType::LISTENER && lookupMfgId(0xfb2)==DetectionType::LISTENER);
+    ck("camera services and manufacturer",lookupUuid(0xfd3b)==DetectionType::CAMERA && lookupUuid(0xfc30)==DetectionType::CAMERA && lookupMfgId(0xd5b)==DetectionType::CAMERA);
+    ck("bridge names",lookupBtName("iosESP-33")==DetectionType::HACKER && lookupBtName("WardriveESP")==DetectionType::HACKER);
+    uint8_t example[]={0x4b,0x91,0x31,0xc3,0xc9,0xc5,0xcc,0x8f,0x9e,0x45,0xb5,0x1f,0x01,0xc2,0xaf,0x4f};
+    ck("example service requires matching name",!bridgeService(example,"demo") && bridgeService(example,"Biscuit"));
+    example[4]++;
+    ck("one different UUID byte",!bridgeService(example,"Biscuit"));
+    uint8_t pairing[]={0x4c,0,7,0x19,5,0,0x55};
+    ck("pairing exception needs all seven bytes",isAirTagPairingPayload(pairing,7) && !isAirTagPairingPayload(pairing,6));
 
     suite("Every OUI row is well formed");
 

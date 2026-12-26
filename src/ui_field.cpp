@@ -53,8 +53,7 @@ static constexpr uint32_t RANDOM_ANIMATION_MS=1000;
 static uint8_t readerOffset=0,readerCount=0,readerPick=0;
 static bool readerOpen=false;
 static bool readerRefresh=false;
-static uint32_t radioPrevWifi=0,radioPrevBle=0,radioSampleAt=0;
-static uint32_t radioWifiRate=0,radioBleRate=0;
+static auto& weather = UiScratch::storage.radio;
 static uint32_t random32(){
 #if defined(ARDUINO_ARCH_ESP32)
     return esp_random();
@@ -108,7 +107,16 @@ void open() {
     Lang::resetTaps();
     lightActive=false;readerOpen=false;readerOffset=0;randomAnimating=false;
 }
-void openPage(Page p) { open(); page=entryPage=p;if(p==POCKET_READER)loadReaderList(); }
+void openPage(Page p) {
+    open();
+    page=entryPage=p;
+    if (p==POCKET_READER) loadReaderList();
+    if (p==RADIO_ACTIVITY) UiScratch::storage.radio = RadioWeather{};
+}
+void sampleRadio(uint32_t now, const DetectionEngine& eng) {
+    if (page == RADIO_ACTIVITY && !weather.held)
+        weather.update(now, wifiFramesSeen(), advertsSeen(), eng);
+}
 void openHelp() { openPage(HELP); }
 void openLanguage() { openPage(LANGUAGE); }
 void openAccessibility() { openPage(ACCESS); }
@@ -415,16 +423,51 @@ void draw(TFT_eSPI &t, uint32_t now, const DetectionEngine &eng) {
         else {for(uint8_t i=0;i<readerCount&&i<6;i++){snprintf(b,sizeof b,"%c %.32s",i==readerPick?'>':' ',UiScratch::storage.reader.names[i]);line(t,b,42+i*22,false);}}
         if(!readerRefresh&&!readerOpen){Lang::button(t,8,h-126,w-16,36,"REFRESH FILES");if(readerCount)Lang::button(t,8,h-84,w-16,36,"OPEN SELECTED");}
     } else if (page == RADIO_ACTIVITY) {
-        uint32_t wf=wifiFramesSeen(),ba=advertsSeen();if(!radioSampleAt){radioPrevWifi=wf;radioPrevBle=ba;radioSampleAt=now;}else if(now-radioSampleAt>=1000){uint32_t dt=now-radioSampleAt;radioWifiRate=(wf-radioPrevWifi)*1000/dt;radioBleRate=(ba-radioPrevBle)*1000/dt;radioPrevWifi=wf;radioPrevBle=ba;radioSampleAt=now;}
-        snprintf(b,sizeof b,"Wi-Fi %lu frames/s   BLE %lu adverts/s",(unsigned long)radioWifiRate,(unsigned long)radioBleRate);line(t,b,40,false);
-        const int top=66,bh=h-138,bw=(w-18)/13;for(int ch=1;ch<=13;ch++){int v=eng.channelActivity(ch),bar=v*bh/100;t.fillRect(4+(ch-1)*bw,top+bh-bar,bw-2,bar,Theme::CYAN);t.setTextFont(1);t.setTextSize(1);t.setTextColor(Theme::WHITE,Theme::BG);t.setCursor(5+(ch-1)*bw,top+bh+3);t.printf("%d",ch);}
-        line(t,"Decoded 2.4 GHz Wi-Fi/BLE activity; not a general RF spectrum analyzer.",h-58,false);
+        snprintf(b,sizeof b,"%s WiFi %lu/s  BLE %lu/s",weather.held?"HOLD":"LIVE",
+                 (unsigned long)weather.frames,(unsigned long)weather.adverts);
+        line(t,b,38,false);
+        const int top=60, bottom=h-80, bw=(w-12)/13;
+        t.setTextFont(1); t.setTextSize(1); t.setTextColor(Theme::WHITE,Theme::BG);
+        uint8_t peak=0;
+        if (weather.history) {
+            const int rh=(h-60-top)/13, cw=(w-18)/RadioWeather::N;
+            for (unsigned ch=0;ch<13;++ch) {
+                const int y=top+ch*rh;
+                t.setCursor(2,y); t.printf("%u",ch+1);
+                for (unsigned i=0;i<weather.count;++i) {
+                    const auto v=weather.sample(i,ch);
+                    if (!v || v==255) continue;
+                    if (ch==weather.channel && v>peak) peak=v;
+                    t.fillRect(w-2-(i+1)*cw,y,cw,rh-1,
+                               Theme::blend(Theme::BG,v>=75?Theme::AMBER:Theme::CYAN,55+2*v));
+                }
+            }
+            t.drawRect(0,top+weather.channel*rh-1,w,rh+1,Theme::WHITE);
+            snprintf(b,sizeof b,"CH %u peak %u/100   Tap to %s",weather.channel+1,peak,weather.held?"resume":"hold");
+        } else {
+            for (unsigned ch=0;ch<13;++ch) {
+                auto v=weather.sample(0,ch);
+                if (v==255) v=0;
+                const int bar=v*(bottom-top-10)/100;
+                if (bar) t.fillRect(6+ch*bw,bottom-10-bar,bw-2,bar,Theme::CYAN);
+                t.setCursor(6+ch*bw,bottom-9); t.printf("%u",ch+1);
+                if (v>peak) peak=v;
+            }
+            snprintf(b,sizeof b,"Radio weather: %s",peak>=75?"TOASTER STORM":peak>=40?"PACKET RAIN":peak?"DRIZZLE":"CLEAR");
+        }
+        if (weather.history) {
+            t.setCursor(8,h-55);
+            t.print(b);
+        } else {
+            line(t,b,h-78,false);
+            line(t,weather.held?"Tap here to resume":"Tap here to freeze",h-60,false);
+        }
     } else if (page == HELP) {
         snprintf(b, sizeof b, "%u/8", help + 1);
         line(t, b, 42, false);
         paragraph(t, helpText[help], 68, h - 116);
     }
-    const char *right = page == RULE_HISTORY ? "NEXT ALERT" : page==ALERT_HISTORY_SCAN?"DEVICE / SYSTEM":page==ALERT_HISTORY_SYSTEM?"SCAN HISTORY":page==SCAN_PROFILES?"COMPARE":page==SCAN_CUSTOM?"PROFILES":page==SCAN_COMPARE?"NEXT RESULT":page==RULE_EVIDENCE||page==RULE_ABOUT ? "RULES" : page == DRONE_DIAG || page == DRONE_CAPTURE || page == DRONE_LIMITS ? "TOOLS" : page == DRONE_TOOLS ? "READINGS" : page == PIT         ? "EXPORT TO SD"
+    const char *right = page==RADIO_ACTIVITY ? (weather.history?"BARS":"HISTORY") : page == RULE_HISTORY ? "NEXT ALERT" : page==ALERT_HISTORY_SCAN?"DEVICE / SYSTEM":page==ALERT_HISTORY_SYSTEM?"SCAN HISTORY":page==SCAN_PROFILES?"COMPARE":page==SCAN_CUSTOM?"PROFILES":page==SCAN_COMPARE?"NEXT RESULT":page==RULE_EVIDENCE||page==RULE_ABOUT ? "RULES" : page == DRONE_DIAG || page == DRONE_CAPTURE || page == DRONE_LIMITS ? "TOOLS" : page == DRONE_TOOLS ? "READINGS" : page == PIT         ? "EXPORT TO SD"
                         : page == SENSORS   ? "NEXT"
                         : page == TELEMETRY ? "HELP"
                         : page == LANGUAGE  ? "HELP"
@@ -476,6 +519,14 @@ bool tap(int x, int y, int w, int h, uint32_t now, const DetectionEngine &eng) {
         return false;
     dirty = true;
     status[0] = 0;
+    if (page==RADIO_ACTIVITY && y>=60 && y<h-40) {
+        if (y>=h-(weather.history?60:80)) weather.held=!weather.held;
+        else if (weather.history) {
+            int ch=(y-60)/((h-120)/13);
+            if(ch<13) weather.channel=ch;
+        }
+        return false;
+    }
     if(page==SCREEN_LIGHT&&lightActive){if(now-lastLightTap<=550){lightActive=false;lastLightTap=0;}else lastLightTap=now;return false;}
     if(page==SCREEN_LIGHT){
         if(y>=42&&y<76){lightMode=(lightMode+1)%6;return false;}
@@ -514,7 +565,8 @@ bool tap(int x, int y, int w, int h, uint32_t now, const DetectionEngine &eng) {
             Lang::resetTaps();
             return true;
         }
-        if(page>=DRONE_TOOLS&&page<=DRONE_LIMITS){DroneWatch::stopCapture();captureConfirm=false;page=page==DRONE_TOOLS?DRONES:DRONE_TOOLS;}
+        if (page==RADIO_ACTIVITY) weather.history=!weather.history;
+        else if(page>=DRONE_TOOLS&&page<=DRONE_LIMITS){DroneWatch::stopCapture();captureConfirm=false;page=page==DRONE_TOOLS?DRONES:DRONE_TOOLS;}
         else if(page==POCKET_READER){if(readerOpen){readerRefresh=ReadableLogs::start(ReadableLogs::Mode::REFRESH);}else if(readerCount)readerPick=(readerPick+1)%readerCount;}
         else if (page == PIT)
             strcpy(status,

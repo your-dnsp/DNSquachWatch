@@ -10,7 +10,7 @@
 // row first.
 namespace {
 static constexpr const char* ouiLabels[]={
-"Axon","Axon-Body","Axon-Signal","WatchGuard","DigitalAlly","ShotSpotter","Flock-MA-L","Flock-Liteo","Flock","Flock-DeFlk","Flock-UGSI","Flock-SiLab","Flock-QCA","Flock-OEM","ALPR-Mtrla","ALPR-Gentec","Skim-Linvor","Skim-HC05","Skim-CSR","Wyze","SimpliSafe","Wyze-Mod","Amazon","Hikvision","Realtek","Arlo","Blink","Tuya","i-PRO","Ring","Verkada","Avigilon","Axis","Dahua","Uniview","Tiandy","Hanwha","Bosch","Vivotek","Mobotix","GeoVision","Hankvision","Amcrest","Lorex","Swann","Reolink","EZVIZ","Yi","Imilab","Nest","GoPro","FLIR","Luxottica","Vuzix","BlackVue","70mai","Thinkware","Lytx","Samsara","Rokid","DJI","DJI-BW","Skydio","Parrot","Hak5-LA","Sonos"
+"Axon","Axon-Body","Axon-Signal","WatchGuard","DigitalAlly","ShotSpotter","Flock-MA-L","Flock-Liteo","Flock","Flock-DeFlk","Flock-UGSI","Flock-SiLab","Flock-QCA","Flock-OEM","ALPR-Mtrla","ALPR-Gentec","Skim-Linvor","Skim-HC05","Skim-CSR","Wyze","SimpliSafe","Wyze-Mod","Amazon","Hikvision","Realtek","Arlo","Blink","Tuya","i-PRO","Ring","Verkada","Avigilon","Axis","Dahua","Uniview","Tiandy","Hanwha","Bosch","Vivotek","Mobotix","GeoVision","Hankvision","Amcrest","Lorex","Swann","Reolink","EZVIZ","Yi","Imilab","Nest","GoPro","FLIR","Luxottica","Vuzix","BlackVue","70mai","Thinkware","Lytx","Samsara","Rokid","DJI","DJI-BW","Skydio","Parrot","Hak5-LA","Sonos","BodyWorn","VIEVU","PRO-VISION","Zepcam","DigitalBarr","ALPR-Carmen","Redflex","Insta360","Snap","Teal","ShieldAI","PLAUD"
 };
 constexpr bool sameLabel(const char* a,const char* b){return *a==*b && (!*a || sameLabel(a+1,b+1));}
 constexpr uint8_t labelIndex(const char* value,unsigned i=0){return i==sizeof ouiLabels/sizeof ouiLabels[0]?255:sameLabel(value,ouiLabels[i])?uint8_t(i):labelIndex(value,i+1);}
@@ -501,6 +501,24 @@ constexpr OuiEntry kOuiTable[] = {
     {{0xC4,0x38,0x75}, "Sonos",      DetectionType::LISTENER, Confidence::MED_CONF},
     {{0xF0,0xF6,0xC1}, "Sonos",      DetectionType::LISTENER, Confidence::MED_CONF},
     {{0xF8,0x5C,0x24}, "Sonos",      DetectionType::LISTENER, Confidence::MED_CONF},
+    // Upstream v1.56.0. Keep existing rows and priority stable.
+    {{0x00, 0x09, 0xBC}, "BodyWorn",     DetectionType::AXON,       Confidence::MED_CONF},  // Utility, Inc
+    {{0x00, 0x16, 0xED}, "BodyWorn",     DetectionType::AXON,       Confidence::MED_CONF},  // Utility, Inc
+    {{0xFC, 0x01, 0x9E}, "VIEVU",        DetectionType::AXON,       Confidence::MED_CONF},  // VIEVU (now Axon's)
+    {{0x9C, 0x83, 0xBF}, "PRO-VISION",   DetectionType::AXON,       Confidence::MED_CONF},  // PRO-VISION, Inc.
+    {{0x48, 0x46, 0x8D}, "Zepcam",       DetectionType::AXON,       Confidence::MED_CONF},  // Zepcam B.V.
+    {{0x00, 0x24, 0x39}, "DigitalBarr",  DetectionType::AXON,       Confidence::MED_CONF},  // Digital Barriers Advanced Technologies
+    {{0x10, 0x74, 0x6F}, "ALPR-Mtrla",   DetectionType::ALPR,       Confidence::LOW_CONF},
+    {{0x9C, 0x86, 0x2B}, "ALPR-Mtrla",   DetectionType::ALPR,       Confidence::LOW_CONF},
+    {{0x00, 0x1D, 0x4D}, "ALPR-Carmen",  DetectionType::ALPR,       Confidence::HIGH_CONF},
+    {{0x00, 0x30, 0x7E}, "Redflex",      DetectionType::ALPR,       Confidence::MED_CONF},
+    {{0x40, 0x12, 0x33}, "Dahua",       DetectionType::CAMERA,    Confidence::HIGH_CONF},  // 2026-12-13, Flock-You-Android; IEEE: Zhejiang Dahua
+    {{0x08, 0x53, 0xB1}, "EZVIZ",       DetectionType::CAMERA,    Confidence::MED_CONF},   // 2026-12-13, Flock-You-Android; IEEE: Hangzhou Ezviz
+    {{0xF0, 0x55, 0x82}, "Insta360",    DetectionType::CAMERA,    Confidence::MED_CONF},
+    {{0x98, 0xA4, 0x0E}, "Snap",        DetectionType::META,      Confidence::MED_CONF},
+    {{0xB0, 0x30, 0xC8}, "Teal",         DetectionType::DRONE,      Confidence::MED_CONF},   // Teal Drones, Inc.
+    {{0x14, 0xDD, 0x48}, "ShieldAI",     DetectionType::DRONE,      Confidence::MED_CONF},   // Shield AI
+    {{0x9C,0x06,0xCF}, "PLAUD",      DetectionType::LISTENER, Confidence::MED_CONF},
 };
 const uint16_t kOuiCount = sizeof(kOuiTable) / sizeof(kOuiTable[0]);
 namespace {
@@ -558,6 +576,16 @@ const UuidEntry kUuidTable[] = {
 
     // Sonos's SIG-assigned service UUID (ESPresense keys Sonos on it too).
     {0xFE07, "Sonos",      DetectionType::LISTENER},
+    // Upstream v1.56.0. Keep existing rows and priority stable.
+    {0xFD3A, "Verkada",    DetectionType::CAMERA},
+    {0xFD3B, "Verkada",    DetectionType::CAMERA},
+    {0xFC2C, "Verkada",    DetectionType::CAMERA},
+    {0xFEA6, "GoPro",      DetectionType::CAMERA},
+    {0xFEA5, "GoPro",      DetectionType::CAMERA},
+    {0xFC2D, "Insta360",   DetectionType::CAMERA},
+    {0xFC2E, "Insta360",   DetectionType::CAMERA},
+    {0xFC2F, "Insta360",   DetectionType::CAMERA},
+    {0xFC30, "Insta360",   DetectionType::CAMERA},
 };
 const uint16_t kUuidCount = sizeof(kUuidTable) / sizeof(kUuidTable[0]);
 
@@ -692,6 +720,10 @@ const MfgIdEntry kMfgIdTable[] = {
     // a name, and three Zeros on the bench agreed -- while the BUSY Bar, a
     // desk sign, puts it in every advert until it is paired (its firmware's
     // ble_advertise.c). So the only thing the row ever caught was the sign.
+    // Upstream v1.56.0. Keep existing rows and priority stable.
+    {0x0D5B, "Axis",       DetectionType::CAMERA},
+    {0x10D7, "Insta360",   DetectionType::CAMERA},     // Arashi Vision Inc. (SIG)
+    {0x0FB2, "PLAUD",      DetectionType::LISTENER},
 };
 const uint16_t kMfgIdCount = sizeof(kMfgIdTable) / sizeof(kMfgIdTable[0]);
 
@@ -718,7 +750,8 @@ bool isIBeacon(const uint8_t* mfg, uint8_t len) {
 
 // --- lookups ---
 
-DetectionType lookupOui(const uint8_t* mac, Confidence* conf) {
+DetectionType lookupOui(const uint8_t* mac, Confidence* conf, const char** vendor) {
+    if (vendor) *vendor = nullptr;
     if (!mac || (mac[0] & 1)) return DetectionType::UNKNOWN; // group/local addresses are not manufacturer assignments
     for (uint16_t i = 0; i < kOuiCount; i++) {
         if (mac[0] == kOuiTable[i].b[0] &&
@@ -726,6 +759,7 @@ DetectionType lookupOui(const uint8_t* mac, Confidence* conf) {
             mac[2] == kOuiTable[i].b[2]) {
             // Explicit hacker-tool address patterns are not manufacturer assignments.
             if ((mac[0] & 2) && kOuiTable[i].type != DetectionType::HACKER) continue;
+            if (vendor) *vendor = kOuiTable[i].name();
             if (conf) *conf = kOuiTable[i].conf;
             return kOuiTable[i].type;
         }
@@ -761,6 +795,17 @@ bool isFlockFsName(const char* name) {
     return n >= 4 && n <= 12;
 }
 
+// NimBLE stores the decoded 128-bit service in wire order.
+const char* bridgeService(const uint8_t* u, const char* name) {
+    static constexpr uint8_t ids[][16] = {
+        {0x76,0x53,0x65,0x67,0x64,0x69,0x72,0x42,0x50,0x53,0x45,0x74,0x73,0x6f,0x68,0x47}, {0x54,0x53,0x67,0x64,0x69,0x72,0x42,0x50,0x53,0x45,0x74,0x73,0x6f,0x68,0x47,0x05}, {0x4b,0x91,0x31,0xc3,0xc9,0xc5,0xcc,0x8f,0x9e,0x45,0xb5,0x1f,0x01,0xc2,0xaf,0x4f}
+    };
+    if (!u) return nullptr;
+    if (!memcmp(u,ids[0],16) || !memcmp(u,ids[1],16)) return "WardriveESP";
+    // The last UUID alone is a common BLE example.
+    return !memcmp(u,ids[2],16) && name && !strcmp(name,"Biscuit") ? "Biscuit" : nullptr;
+}
+
 DetectionType lookupBtName(const char* name) {
     if (!name) return DetectionType::UNKNOWN;
     for (uint16_t i = 0; i < kBtClassicCount; i++) {
@@ -768,6 +813,7 @@ DetectionType lookupBtName(const char* name) {
             return kBtClassicNames[i].type;
         }
     }
+    if (!strncmp(name,"WardriveESP",11) || !strncmp(name,"iosESP",6)) return DetectionType::HACKER;
     // Substring matches for BLE advertised names
     if (strcasestr(name, "Flock"))    return DetectionType::FLOCK;
     if (strcasestr(name, "Penguin"))  return DetectionType::FLOCK;
@@ -903,6 +949,12 @@ static bool isAirTagPairing(const uint8_t* p, uint8_t left) {
     // p points at 4C; needs 4C 00 07 19 xx 00 55.
     return left >= 7 && p[0] == 0x4C && p[1] == 0x00 && p[2] == 0x07 && p[3] == 0x19 &&
            p[5] == 0x00 && p[6] == 0x55;
+}
+
+bool isAirTagPairingPayload(const uint8_t* payload, uint8_t len) {
+    for (int i=0; payload && i+7<=len; ++i)
+        if (isAirTagPairing(payload+i,len-i)) return true;
+    return false;
 }
 
 bool isAirTagPayload(const uint8_t* payload, uint8_t len) {

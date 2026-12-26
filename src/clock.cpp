@@ -5,7 +5,8 @@
 #include "meshtalk.h"
 #endif
 #include "serial_flush.h"
-#include "security.h"   // a locked device takes no console commands
+#include "security.h"
+#include "firmware_version.h"
 #include "ota_wifi.h"    // the WIFI command lists the saved networks
 #include "detection.h"   // WINDOW N, for the bench; RADIO
 #if defined(ARDUINO_ARCH_ESP32)
@@ -549,6 +550,12 @@ void pollSerial() {
             continue;
         }
 
+#ifdef SQW_ENV
+        if (!strcasecmp(line, "WHO")) {
+            Serial.printf("[who] board=%s version=%s\n", SQW_ENV, FIRMWARE_VERSION);
+            continue;
+        }
+#endif
         if (strncasecmp(line, "FLOOD ", 6) == 0) {
             // A thousand a second is five times the loudest room measured;
             // a typo like -1 would be sixty-five thousand in one burst.

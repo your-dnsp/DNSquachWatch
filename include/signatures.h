@@ -48,7 +48,9 @@ extern const uint16_t    kMfgIdCount;
 // First-match-wins lookups. Precedence per DESIGN.md §6.2.
 // Yields the matched entry's own confidence through `conf` when given one.
 // Callers that do not care keep the old one-argument form.
-DetectionType lookupOui(const uint8_t* mac, Confidence* conf = nullptr);
+DetectionType lookupOui(const uint8_t* mac, Confidence* conf = nullptr, const char** vendor = nullptr);
+bool isAirTagPairingPayload(const uint8_t* payload, uint8_t len);
+const char* bridgeService(const uint8_t* littleEndianUuid, const char* name);
 DetectionType lookupUuid(uint16_t uuid16);
 DetectionType lookupBtName(const char* name);
 // Exactly ten digits and nothing else: a Penguin battery pack's serial.

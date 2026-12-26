@@ -34,6 +34,26 @@ int main() {
     ck("filtering a wrapped queue keeps order",fifo && !q.pop(out,1000));
     q.push(sample(3));q.clear();ck("clear removes all pending events",!q.pop(out,1000));
 
+    suite("Priority and quiet interval");
+    for(unsigned i=0;i<8;++i)q.push(sample(i));
+    q.push(sample(8,DetectionType::AXON));
+    q.push(sample(9,DetectionType::MINE));
+    ck("no eligible watch keeps the queue",!q.pop(out,1001,[](const Detection&){return false;}));
+    ck("watch behind priority can be delivered",q.pop(out,1001,[](const Detection& d){return d.mac[5]==3;}) && out.mac[5]==3);
+    ck("higher ranks replace newest ordinary rows and retain order",q.pop(out,1001)&&out.mac[5]==8&&q.pop(out,1001)&&out.mac[5]==9&&q.dropped()==4);
+    ck("oldest ordinary alert survives",q.pop(out,1001)&&out.mac[5]==0);
+    auto tag=sample(77,DetectionType::AIRTAG);tag.stops=2;
+    ck("returning tracker",AlertPriority::rank(tag)==2);
+    tag.owner=OWNER_WITH;
+    ck("owner present stays ordinary",!AlertPriority::rank(tag));
+    q.push(tag);
+    ck("held rows still expire",!q.pop(out,122000));
+    for(unsigned i=0;i<8;++i) q.push(sample(i,DetectionType::AXON));
+    auto current=sample(55);current.lastSeen=124000;q.push(current);
+    ck("expired high priorities cannot block a new alert",q.pop(out,124000)&&out.mac[5]==55);
+    DetectionQueue<2> raw;raw.push(sample(2));raw.push(sample(3,DetectionType::AXON));
+    ck("raw radio queue stays FIFO",raw.pop(out,1001)&&out.mac[5]==2);
+
     suite("Encounter counts and evidence upgrades use production merger");
     auto row=sample(1); auto seen=row; seen.rssi=-55;seen.channel=6;
     for(unsigned i=0;i<100;++i) mergeObservation(row,seen,1000+i);

@@ -130,7 +130,7 @@ static const char* whyBase(const Detection& d) {
         case MatchEvidence::PWNAGOTCHI: reason = "A beacon contains Pwnagotchi-format data. Radio identity can be imitated."; break;
         default: break;
     }
-    if (d.evidence == MatchEvidence::BLE_COMPANY || d.evidence == MatchEvidence::BLE_SERVICE)
+    if (d.evidence == MatchEvidence::BLE_COMPANY || (d.evidence == MatchEvidence::BLE_SERVICE && d.signature))
         snprintf(text, sizeof text, "%s Rule ID: 0x%04X. Grade: %s.", reason, d.signature, confidenceLabel(d.conf));
     else if (d.evidence == MatchEvidence::OUI)
         snprintf(text, sizeof text, "%s Prefix: %02X:%02X:%02X. Grade: %s.", reason, d.mac[0], d.mac[1], d.mac[2], confidenceLabel(d.conf));

@@ -15,6 +15,10 @@ namespace DeviceInfo {
 
 
 const Device kDevices[] = {
+    { DetectionType::AXON, "BODY CAMERA", "VIEVU|PRO-VISION|Zepcam|DigitalBarr", nullptr, 0xffff },
+    { DetectionType::ALPR, "ROAD CAMERA", "Redflex|ALPR-Carmen", nullptr, 0xffff },
+    { DetectionType::CAMERA, "ACTION CAMERA", "Insta360", nullptr, 0xffff },
+    { DetectionType::HACKER, "RADIO BRIDGE", "WardriveESP|Biscuit", nullptr, 0xffff },
     {DetectionType::FPV,"FPV EQUIPMENT","ELRS receiver setup|ELRS transmitter setup|ELRS TX Backpack",nullptr, 0 },
     // ---- HACKER -------------------------------------------------------------
     { DetectionType::HACKER, "FLIPPER ZERO", "Flipper", nullptr, 1 },
@@ -128,7 +132,9 @@ static bool inList(const char* list, const char* s, bool prefix) {
     return false;
 }
 
-const char* description(const Device& d) { return ExtendedText::get(d.text,ExtendedText::Slot::DEVICE,"Radio clue only. See WHY THIS MATCHED. Extended details load from microSD when available."); }
+const char* description(const Device& d) {
+    if (d.text==0xffff) return "Check WHY THIS MATCHED. A shared vendor or radio service cannot confirm a model, owner or active recording.";
+    return ExtendedText::get(d.text,ExtendedText::Slot::DEVICE,"Radio clue only. See WHY THIS MATCHED. Extended details load from microSD when available."); }
 
 const Device* find(DetectionType t, const char* vendor, const char* name) {
     for (uint8_t i = 0; i < kDeviceCount; i++)

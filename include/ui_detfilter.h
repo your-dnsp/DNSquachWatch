@@ -13,6 +13,7 @@
 // passes the engine through to the backdrop, and pulling the whole engine
 // in would drag Preferences and the SD log into every UI translation unit.
 class DetectionEngine;
+constexpr DetectionType DETFILTER_RECORDERS = (DetectionType)((uint8_t)DetectionType::COUNT + 1);
 
 // keepScroll: coming back from the iBeacon warning, to the row that opened it
 // rather than to the top of the list.

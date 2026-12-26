@@ -224,13 +224,13 @@ static void crashReportInit() {
 
 // Once a second is plenty: this is for telling a slow heap death from a
 // sudden one, and a second's resolution answers that.
-static void crashCrumbTick(uint32_t now, uint32_t lifetime, uint8_t screen) {
+static void crashCrumbTick(uint32_t now, uint32_t lifetime, uint8_t screen, uint32_t freeBytes, uint32_t largest) {
     static uint32_t last = 0;
     if (now - last < 1000) return;
     last = now;
     g_crumb.uptimeMs  = now;
-    g_crumb.heapFree  = heap_caps_get_free_size(MALLOC_CAP_8BIT);
-    g_crumb.heapBlock = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT);
+    g_crumb.heapFree  = freeBytes;
+    g_crumb.heapBlock = largest;
     g_crumb.lifetime  = lifetime;
     g_crumb.screen    = screen;
     snapshotLight(g_crumb.light,g_crumb.duty,g_crumb.ldr,g_crumb.displayMhz);
@@ -1316,16 +1316,17 @@ static bool alertMayInterrupt(const Detection& d) {
 }
 
 static bool alertEligible(const Detection& d) {
-    return Settings::typeEnabled(d.type) && d.conf >= Settings::minConfidence()
+    return Settings::wanted(d) && d.conf >= Settings::minConfidence()
         && !IgnoreList::silenced(d.mac) && Field::allowAlert(d);
+}
+static bool watchedAlert(const Detection& d) {
+    return engine.isWatched(d.mac,true) || engine.isWatched(d.mac,false);
 }
 static bool takeAlert(Detection& d, uint32_t now) {
     if(AlertSnooze::active(now)){while(engine.alerts.pop(d,now))AlertSnooze::note((uint8_t)d.type);return false;}
     if (s_alertBreather && now - s_alertClosedAt >= 15000u) s_alertBreather = false;
-    while (engine.alerts.pop(d, now))
-        if (alertEligible(d) &&
-            (!s_alertBreather || engine.isWatched(d.mac,true) || engine.isWatched(d.mac,false)) &&
-            alertMayInterrupt(d)) {
+    while (engine.alerts.pop(d, now, s_alertBreather ? watchedAlert : nullptr))
+        if (alertEligible(d) && alertMayInterrupt(d)) {
 #if SQUACH_MESH
             // Share only an alert that passed DNSP's filters and Ignore/Snooze.
             // Test evidence stays local: do not warn a squad about a fixture.
@@ -3894,7 +3895,22 @@ void loop() {
     s_pushAccumUs = 0;
     FramePush::newFrame();
     uint32_t now = millis();
-    Care::noteLoop(now,heap_caps_get_free_size(MALLOC_CAP_8BIT),heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+    // Health and crash breadcrumbs share one heap walk per second.
+    // Keep timing every loop, including stalls shorter than the sample period.
+    static uint32_t sampledAt, freeBytes, largest;
+    if (!sampledAt || now-sampledAt >= 1000) {
+#if defined(ARDUINO_ARCH_ESP32)
+        multi_heap_info_t info{};
+        heap_caps_get_info(&info, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+        freeBytes = info.total_free_bytes;
+        largest = info.largest_free_block;
+#else
+        freeBytes = heap_caps_get_free_size(MALLOC_CAP_8BIT);
+        largest = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT);
+#endif
+        sampledAt = now;
+    }
+    Care::noteLoop(now,freeBytes,largest);
 #if defined(TWATCH_S3)
     twatchCrownTick(now);
     twatchRadioTick(now);
@@ -4049,12 +4065,12 @@ void loop() {
     // The heap at the first pass of loop(), for DIAGNOSTICS' BOOT line.
     static uint32_t s_loopHeapFree = 0, s_loopHeapLargest = 0;
     if (!s_loopHeapFree) {
-        s_loopHeapFree    = heap_caps_get_free_size(MALLOC_CAP_8BIT);
-        s_loopHeapLargest = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT);
+        s_loopHeapFree    = freeBytes;
+        s_loopHeapLargest = largest;
         Serial.printf("[boot] heap at the first loop: %lu free, %lu largest\n",
                       (unsigned long)s_loopHeapFree, (unsigned long)s_loopHeapLargest);
     }
-    crashCrumbTick(now, engine.lifetimeTotal(), (uint8_t)state);
+    crashCrumbTick(now, engine.lifetimeTotal(), (uint8_t)state, freeBytes, largest);
     // Sample once per 100 ms, filter, and slew-limit. No allocations or SPI changes.
     static uint32_t lightAt=0;
     if(now-lightAt>=100 && !s_shutdownDone) {
@@ -5291,8 +5307,6 @@ void loop() {
             if(Field::config.language)infoText=s_infoShowingPrimer?"Signal strength is not distance or direction. Confidence describes the matching evidence.":Lang::detectionNote(s_confirmType);
             const char* infoTypeName = s_infoShowingPrimer ? nullptr
                                      : DetectionInfo::titleFor(s_confirmType, s_confirmVendor, privName(s_confirmName));
-            // Nothing on LOG moves by the call -- the note about
-            // drawActiveBackground in ui_log.cpp is a comment, not a call.
             drawTwoBand([&](TFT_eSPI& t, bool) {
                 UserLabels::Label userLabel{};const bool userLabeled=UserLabels::lookup(s_confirmMac,userLabel);
                 uiLogTick(t, now, engine, 0, s_confirmPending, confirmLabelOnScreen(),
@@ -6441,6 +6455,7 @@ void loop() {
                     // iBeacons ask first, on the way ON only: see
                     // ui_beaconwarn.h for why this one type does.
                     if (hit == DetectionType::IBEACON && !Settings::typeEnabled(hit)) enterBeaconWarn();
+                    else if (hit == DETFILTER_RECORDERS) Settings::toggleRecorders();
                     else if (hit != DetectionType::COUNT) Settings::toggleType(hit);
                 }
                 gestureActive = false;
@@ -6923,6 +6938,7 @@ void loop() {
             if (fieldTransition != transitionStart) { fieldTransition=transitionStart; fieldSettled=false; }
             const bool animating = now-transitionStart < TRANSITION_MS;
             if(FieldUI::needsDraw(now,tft.width(),tft.height()) || animating || !fieldSettled) {
+                FieldUI::sampleRadio(now, engine);
                 drawTwoBand([&](TFT_eSPI& t,bool){FieldUI::draw(t,now,engine);});
                 fieldSettled = !animating;
             }

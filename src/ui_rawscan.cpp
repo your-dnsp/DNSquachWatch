@@ -230,51 +230,7 @@ void uiRawScanTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool i
         Squachy::scanReaction(n > 0 ? Squachy::ScanMoment::DONE_FOUND : Squachy::ScanMoment::DONE_EMPTY, n);
     }
 
-    // Whatever background style is picked in Settings, drawn ONCE as a
-    // single continuous pass from just below the title bar all the way
-    // to the bottom of the list (sqTop..bodyBottom) -- Squachy's strip
-    // and the results list used to each get their own separate call
-    // (the strip via a setViewport crop of a *full-screen-scaled*
-    // render, the list via its own bodyTop..bodyBottom-scaled render),
-    // which are two different scalings/phases of the "same" effect and
-    // read as two disconnected backgrounds stacked on top of each
-    // other, with a visible seam and brightness jump where they met.
-    // One call means one continuous scaling, so it reads as one scene
-    // Squachy happens to be standing in front of instead of a patchwork.
-    // Dimmed the same way Settings'/LOG's bodies are (see
-    // Theme::dimPaletteForOverlay()'s comment) -- needed for the list
-    // text below to stay legible, and looks fine behind Squachy too;
-    // none of the states below (scanning/empty/results) draw an opaque
-    // full-row fill of their own, just a drawFastHLine separator and
-    // per-field two-arg setTextColor() calls that already erase their
-    // own glyph cells.
-    Theme::Palette saved = Theme::dimPaletteForOverlay(179);
-        // The background starts at the TOP OF THE SCREEN, not at the body's own
-    // top. Those first sixteen rows used to be the title bar's; nothing owns
-    // them now except the two corner buttons, which draw their own opaque
-    // boxes over whatever is behind them. Leaving the animation to start
-    // below them left a flat dead strip across the top of this screen --
-    // the same relic CLEAR had, and the same fix.
-    //
-    // Only the BACKGROUND moves. Everything else on this screen still
-    // begins where it did, so no content shifts.
-    const int bgTop = 0;
-if (!Theme::stillBackdrop(t)) switch (Settings::background()) {
-        case Settings::Background::STARFIELD: Theme::drawStarfield(t, now, bgTop, bodyBottom); break;
-        case Settings::Background::TOASTERS:   Theme::drawFlyingToasters(t, now, bgTop, bodyBottom); break;
-        case Settings::Background::AQUARIUM:   Theme::drawAquarium(t, now, bgTop, bodyBottom); break;
-        case Settings::Background::TERMINAL:   Theme::drawTerminalLog(t, now, bgTop, bodyBottom); break;
-        case Settings::Background::FIREFLIES:  Theme::drawFireflies(t, now, bgTop, bodyBottom); break;
-        case Settings::Background::FIRE:       Theme::drawFire(t, now, bgTop, bodyBottom); break;
-        case Settings::Background::SNOWFALL:   Theme::drawSnowfall(t, now, bgTop, bodyBottom); break;
-        case Settings::Background::SPECTRUM:   Theme::drawGibson(t, now, bgTop, bodyBottom, eng); break;
-        case Settings::Background::SYNTHWAVE: Theme::drawSynthwave(t, now, bgTop, bodyBottom); break;
-        case Settings::Background::ALLEY:     Theme::drawAlley(t, now, bgTop, bodyBottom); break;
-        // Fills rather than skips -- see the note in drawActiveBackground.
-        case Settings::Background::BLACK:      t.fillRect(0, bgTop, t.width(), bodyBottom - bgTop, Theme::BG); break;
-        default:                               Theme::drawDigitalRain(t, now, bgTop, bodyBottom, true); break;
-    }
-    Theme::restorePalette(saved);
+    Theme::drawMenuBackground(t, now, bodyBottom, eng);
     char title[32];
     snprintf(title, sizeof(title), ">> %s SCAN <<", isBle ? "BLE" : "WIFI");
     Theme::drawTitleBar(t, title);

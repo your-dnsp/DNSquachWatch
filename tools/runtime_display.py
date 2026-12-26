@@ -9,4 +9,8 @@ def patch(source):
         if source.count(old) != count:
             raise RuntimeError('TFT_eSPI write-clock adapter needs review: ' + old)
         source = source.replace(old, new)
-    return '#include <stdint.h>\nextern "C" uint32_t dnsp_display_write_hz();\n' + source
+    return '#include <stdint.h>\nextern "C" uint32_t dnsp_display_write_hz();\n' + source + """
+// Share the pinned GLCD pixels with FastSprite instead of embedding two fonts.
+static_assert(sizeof(font) == 1280, "Review GLCD font geometry");
+extern "C" const unsigned char* dnsp_glcd() { return font; }
+"""

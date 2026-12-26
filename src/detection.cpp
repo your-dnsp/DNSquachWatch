@@ -2,6 +2,7 @@
 // SquachWatch-CYD — DetectionEngine implementation
 #include "detection.h"
 #include "my_alerts.h"
+#include "ignore_list.h"
 #include "trail.h"
 static portMUX_TYPE s_sdMux = portMUX_INITIALIZER_UNLOCKED;
 #include "location_label.h"
@@ -431,6 +432,12 @@ class BleScanCallbacks : public NimBLEScanCallbacks {
             det.type = DetectionType::AIRTAG;
         }
 
+        if (det.type == DetectionType::AIRTAG && (det.mac[0] & 0xC0) != 0xC0 &&
+            !isAirTagPairingPayload(adv->getPayload().data(), (uint8_t)adv->getPayload().size())) {
+            det.type = DetectionType::UNKNOWN;
+            det.signature = 0;
+            label = nullptr;
+        }
         if (det.type == DetectionType::UNKNOWN) {
             const auto mfg = advertField(adv, 0xFF);
             if (isHomePodSiri(mfg.data(), (uint8_t)mfg.size())) {
@@ -474,6 +481,12 @@ class BleScanCallbacks : public NimBLEScanCallbacks {
                 // internals (the struct layout varies between
                 // NimBLE-Arduino versions). The equals() method is
                 // a stable API and compares the logical 16-bit value.
+                if (u.bitSize() == 128 && (label = bridgeService(u.getValue(),det.name))) {
+                    det.type = DetectionType::HACKER;
+                    det.evidence = MatchEvidence::BLE_SERVICE;
+                    det.signature = 0; // Never invent a 16-bit service ID.
+                    break;
+                }
                 if (u.bitSize() == 16) {
                     // The signature table itself, not a hand-kept copy of it
                     // (the copy had already drifted once). 0xFEAA is the one
@@ -502,13 +515,25 @@ class BleScanCallbacks : public NimBLEScanCallbacks {
             matchedByName = (det.type != DetectionType::UNKNOWN);
             if (matchedByName) det.evidence = MatchEvidence::BLE_NAME;
         }
+        Confidence ouiConf = Confidence::LOW_CONF;
+        if (det.type == DetectionType::UNKNOWN && adv->getAddress().getType() == BLE_ADDR_PUBLIC) {
+            const char* vendor = nullptr;
+            const auto kind = lookupOui(det.mac, &ouiConf, &vendor);
+            if (kind == DetectionType::AXON || kind == DetectionType::RAVEN ||
+                kind == DetectionType::ALPR || (vendor && !strcmp(vendor,"PLAUD"))) {
+                det.type = kind;
+                label = vendor;
+                det.evidence = MatchEvidence::OUI;
+                det.signature = 0;
+            }
+        }
         DroneWatch::applyDecodedBle(det, ridPayloadValid);
         if (det.type == DetectionType::UNKNOWN && researchMatch.type == DetectionType::UNKNOWN) return;
         if (det.type == DetectionType::AIRTAG) det.evidence = MatchEvidence::FIND_MY;
         // BLE matches on service UUIDs, company IDs and device names --
         // none of those tables has a per-row grade, so the type's own
         // grade stands. Only the OUI table needed splitting.
-        det.conf = confidenceFor(det.type);
+        det.conf = det.evidence == MatchEvidence::OUI ? ouiConf : confidenceFor(det.type);
         // ...except HACKER, which is the one type deliberately holding
         // signatures of very different strength. Reaching here on anything
         // but the name means an exact Flipper service UUID matched.
@@ -566,17 +591,14 @@ class BleScanCallbacks : public NimBLEScanCallbacks {
         } else if (det.type == DetectionType::IBEACON) {
             det.vendor = "iBeacon";
         } else if (det.type == DetectionType::HACKER) {
-            // Everything that reaches HACKER over BLE is a Flipper: the
-            // three service UUIDs and the name prefix are
-            // all theirs. The Pineapple and the deauther arrive over WiFi
-            // and are labelled in processWiFiQ().
-            det.vendor = "Flipper";
+            det.vendor = label ? label :
+                (!strncmp(det.name,"WardriveESP",11) || !strncmp(det.name,"iosESP",6)) ? "WardriveESP" : "Flipper";
         } else if (det.type == DetectionType::SKIMMER && label) {
             // The serial-port UUID's row. A skimmer matched on its NAME has
             // no label and stays "BLE": its page is found by the name.
             det.vendor = label;
         } else {
-            det.vendor = "BLE";
+            det.vendor = label ? label : "BLE";
         }
         if (det.type == DetectionType::LISTENER) {
             if (label && !strcmp(label, "HomePod")) det.conf = Confidence::HIGH_CONF;
@@ -1708,7 +1730,7 @@ void DetectionEngine::processDeauthQ() {
                 Regulars::note(d.mac, DetectionType::DEAUTH);
                 _latest = &row;
                 _latestChangeMs = now;
-                alerts.push(row);
+                enqueueAlert(row);
                 queueBlackBox(row, true);
                 return;
             }
@@ -1748,7 +1770,7 @@ void DetectionEngine::recordObservation(Detection d) {
     // touched or removed; it just stops updating and ages out through
     // the normal expireStale() path like any other device that goes
     // out of range.
-    if (d.type == DetectionType::UNKNOWN || (uint8_t)d.type >= (uint8_t)DetectionType::COUNT || !Settings::typeEnabled(d.type)) return;
+    if (d.type == DetectionType::UNKNOWN || (uint8_t)d.type >= (uint8_t)DetectionType::COUNT || !Settings::wanted(d)) return;
     // Try to dedupe / merge with existing log entry by MAC
     for (uint8_t i = 0; i < _logCount; i++) {
         uint8_t slot = (_logHead + LOG_CAP - 1 - i) % LOG_CAP;
@@ -1766,7 +1788,7 @@ void DetectionEngine::recordObservation(Detection d) {
                 _latestChangeMs = millis();
             }
             if (notify) {
-                alerts.push(_log[slot]);
+                enqueueAlert(_log[slot]);
                 queueBlackBox(_log[slot], returning);
             }
             return;
@@ -2131,6 +2153,7 @@ void DetectionEngine::processWiFiQ() {
         // module vendor and an OUI hit off the product's own registration
         // are the same DetectionType and very different claims.
         Confidence conf = Confidence::HIGH_CONF;
+        const char* ouiVendor = nullptr;
         bool matchedBySsid = false;
         int8_t mine = -1;
         // Ahead of everything, including the evil-twin check: a pwnagotchi
@@ -2155,7 +2178,7 @@ void DetectionEngine::processWiFiQ() {
             // to the SSID prefix (e.g. an Axon/Flock unit in pairing
             // mode, broadcasting from a WiFi module OUI we don't
             // otherwise know) if the OUI itself didn't match anything.
-            t = lookupOui(e.mac, &conf);
+            t = lookupOui(e.mac, &conf, &ouiVendor);
             if (t == DetectionType::UNKNOWN && e.ssid[0]) {
                 t = lookupSsid(e.ssid);
                 matchedBySsid = (t != DetectionType::UNKNOWN);
@@ -2170,11 +2193,6 @@ void DetectionEngine::processWiFiQ() {
         const char* fpv = (!evilTwin && !e.pwnagotchi && !e.drone) ? Field::fpvName(e.ssid) : nullptr;
         if(fpv){t=DetectionType::FPV;conf=Confidence::LOW_CONF;}
         if (t == DetectionType::UNKNOWN) continue;
-        // Disabled types (Settings > DETECTION FILTER) dropped here too
-        // -- same reasoning as postBle()'s guard: the dedupe/merge loop
-        // just below can re-activate and re-count an already-logged
-        // device without ever reaching pushLog().
-        if (!Settings::typeEnabled(t)) continue;
         Detection d;
         memset(&d, 0, sizeof(d));
         memcpy(d.mac, e.mac, 6);
@@ -2208,14 +2226,7 @@ void DetectionEngine::processWiFiQ() {
             const char* name = ssidVendorName(e.ssid);
             if (name) d.vendor = name;
         } else {
-            for (uint16_t k = 0; k < kOuiCount; k++) {
-                if (e.mac[0] == kOuiTable[k].b[0] &&
-                    e.mac[1] == kOuiTable[k].b[1] &&
-                    e.mac[2] == kOuiTable[k].b[2]) {
-                    d.vendor = kOuiTable[k].name();
-                    break;
-                }
-            }
+            d.vendor = ouiVendor;
         }
         if (qualified) { d.vendor = researchMatch.label; d.evidence = MatchEvidence::RESEARCH_COMPOSITE; d.signature = researchMatch.rule; d.evidenceBits = researchMatch.bits; }
         if(fpv){d.vendor=fpv;d.evidence=MatchEvidence::SSID;}
@@ -2225,6 +2236,12 @@ void DetectionEngine::processWiFiQ() {
         d.active = true;
         recordObservation(d);
     }
+}
+
+// Main task, outside the queue lock. Muted observations still enter history.
+bool DetectionEngine::eligibleForQueue(const Detection& d) {
+    return d.conf >= Settings::minConfidence() && !IgnoreList::silenced(d.mac)
+        && Field::allowAlert(d);
 }
 
 void DetectionEngine::pushLog(const Detection& incoming) {

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Field Desk · DNSquachWatch</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1024px;padding:clamp(16px,4vw,56px);background:#0b1020;color:#f1f3ff;font:16px/1.55 system-ui}
+header,nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid #35425a;padding-bottom:18px}
+small,h2,label,code{font:600 13px/1.6 ui-monospace,monospace;letter-spacing:.04em;color:#7ceedf}
+h1{font-size:clamp(36px,7vw,72px);letter-spacing:-.05em;margin:14px 0 0}p{color:#c1c9dc;max-width:72ch}
+button,select,input::file-selector-button{background:#202e46;color:white;border:1px solid #71809c;padding:10px;border-radius:7px;font:inherit;cursor:pointer}
+input{max-width:100%;font:inherit}input::file-selector-button{background:#7ceedf;color:#0b1020;font-weight:bold;margin-right:10px}
+nav{margin:24px 0}select{display:block;min-width:148px}section{padding:18px 22px;background:#141d31;border:1px solid #30405d;border-radius:12px}
+h2{margin:0 0 18px;text-transform:uppercase}.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(325px,100%),1fr));gap:16px;margin:16px 0}
+.row{display:grid;grid-template-columns:100px auto 62px;font:13px monospace;margin-top:9px}.row b{text-align:right}
+i{display:block;background:#293751;border-radius:2px}i span{display:block;background:#7ceedf;height:10px;border-radius:2px}
+#types i span{background:#ffad82}#total{font-size:30px;font-weight:700}#status{color:#ffcb89}
+strong{color:#ffad82}svg{vertical-align:middle}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #ffad82}
+</style>
+<header><small>DNSQUACHWATCH / FIELD DESK</small><small>● LOCAL ONLY</small></header>
+<h1>Radio roll call</h1>
+<p>Open <code>ALERT-HISTORY-v1.5.3.csv</code> from <b>DNSP Readable Logs / Current</b>. Compare sessions and isolate test events. The file stays in this tab. Device names, MACs and location labels stay off the charts.</p>
+<nav><input id="file" type="file" accept=".csv" aria-label="Open alert history"><button id="demo">Try sample data</button><button id="clear">Clear</button></nav>
+<p role="status" id="status">Ready for a history file.</p>
+<main hidden id="results">
+<nav><label>Boot<select id="boot"></select></label>
+<label>Evidence<select id="mode"><option value="0">Unmarked</option><option value="1">Simulated</option><option value="all">Both</option></select></label>
+<label>Radio<select id="radio"><option value="all">Both</option><option value="wifi">Wi-Fi</option><option value="ble">Bluetooth / no channel</option></select></label></nav>
+<section aria-live="polite"><div id="total"></div><div id="summary"></div></section>
+<div class="cols">
+<section><h2>Clues by type</h2><div id="types"></div></section>
+<section><h2>Wi-Fi channels</h2><div id="channels"></div></section>
+</div>
+<section><h2>Signal at detection · dBm</h2><div id="strength"></div></section>
+<p>Radio is inferred from channel. Zero includes Bluetooth and any event without a recorded channel. Each record counts once, including reappearances. Counts depend on scan settings and radio conditions. They cannot establish device totals, distance, intent or channel congestion. Simulation uses the recorded DNSP flag. An unmarked record can still be a test.</p>
+</main>
+<script>
+"use strict";
+// The receiver's safeCsvText replaces commas, quotes and control characters.
+const header="boot,uptime_s,type,mac,rssi,channel,hits,flags,vendor,name,location,simulated,address_provenance,record_id";
+const kinds=new Set("FLOCK|AXON|META|SKIMMER|RAVEN|AIRTAG|DRONE|FPV GEAR|ALPR|CAMERA|SAMSUNG_TAG|GOOGLE_TAG|TILE|RING|DEAUTH|EVIL TWIN|IBEACON|HACKER|MY ALERT|LISTENER".split("|"));
+function parse(text){
+  const lines=text.replace(/^\uFEFF/,"").split(/\r?\n/);
+  if(lines.shift()!==header) throw Error("Choose an unedited DNSP alert history CSV with the simulated column.");
+  const rows=[], seen=new Set();
+  let skipped=0;
+  for(const line of lines){
+    if(!line.trim())continue;
+    const a=line.split(",");
+    if(a.length!==14 || !/^\d{1,5}$/.test(a[0]) || !/^\d+$/.test(a[1]) ||
+       !/^-?\d{1,3}$/.test(a[4]) || +a[4]<-128 || +a[4]>127 ||
+       !/^([0-9]|1[0-4])$/.test(a[5]) || !/^[01]$/.test(a[11]) ||
+       !/^D-\d+-\d+-[a-f\d]{8}(-S1)?$/i.test(a[13]) || seen.has(a[13])) {skipped++;continue;}
+    seen.add(a[13]);
+    rows.push({boot:a[0],type:kinds.has(a[2])?a[2]:"OTHER",rssi:+a[4],ch:+a[5],sim:a[11]});
+  }
+  return {rows,skipped};
+}
+function analyze(rows,boot,mode,radio){
+  const types=new Map(),channels=new Map(),strength=new Map(["-50 or up","-65 to -51","-80 to -66","Below -80","Unknown"].map(k=>[k,0]));
+  let n=0, sim=0, wifi=0;
+  function add(map,k){map.set(k,(map.get(k)||0)+1);}
+  for(const r of rows){
+    if((boot!=="all"&&boot!==r.boot)||(mode!=="all"&&mode!==r.sim)||(radio!=="all"&&radio!==(r.ch?"wifi":"ble")))continue;
+    n++;sim+=+r.sim;add(types,r.type);
+    if(r.ch){wifi++;add(channels,r.ch);}
+    const v=r.rssi;
+    add(strength,v>=0||v===-128?"Unknown":v>=-50?"-50 or up":v>=-65?"-65 to -51":v>=-80?"-80 to -66":"Below -80");
+  }
+  return {n,sim,wifi,types,channels,strength};
+}
+function demo(){
+  return header+"\n"+Array.from({length:96},(_,i)=>[41+i%3,i*8,["AIRTAG","META","CAMERA","DRONE","RING"][i%5],"",-38-i%56,[0,6,1,0,11,6,0][i%7],1,0,"","","",+(i%4===0),"","D-41-"+i+"-abcdef12"].join(",")).join("\n");
+}
+</script>
+<script>
+const el=id=>document.getElementById(id);
+let data=[], generation=0;
+function bars(id,pairs){
+  const target=el(id);target.replaceChildren();
+  const peak=Math.max(1,...pairs.map(p=>p[1]));
+  if(!pairs.length)target.textContent="No records in this selection.";
+  for(const [title,count] of pairs){
+    const row=document.createElement("div"), track=document.createElement("i"), bar=document.createElement("span"), num=document.createElement("b");
+    row.className="row";bar.style.width=(100*count/peak)+"%";track.append(bar);num.textContent=count;
+    row.append(String(title),track,num);target.append(row);
+  }
+}
+function render(){
+  const a=analyze(data,el("boot").value,el("mode").value,el("radio").value);
+  el("total").textContent=a.n+" records · "+a.types.size+" types";
+  el("summary").textContent=a.wifi+" Wi-Fi  /  "+(a.n-a.wifi)+" Bluetooth or no channel  /  "+a.sim+" marked simulated";
+  bars("types",[...a.types].sort((a,b)=>b[1]-a[1]));
+  bars("channels",[...a.channels].sort((a,b)=>a[0]-b[0]).map(([c,n])=>["CH "+c,n]));
+  bars("strength",[...a.strength]);
+}
+function reset(){
+  generation++;data=[];el("results").hidden=true;el("file").value="";el("boot").replaceChildren();
+  el("mode").value="0";el("radio").value="all";el("status").textContent="Ready for a history file.";render();
+}
+function load(text,label){
+  const result=parse(text);data=result.rows;
+  const boot=el("boot");boot.add(new Option("All boots","all"));
+  for(const b of new Set(data.map(r=>r.boot)))boot.add(new Option("Boot "+b,b));
+  el("status").textContent=label+" · "+data.length+" records loaded · "+result.skipped+" duplicate or invalid rows skipped";
+  el("results").hidden=false;render();
+}
+el("file").onchange=async()=>{
+  const file=el("file").files[0];if(!file)return;
+  reset();const id=generation;
+  if(file.size>32*1024*1024){el("status").textContent="Choose a smaller history file (32 MiB maximum).";return;}
+  el("status").textContent="Reading locally…";
+  try{const text=await file.text();if(id===generation)load(text,"Card history");}
+  catch(e){if(id===generation) el("status").textContent=e.message;}
+};
+el("demo").onclick=()=>{reset();load(demo(),"SAMPLE DATA");};
+el("clear").onclick=reset;
+for(const id of ["boot","mode","radio"])el(id).onchange=render;
+</script>
+</html>

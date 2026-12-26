@@ -2,7 +2,7 @@
 
 Download and extract the current ST7789-80MHz kit from [firmware downloads](../../firmware/README.md). Active receiver releases target the classic 2.8-inch ST7789 CYD. ILI9341 receiver support has been removed; see [hardware scope](HARDWARE.md). The four binaries are together at the top of the extracted folder. Firmware is flashed to the ESP32; esptool does not copy anything onto microSD.
 
-For v2.0.x, extract the [separate microSD-content ZIP](../../firmware/v2.0.0/DNSquachWatch-v2.0.0-microSD-content.zip). Copy its **DNSP Content** folder to the card root. Everything is under **/DNSP Content/v2.0/**: guides, fonts, translations, the installation document, extended prose, dialogue and the companion art pack. Copy the entire folder, including **packs/**. Older folders can be kept or archived, but v2.0 does not read them. Eject safely and insert with the CYD powered off. Missing content does not prevent boot, scanning or essential recovery; extended prose has concise built-in fallbacks, and the companion requires its valid art pack.
+For v2.0.x and v2.1.x, keep your existing v2.0 card. For a new card, extract the [separate microSD-content ZIP](../../firmware/v2.0.0/DNSquachWatch-v2.0.0-microSD-content.zip). Copy its **DNSP Content** folder to the card root. Everything is under **/DNSP Content/v2.0/**: guides, fonts, translations, the installation document, extended prose, dialogue and the companion art pack. Copy the entire folder, including **packs/**. Older folders can be kept or archived, but v2.0 does not read them. Eject safely and insert with the CYD powered off. Missing content does not prevent boot, scanning or essential recovery; extended prose has concise built-in fallbacks, and the companion requires its valid art pack.
 
 ## Manual flashing
 
@@ -43,7 +43,7 @@ Full erase removes all onboard flash contents, including PIN and duress settings
 
 ## Updates
 
-When updating from older firmware to v2.0.0, use USB plus the updated card files: older receivers reject the new signed content contract.
+When upgrading from 1.x, use USB plus the v2.0 card files. Older receivers reject the changed signed content contract.
 
 The device uses DNSP's public repository and checks the firmware's DNSP signature and matching board target. Card content is installed manually, never fetched by the device. For future signed releases, keep the private signing key offline and use tools/sign_firmware.py; publish only images, signatures and public manifests under ota/. Do not commit private keys. Older DNSP boards using the upstream public key need this USB installation to trust DNSP-signed updates.
 

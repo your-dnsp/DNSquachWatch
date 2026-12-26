@@ -125,6 +125,7 @@ static const uint32_t DEFAULT_OFF = (1u << (uint8_t)DetectionType::LISTENER) | (
 // and bit 16 does not exist in a uint16_t -- the shift is undefined and the
 // last type silently loses its switch. NVS has always stored this through
 // putUInt/getUInt, so the saved format is unchanged and nothing migrates.
+static bool s_recorders = true;
 static uint32_t    s_typeMask = 0;
 // MEDIUM (85%). Only ever consulted on a board that has never been told
 // otherwise -- anyone who has touched the SIZE row has a stored value and
@@ -741,6 +742,7 @@ void load() {
     uint32_t allTypesOn = 0;
     for (uint8_t t = 1; t < (uint8_t)DetectionType::COUNT; t++) allTypesOn |= (1u << t);
     allTypesOn &= ~DEFAULT_OFF;
+    s_recorders = s_prefs.getBool("recorders",true);
     s_typeMask = s_prefs.getUInt("typemask", allTypesOn);
     // A mask saved by an older build only has bits for the types that
     // existed then, so every type added since would come back OFF for
@@ -1346,6 +1348,16 @@ bool typeEnabled(DetectionType t) {
     // empty list matches nothing.
     if (t == DetectionType::MINE) return true;
     return (s_typeMask & (1u << idx)) != 0;
+}
+
+bool recordersEnabled() { return s_recorders; }
+void toggleRecorders() {
+    s_recorders = !s_recorders;
+    s_prefs.putBool("recorders",s_recorders);
+}
+bool wanted(const Detection& d) {
+    return d.type == DetectionType::LISTENER && d.vendor && !strcmp(d.vendor,"PLAUD")
+        ? s_recorders : typeEnabled(d.type);
 }
 
 void toggleType(DetectionType t) {

@@ -19,6 +19,7 @@ enum Page : uint8_t {
     ALERT_HISTORY_SCAN, ALERT_HISTORY_SYSTEM, SCAN_PROFILES, SCAN_CUSTOM, SCAN_COMPARE
 };
 void openPage(Page);
+void sampleRadio(uint32_t now, const DetectionEngine& eng);
 #if !defined(ARDUINO_ARCH_ESP32)
 uint32_t drawCount();
 #endif

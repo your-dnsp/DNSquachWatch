@@ -10,8 +10,8 @@ static int g_scroll = 0;
 
 // Real types only (1..COUNT-1) -- UNKNOWN is the "matched something but
 // not a specific brand" fallback, not a type someone would toggle off.
-static uint8_t rowCount() { return (uint8_t)DetectionType::COUNT - 2; }
-static DetectionType rowType(uint8_t i) { return (DetectionType)(i + 1); }
+static uint8_t rowCount() { return CATALOGUE_N + 1; }
+static DetectionType rowType(uint8_t i) { return i == CATALOGUE_N ? DETFILTER_RECORDERS : catalogueAt(i); }
 
 // Same fixed-height-at-size-2 approach Settings uses -- needs a live
 // TFT_eSPI& since it depends on actual font metrics, shared by drawing
@@ -37,12 +37,12 @@ void uiDetFilterScroll(int delta) {
 }
 
 static void drawRow(TFT_eSPI& t, int w, int y, int hgt, DetectionType type) {
-    bool on = Settings::typeEnabled(type);
+    bool on = type == DETFILTER_RECORDERS ? Settings::recordersEnabled() : Settings::typeEnabled(type);
     Theme::drawListRowPanel(t, w, y, hgt);
     Theme::menuFontOn(t, false);   // FONTS > MENUS
     t.setTextColor(Theme::AMBER, Theme::BG);
     t.setCursor(8, y + (hgt - t.fontHeight()) / 2);
-    t.print(detectionTypeName(type));
+    t.print(type == DETFILTER_RECORDERS ? "RECORDER" : detectionTypeName(type));
 
     const char* value = on ? "ON" : "OFF";
     t.setTextColor(on ? Theme::WHITE : Theme::RED, Theme::BG);
@@ -58,39 +58,7 @@ void uiDetFilterTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng) {
     int top, bodyBottom, rowH;
     computeGeom(t, h, top, bodyBottom, rowH);
 
-    // Same dimmed-background-behind-the-list treatment Settings uses,
-    // for the same reason: a plain fill would just be a flat rectangle,
-    // this way the screen still feels alive underneath the rows. No
-    // spectrum background here -- it wants a live DetectionEngine& this
-    // screen doesn't have and isn't worth threading through just for a
-    // toggle list's backdrop.
-    Theme::Palette saved = Theme::dimPaletteForOverlay(179);
-        // The background starts at the TOP OF THE SCREEN, not at the body's own
-    // top. Those first sixteen rows used to be the title bar's; nothing owns
-    // them now except the two corner buttons, which draw their own opaque
-    // boxes over whatever is behind them. Leaving the animation to start
-    // below them left a flat dead strip across the top of this screen --
-    // the same relic CLEAR had, and the same fix.
-    //
-    // Only the BACKGROUND moves. Everything else on this screen still
-    // begins where it did, so no content shifts.
-    const int bgTop = 0;
-if (!Theme::stillBackdrop(t)) switch (Settings::background()) {
-        case Settings::Background::STARFIELD: Theme::drawStarfield(t, now, bgTop, bodyBottom); break;
-        case Settings::Background::TOASTERS:   Theme::drawFlyingToasters(t, now, bgTop, bodyBottom); break;
-        case Settings::Background::AQUARIUM:   Theme::drawAquarium(t, now, bgTop, bodyBottom); break;
-        case Settings::Background::TERMINAL:   Theme::drawTerminalLog(t, now, bgTop, bodyBottom); break;
-        case Settings::Background::FIREFLIES:  Theme::drawFireflies(t, now, bgTop, bodyBottom); break;
-        case Settings::Background::FIRE:       Theme::drawFire(t, now, bgTop, bodyBottom); break;
-        case Settings::Background::SNOWFALL:   Theme::drawSnowfall(t, now, bgTop, bodyBottom); break;
-        case Settings::Background::SPECTRUM:   Theme::drawGibson(t, now, bgTop, bodyBottom, eng); break;
-        case Settings::Background::SYNTHWAVE: Theme::drawSynthwave(t, now, bgTop, bodyBottom); break;
-        case Settings::Background::ALLEY:     Theme::drawAlley(t, now, bgTop, bodyBottom); break;
-        // Fills rather than skips -- see the note in drawActiveBackground.
-        case Settings::Background::BLACK:      t.fillRect(0, bgTop, t.width(), bodyBottom - bgTop, Theme::BG); break;
-        default:                               Theme::drawDigitalRain(t, now, bgTop, bodyBottom, true); break;
-    }
-    Theme::restorePalette(saved);
+    Theme::drawMenuBackground(t, now, bodyBottom, eng);
 
     Theme::drawTitleBar(t, ">> DETECTION FILTER <<");
     Theme::drawListHeading(t, "TYPE FILTER", Theme::AMBER);
