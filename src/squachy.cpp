@@ -1,4 +1,5 @@
 #include "paint.h"
+#include "animation_time.h"
 // SquachWatch-CYD — Squachy implementation
 #include "squachy.h"
 #include "model_units.h"
@@ -205,7 +206,7 @@ static const char* const IDLE_LINES[] = {
     ExtendedText::Ref<0x021A>::text,
 };
 
-static const char* const ENCOURAGE_LINES[] = {
+static constexpr ExtendedText::SpeechToken ENCOURAGE_LINES[] = {
     ExtendedText::Ref<0x0088>::text,
     ExtendedText::Ref<0x0089>::text,
     ExtendedText::Ref<0x008A>::text,
@@ -216,7 +217,7 @@ static const char* const ENCOURAGE_LINES[] = {
     ExtendedText::Ref<0x008F>::text,
 };
 
-static const char* const BORED_LINES[] = {
+static constexpr ExtendedText::SpeechToken BORED_LINES[] = {
     ExtendedText::Ref<0x0090>::text,
     ExtendedText::Ref<0x0091>::text,
     ExtendedText::Ref<0x0092>::text,
@@ -226,7 +227,7 @@ static const char* const BORED_LINES[] = {
 // Biased in for a while after real detection activity, instead of the
 // usual idle pool — see s_activityHeat. Makes idle chatter read as
 // connected to what the device is actually doing.
-static const char* const ALERT_MOOD_LINES[] = {
+static constexpr ExtendedText::SpeechToken ALERT_MOOD_LINES[] = {
     ExtendedText::Ref<0x0094>::text,
     ExtendedText::Ref<0x0095>::text,
     ExtendedText::Ref<0x0096>::text,
@@ -234,7 +235,7 @@ static const char* const ALERT_MOOD_LINES[] = {
 };
 
 // The opposite bias — a long stretch of nothing at all.
-static const char* const RELAXED_MOOD_LINES[] = {
+static constexpr ExtendedText::SpeechToken RELAXED_MOOD_LINES[] = {
     ExtendedText::Ref<0x0098>::text,
     ExtendedText::Ref<0x0099>::text,
     ExtendedText::Ref<0x009A>::text,
@@ -249,7 +250,7 @@ static const char* const WALK_LINES[] = {
     ExtendedText::Ref<0x009E>::text,
 };
 
-static const char* const DANCE_LINES[] = {
+static constexpr ExtendedText::SpeechToken DANCE_LINES[] = {
     ExtendedText::Ref<0x009F>::text,
     ExtendedText::Ref<0x00A0>::text,
     ExtendedText::Ref<0x00A1>::text,
@@ -310,19 +311,19 @@ static const char* const CLOSEST_LINES[] = {
 };
 
 // You keep opening the LOG. He would say if there were anything.
-static const char* const CHECKING_LINES[] = {
+static constexpr ExtendedText::SpeechToken CHECKING_LINES[] = {
     ExtendedText::Ref<0x00A6>::text,
     ExtendedText::Ref<0x00A7>::text,
     ExtendedText::Ref<0x00A8>::text,
 };
 // A whole day without a poke.
-static const char* const IGNORED_LINES[] = {
+static constexpr ExtendedText::SpeechToken IGNORED_LINES[] = {
     ExtendedText::Ref<0x00A9>::text,
     ExtendedText::Ref<0x00AA>::text,
     ExtendedText::Ref<0x00AB>::text,
 };
 
-static const char* const PERSISTENT_LINES[] = {
+static constexpr ExtendedText::SpeechToken PERSISTENT_LINES[] = {
     ExtendedText::Ref<0x00AC>::text,
     ExtendedText::Ref<0x00AD>::text,
     ExtendedText::Ref<0x00AE>::text,
@@ -356,12 +357,12 @@ static const char* const ONBOARD_LINES[] = {
 static const uint8_t  ONBOARD_N        = sizeof(ONBOARD_LINES) / sizeof(ONBOARD_LINES[0]);
 static const uint32_t ONBOARD_STEP_MS  = 11000; // auto-advances if nobody taps
 
-static const char* const LOG_OPEN_LINES[] = {
+static constexpr ExtendedText::SpeechToken LOG_OPEN_LINES[] = {
     ExtendedText::Ref<0x00B0>::text,
     ExtendedText::Ref<0x00B1>::text,
 };
 
-static const char* const LOG_CLEAR_LINES[] = {
+static constexpr ExtendedText::SpeechToken LOG_CLEAR_LINES[] = {
     ExtendedText::Ref<0x00B2>::text,
 };
 // Counted rather than hard-coded at the call site. pick() indexes with
@@ -369,7 +370,7 @@ static const char* const LOG_CLEAR_LINES[] = {
 // off the end -- which removing a line from this pool would have done.
 static const uint8_t LOG_CLEAR_N = sizeof(LOG_CLEAR_LINES) / sizeof(LOG_CLEAR_LINES[0]);
 
-static const char* const ROTATE_LINES[] = {
+static constexpr ExtendedText::SpeechToken ROTATE_LINES[] = {
     ExtendedText::Ref<0x00B3>::text,
     ExtendedText::Ref<0x00B4>::text,
     ExtendedText::Ref<0x00B5>::text,
@@ -377,7 +378,7 @@ static const char* const ROTATE_LINES[] = {
 
 // Tap-to-pet reactions — a minority get the milestone treatment below
 // instead (see PET_MILESTONES).
-static const char* const PET_LINES[] = {
+static constexpr ExtendedText::SpeechToken PET_LINES[] = {
     ExtendedText::Ref<0x00B6>::text,
     ExtendedText::Ref<0x00B7>::text,
     ExtendedText::Ref<0x00B8>::text,
@@ -402,7 +403,7 @@ static const char* const PET_LINES[] = {
 
 // A stationary press-and-hold reads as more deliberate than a quick
 // tap -- a beat longer, a bit more sincere, still self-aware about it.
-static const char* const HELD_LINES[] = {
+static constexpr ExtendedText::SpeechToken HELD_LINES[] = {
     ExtendedText::Ref<0x00CA>::text,
     ExtendedText::Ref<0x00CB>::text,
     ExtendedText::Ref<0x00CC>::text,
@@ -414,7 +415,7 @@ static const char* const HELD_LINES[] = {
 // An actual dragging/stroking touch is the most affectionate of the
 // three gestures -- leans further into "genuinely enjoying this" than
 // PET_LINES or HELD_LINES do.
-static const char* const PETTING_LINES[] = {
+static constexpr ExtendedText::SpeechToken PETTING_LINES[] = {
     ExtendedText::Ref<0x00D0>::text,
     ExtendedText::Ref<0x00D1>::text,
     ExtendedText::Ref<0x00D2>::text,
@@ -433,7 +434,7 @@ static const char* const PETTING_LINES[] = {
 //
 // Deliberately more lines than the other pools. A reassurance you see twice
 // a minute for hours has to not wear out, and four would.
-static const char* const WATCHING_LINES[] = {
+static constexpr ExtendedText::SpeechToken WATCHING_LINES[] = {
     ExtendedText::Ref<0x00D6>::text,
     ExtendedText::Ref<0x00D7>::text,
     ExtendedText::Ref<0x00D8>::text,
@@ -447,7 +448,7 @@ static const char* const WATCHING_LINES[] = {
 };
 static const uint8_t WATCHING_N = sizeof(WATCHING_LINES) / sizeof(WATCHING_LINES[0]);
 
-static const char* const SLEEPY_LINES[] = {
+static constexpr ExtendedText::SpeechToken SLEEPY_LINES[] = {
     ExtendedText::Ref<0x00E0>::text,
     ExtendedText::Ref<0x00E1>::text,
     ExtendedText::Ref<0x00E2>::text,
@@ -456,7 +457,7 @@ static const char* const SLEEPY_LINES[] = {
 
 // A few over-the-top lines for the rare full "party mode" flourish
 // (see s_legendary below) — bigger occasion than the plain shimmer.
-static const char* const PARTY_LINES[] = {
+static constexpr ExtendedText::SpeechToken PARTY_LINES[] = {
     ExtendedText::Ref<0x00E4>::text,
     ExtendedText::Ref<0x00E5>::text,
     ExtendedText::Ref<0x00E6>::text,
@@ -467,7 +468,7 @@ static const char* const PARTY_LINES[] = {
 // alarming things in a level tone and ordinary things as if they were the
 // end of the world, ornate mock-oaths, tangents that go nowhere on purpose,
 // and a gleeful streak underneath it. Written new; the rhythm is the debt.
-static const char* const NOIR_LINES[] = {
+static constexpr ExtendedText::SpeechToken NOIR_LINES[] = {
     ExtendedText::Ref<0x00E8>::text,
     ExtendedText::Ref<0x00E9>::text,
     ExtendedText::Ref<0x00EA>::text,
@@ -962,7 +963,8 @@ static const uint32_t NAP_DURATION_MS = 60000;
 static uint32_t       s_napStart = 0;
 static uint32_t       s_napCooldownUntil = 0;
 
-static const char* pick(const char* const* arr, int n) {
+template<class Line>
+static const char* pick(const Line* arr, int n) {
     return arr[random(0, n)];
 }
 
@@ -1036,95 +1038,95 @@ static uint32_t       MIN_BUBBLE_MS = 5000;
 
 // Curated, cycle-through options rather than free-text entry — there's
 // no keyboard UI on this device worth building just for a nickname.
-static const char* const STRETCH_LINES[] = {
+static constexpr ExtendedText::SpeechToken STRETCH_LINES[] = {
     ExtendedText::Ref<0x00F8>::text,
     ExtendedText::Ref<0x00F9>::text,
     ExtendedText::Ref<0x00FA>::text,
     ExtendedText::Ref<0x021B>::text,
 };
-static const char* const GUM_LINES[] = {
+static constexpr ExtendedText::SpeechToken GUM_LINES[] = {
     ExtendedText::Ref<0x021C>::text,
     ExtendedText::Ref<0x00FB>::text,
     ExtendedText::Ref<0x00FC>::text,
     ExtendedText::Ref<0x00FD>::text,
 };
-static const char* const LEAN_LINES[] = {
+static constexpr ExtendedText::SpeechToken LEAN_LINES[] = {
     ExtendedText::Ref<0x00FE>::text,
     ExtendedText::Ref<0x00FF>::text,
     ExtendedText::Ref<0x021D>::text,
     ExtendedText::Ref<0x0100>::text,
 };
-static const char* const TRIP_LINES[] = {
+static constexpr ExtendedText::SpeechToken TRIP_LINES[] = {
     ExtendedText::Ref<0x0101>::text,
     ExtendedText::Ref<0x0102>::text,
     ExtendedText::Ref<0x0103>::text,
     ExtendedText::Ref<0x0104>::text,
 };
-static const char* const SHAKE_LINES[] = {
+static constexpr ExtendedText::SpeechToken SHAKE_LINES[] = {
     ExtendedText::Ref<0x0105>::text,
     ExtendedText::Ref<0x0106>::text,
     ExtendedText::Ref<0x021E>::text,
 };
-static const char* const BACK_LINES[] = {
+static constexpr ExtendedText::SpeechToken BACK_LINES[] = {
     ExtendedText::Ref<0x0107>::text,
     ExtendedText::Ref<0x0108>::text,
     ExtendedText::Ref<0x0109>::text,
     ExtendedText::Ref<0x010A>::text,
 };
-static const char* const SIT_LINES[] = {
+static constexpr ExtendedText::SpeechToken SIT_LINES[] = {
     ExtendedText::Ref<0x021F>::text,
     ExtendedText::Ref<0x010B>::text,
     ExtendedText::Ref<0x010C>::text,
     ExtendedText::Ref<0x010D>::text,
 };
-static const char* const TICKLE_HEAD_LINES[] = {
+static constexpr ExtendedText::SpeechToken TICKLE_HEAD_LINES[] = {
     ExtendedText::Ref<0x010E>::text,
     ExtendedText::Ref<0x010F>::text,
     ExtendedText::Ref<0x0110>::text,
 };
-static const char* const TICKLE_BELLY_LINES[] = {
+static constexpr ExtendedText::SpeechToken TICKLE_BELLY_LINES[] = {
     ExtendedText::Ref<0x0111>::text,
     ExtendedText::Ref<0x0112>::text,
     ExtendedText::Ref<0x0113>::text,
 };
-static const char* const TICKLE_FEET_LINES[] = {
+static constexpr ExtendedText::SpeechToken TICKLE_FEET_LINES[] = {
     ExtendedText::Ref<0x0220>::text,
     ExtendedText::Ref<0x0114>::text,
     ExtendedText::Ref<0x0115>::text,
 };
-static const char* const THROW_LINES[] = {
+static constexpr ExtendedText::SpeechToken THROW_LINES[] = {
     ExtendedText::Ref<0x0221>::text,
     ExtendedText::Ref<0x0222>::text,
     ExtendedText::Ref<0x0116>::text,
     ExtendedText::Ref<0x0223>::text,
     ExtendedText::Ref<0x0117>::text,
 };
-static const char* const LAND_LINES[] = {
+static constexpr ExtendedText::SpeechToken LAND_LINES[] = {
     ExtendedText::Ref<0x0224>::text,
     ExtendedText::Ref<0x0118>::text,
     ExtendedText::Ref<0x0119>::text,
 };
-static const char* const DIZZY_LINES[] = {
+static constexpr ExtendedText::SpeechToken DIZZY_LINES[] = {
     ExtendedText::Ref<0x011A>::text,
     ExtendedText::Ref<0x011B>::text,
     ExtendedText::Ref<0x011C>::text,
     ExtendedText::Ref<0x011D>::text,
 };
-static const char* const FLICK_LINES[] = {
+static constexpr ExtendedText::SpeechToken FLICK_LINES[] = {
     ExtendedText::Ref<0x0225>::text,
     ExtendedText::Ref<0x0226>::text,
     ExtendedText::Ref<0x011E>::text,
     ExtendedText::Ref<0x0227>::text,
 };
 
-static const char* const DUCK_LINES[] = {
+static constexpr ExtendedText::SpeechToken DUCK_LINES[] = {
     ExtendedText::Ref<0x011F>::text,
     ExtendedText::Ref<0x0120>::text,
     ExtendedText::Ref<0x0121>::text,
     ExtendedText::Ref<0x0122>::text,
     ExtendedText::Ref<0x0123>::text,
 };
-static const char* const JUGGLE_LINES[] = {
+static constexpr ExtendedText::SpeechToken JUGGLE_LINES[] = {
     ExtendedText::Ref<0x0124>::text,
     ExtendedText::Ref<0x0125>::text,
     ExtendedText::Ref<0x0126>::text,
@@ -2701,57 +2703,57 @@ static void say(const char* line, uint32_t ms);
 // ---- the clock's lines ---------------------------------------------------
 // Only ever spoken when the real clock is set (see clock.h). Nothing here
 // changes how he looks: the hour changes what he says, not what he is.
-static const char* const EARLY_LINES[] = {      // five to eight
+static constexpr ExtendedText::SpeechToken EARLY_LINES[] = {      // five to eight
     ExtendedText::Ref<0x014C>::text,
     ExtendedText::Ref<0x014D>::text,
     ExtendedText::Ref<0x014E>::text,
     ExtendedText::Ref<0x014F>::text,
 };
-static const char* const MORNING_LINES[] = {    // eight to eleven
+static constexpr ExtendedText::SpeechToken MORNING_LINES[] = {    // eight to eleven
     ExtendedText::Ref<0x0150>::text,
     ExtendedText::Ref<0x0151>::text,
     ExtendedText::Ref<0x0152>::text,
     ExtendedText::Ref<0x0153>::text,
 };
-static const char* const LUNCH_LINES[] = {      // eleven to two
+static constexpr ExtendedText::SpeechToken LUNCH_LINES[] = {      // eleven to two
     ExtendedText::Ref<0x0154>::text,
     ExtendedText::Ref<0x0155>::text,
     ExtendedText::Ref<0x0156>::text,
     ExtendedText::Ref<0x0157>::text,
 };
-static const char* const SLUMP_LINES[] = {      // two to five
+static constexpr ExtendedText::SpeechToken SLUMP_LINES[] = {      // two to five
     ExtendedText::Ref<0x0158>::text,
     ExtendedText::Ref<0x0159>::text,
     ExtendedText::Ref<0x015A>::text,
     ExtendedText::Ref<0x015B>::text,
 };
-static const char* const EVENING_LINES[] = {    // five to nine
+static constexpr ExtendedText::SpeechToken EVENING_LINES[] = {    // five to nine
     ExtendedText::Ref<0x015C>::text,
     ExtendedText::Ref<0x015D>::text,
     ExtendedText::Ref<0x015E>::text,
     ExtendedText::Ref<0x015F>::text,
 };
-static const char* const NIGHT_LINES[] = {      // nine to eleven
+static constexpr ExtendedText::SpeechToken NIGHT_LINES[] = {      // nine to eleven
     ExtendedText::Ref<0x0160>::text,
     ExtendedText::Ref<0x0161>::text,
     ExtendedText::Ref<0x0162>::text,
     ExtendedText::Ref<0x0163>::text,
 };
-static const char* const LATE_LINES[] = {       // eleven to five
+static constexpr ExtendedText::SpeechToken LATE_LINES[] = {       // eleven to five
     ExtendedText::Ref<0x0164>::text,
     ExtendedText::Ref<0x0165>::text,
     ExtendedText::Ref<0x0166>::text,
     ExtendedText::Ref<0x0167>::text,
 };
-static const char* const MONDAY_LINES[] = {
+static constexpr ExtendedText::SpeechToken MONDAY_LINES[] = {
     ExtendedText::Ref<0x0168>::text,
     ExtendedText::Ref<0x0169>::text,
 };
-static const char* const FRIDAY_LINES[] = {
+static constexpr ExtendedText::SpeechToken FRIDAY_LINES[] = {
     ExtendedText::Ref<0x016A>::text,
     ExtendedText::Ref<0x016B>::text,
 };
-static const char* const WEEKEND_LINES[] = {
+static constexpr ExtendedText::SpeechToken WEEKEND_LINES[] = {
     ExtendedText::Ref<0x016C>::text,
     ExtendedText::Ref<0x016D>::text,
     ExtendedText::Ref<0x016E>::text,
@@ -3359,7 +3361,7 @@ static const char* const SCAN_EMPTY_LINES[] = {
     ExtendedText::Ref<0x0171>::text,
     "Not a peep.",
 };
-static const char* const SCAN_FOUND_LINES[] = {
+static constexpr ExtendedText::SpeechToken SCAN_FOUND_LINES[] = {
     ExtendedText::Ref<0x0172>::text,
     ExtendedText::Ref<0x0173>::text,
     ExtendedText::Ref<0x0174>::text,
@@ -3371,7 +3373,7 @@ static const char* const SCAN_FOUND_LINES[] = {
 // you sweep by hand.
 static const char* const HUNT_STARTED_LINE =
     "No compass. Turn your body -- weaker means it's behind you.";
-static const char* const HUNT_FIRST_SIGNAL_LINES[] = {
+static constexpr ExtendedText::SpeechToken HUNT_FIRST_SIGNAL_LINES[] = {
     ExtendedText::Ref<0x0175>::text,
     ExtendedText::Ref<0x0176>::text,
     ExtendedText::Ref<0x0177>::text,
@@ -3382,18 +3384,18 @@ static const char* const HUNT_WARMER_LINES[] = {
     ExtendedText::Ref<0x0179>::text,
     ExtendedText::Ref<0x017A>::text,
 };
-static const char* const HUNT_COLDER_LINES[] = {
+static constexpr ExtendedText::SpeechToken HUNT_COLDER_LINES[] = {
     ExtendedText::Ref<0x017B>::text,
     ExtendedText::Ref<0x017C>::text,
     ExtendedText::Ref<0x017D>::text,
     ExtendedText::Ref<0x017E>::text,
 };
-static const char* const HUNT_HOT_LINES[] = {
+static constexpr ExtendedText::SpeechToken HUNT_HOT_LINES[] = {
     ExtendedText::Ref<0x017F>::text,
     ExtendedText::Ref<0x0180>::text,
     ExtendedText::Ref<0x0181>::text,
 };
-static const char* const HUNT_STALLED_LINES[] = {
+static constexpr ExtendedText::SpeechToken HUNT_STALLED_LINES[] = {
     ExtendedText::Ref<0x0182>::text,
     ExtendedText::Ref<0x0183>::text,
     ExtendedText::Ref<0x0184>::text,
@@ -3401,7 +3403,7 @@ static const char* const HUNT_STALLED_LINES[] = {
 
 // Flavor pool for the rare idle Mood::WINK flourish -- a brief
 // fourth-wall break, see its branch in the idle-mood roll below.
-static const char* const WINK_LINES[] = {
+static constexpr ExtendedText::SpeechToken WINK_LINES[] = {
     ExtendedText::Ref<0x0185>::text,
     ExtendedText::Ref<0x0186>::text,
     ExtendedText::Ref<0x0187>::text,
@@ -3433,7 +3435,7 @@ bool visiting() { return s_visiting; }
 bool dancing() { return mood == Mood::DANCE; }
 void setListening(bool v) { s_listening = v; }
 
-static const char* const MEET_HOST_LINES[] = {
+static constexpr ExtendedText::SpeechToken MEET_HOST_LINES[] = {
     ExtendedText::Ref<0x0228>::text,
     ExtendedText::Ref<0x0229>::text,
     ExtendedText::Ref<0x022A>::text,
@@ -3795,7 +3797,7 @@ static bool ctxPick(uint32_t seed) {
 // drawing from their own bank independently is precisely the thing the
 // paired table above replaced, and leaving the old pools in as a fallback
 // would only mean a path that can still produce it.
-static const char* const PART_HOST_LINES[] = {
+static constexpr ExtendedText::SpeechToken PART_HOST_LINES[] = {
     ExtendedText::Ref<0x024A>::text,
     ExtendedText::Ref<0x024B>::text,
     ExtendedText::Ref<0x024C>::text,
@@ -3910,13 +3912,13 @@ uint32_t lastShockAt() { return s_dtStart; }
 // The dance-off's call and answer, and what the guest says when a scare
 // catches up with them. Four apiece: these come round once in a minute or
 // two, not every beat, so four does not wear thin the way a banter pool would.
-static const char* const DANCE_CALLS[] = {
+static constexpr ExtendedText::SpeechToken DANCE_CALLS[] = {
     ExtendedText::Ref<0x025C>::text, ExtendedText::Ref<0x025D>::text, ExtendedText::Ref<0x025E>::text, ExtendedText::Ref<0x025F>::text,
 };
 static const char* const DANCE_REPLIES[] = {
     "Hold my pelt.", "Oh, it's ON.", "Amateur hour.", "My turn.",
 };
-static const char* const SCARE_LINES[] = {
+static constexpr ExtendedText::SpeechToken SCARE_LINES[] = {
     ExtendedText::Ref<0x0260>::text, ExtendedText::Ref<0x0261>::text, ExtendedText::Ref<0x0262>::text, ExtendedText::Ref<0x0263>::text,
 };
 
@@ -3926,16 +3928,16 @@ const char* visitScareLine(uint32_t seed)  { return SCARE_LINES[seed % 4]; }
 
 // A returning visitor, rock-paper-scissors, snowballs, and waking up. Small
 // pools for the same reason as the dance-off's: these come round rarely.
-static const char* const FRIEND_HELLOS[] = {
+static constexpr ExtendedText::SpeechToken FRIEND_HELLOS[] = {
     ExtendedText::Ref<0x0264>::text, ExtendedText::Ref<0x0265>::text, ExtendedText::Ref<0x0266>::text, ExtendedText::Ref<0x0267>::text,
 };
-static const char* const RPS_CALLS[] = {
+static constexpr ExtendedText::SpeechToken RPS_CALLS[] = {
     ExtendedText::Ref<0x0268>::text, ExtendedText::Ref<0x0269>::text, ExtendedText::Ref<0x026A>::text, ExtendedText::Ref<0x026B>::text,
 };
-static const char* const RPS_WIN[]  = { ExtendedText::Ref<0x026C>::text, ExtendedText::Ref<0x026D>::text, ExtendedText::Ref<0x026E>::text };
-static const char* const RPS_LOSE[] = { ExtendedText::Ref<0x026F>::text, ExtendedText::Ref<0x0270>::text, ExtendedText::Ref<0x0271>::text };
-static const char* const RPS_TIE[]  = { ExtendedText::Ref<0x0272>::text, ExtendedText::Ref<0x0273>::text, ExtendedText::Ref<0x0274>::text };
-static const char* const SNOW_CALLS[] = { ExtendedText::Ref<0x0275>::text, ExtendedText::Ref<0x0276>::text, ExtendedText::Ref<0x0277>::text, ExtendedText::Ref<0x0278>::text };
+static constexpr ExtendedText::SpeechToken RPS_WIN[]  = { ExtendedText::Ref<0x026C>::text, ExtendedText::Ref<0x026D>::text, ExtendedText::Ref<0x026E>::text };
+static constexpr ExtendedText::SpeechToken RPS_LOSE[] = { ExtendedText::Ref<0x026F>::text, ExtendedText::Ref<0x0270>::text, ExtendedText::Ref<0x0271>::text };
+static constexpr ExtendedText::SpeechToken RPS_TIE[]  = { ExtendedText::Ref<0x0272>::text, ExtendedText::Ref<0x0273>::text, ExtendedText::Ref<0x0274>::text };
+static constexpr ExtendedText::SpeechToken SNOW_CALLS[] = { ExtendedText::Ref<0x0275>::text, ExtendedText::Ref<0x0276>::text, ExtendedText::Ref<0x0277>::text, ExtendedText::Ref<0x0278>::text };
 static const char* const SNOW_REPLIES[] = {
     "Oh, it's ON.", "You'll pay for that.", "Cold! COLD!", "My turn.",
 };
@@ -3943,7 +3945,7 @@ static const char* const SNOW_REPLIES[] = {
 uint32_t visitFriendHello(uint32_t seed) { return visitSay(FRIEND_HELLOS[seed % 4]); }
 uint32_t visitRpsCall(uint32_t seed)     { return visitSay(RPS_CALLS[seed % 4]); }
 uint32_t visitRpsResult(uint8_t outcome, uint32_t seed) {
-    const char* const* pool = outcome == 1 ? RPS_WIN : outcome == 2 ? RPS_LOSE : RPS_TIE;
+    const auto* pool = outcome == 1 ? RPS_WIN : outcome == 2 ? RPS_LOSE : RPS_TIE;
     return visitSay(pool[seed % 3]);
 }
 uint32_t    visitSnowCall(uint32_t seed)  { return visitSay(SNOW_CALLS[seed % 4]); }
@@ -4035,18 +4037,18 @@ void setGoblinGuest(const char* name, uint16_t level, uint8_t hoard) {
     s_gobHoard = hoard;
 }
 
-static const char* const GOB_PART_LINES[] = {
+static constexpr ExtendedText::SpeechToken GOB_PART_LINES[] = {
     ExtendedText::Ref<0x0279>::text,
     ExtendedText::Ref<0x027A>::text,
     ExtendedText::Ref<0x027B>::text,
 };
-static const char* const GOB_MEET_HOST[] = {
+static constexpr ExtendedText::SpeechToken GOB_MEET_HOST[] = {
     ExtendedText::Ref<0x027C>::text,
     ExtendedText::Ref<0x027D>::text,
     ExtendedText::Ref<0x027E>::text,
     ExtendedText::Ref<0x027F>::text,
 };
-static const char* const GOB_PART_HOST[] = {
+static constexpr ExtendedText::SpeechToken GOB_PART_HOST[] = {
     ExtendedText::Ref<0x0280>::text,
     ExtendedText::Ref<0x0281>::text,
     ExtendedText::Ref<0x0282>::text,
@@ -4412,7 +4414,7 @@ static void yzOrbit(TFT_eSPI& t, int cx2, int hy, uint32_t now, Mood m, float sc
         return;
     }
     const uint32_t per = (m == Mood::SHOCKED) ? 1200u : 3600u;
-    const float a0 = (float)(now % per) / (float)per * 6.2831853f;
+    const float a0 = AnimationTime::cycleRadians(now, per);
     for (int8_t k = 4; k >= 0; k--) {
         const float a = a0 - (float)k * 0.30f;
         if ((sinf(a) >= 0.0f) != front) continue;
@@ -4420,7 +4422,7 @@ static void yzOrbit(TFT_eSPI& t, int cx2, int hy, uint32_t now, Mood m, float sc
         if (k == 0) {
             yzOrb(t, x, y, S(5), mc, mh);
             // A glint going round inside it, and a halo that breathes.
-            const float g = (float)(now % 900) / 900.0f * 6.2831853f;
+            const float g = AnimationTime::cycleRadians(now, 900);
             Paint::rect(t, x + (int)(cosf(g) * S(2)), y + (int)(sinf(g) * S(2)), 2, 2, mh);
             if ((now / 300u) & 1u) t.drawCircle(x, y, S(5) + 3, mc);
         } else {
@@ -4446,7 +4448,7 @@ static void yzBack(TFT_eSPI& t, int cx2, int hy, int ground, uint32_t now, Mood 
     // Two rings of dashes going opposite ways, flattened so they lie on the
     // ground. Asleep they stop; startled they turn three times as fast.
     const uint32_t per = alarm ? 2000u : 6000u;
-    const float rot = asleep ? 0.0f : (float)(now % per) / (float)per * 6.2831853f;
+    const float rot = asleep ? 0.0f : AnimationTime::cycleRadians(now, per);
     const int gy = ground - S(1);
     for (uint8_t ring = 0; ring < 2; ring++) {
         const int rx = ring == 0 ? S(27) : S(20), ry = ring == 0 ? S(5) : S(3);
@@ -4678,7 +4680,7 @@ static void yzFront(TFT_eSPI& t, int cx2, int hh, uint32_t now, Mood m, float sc
     } else if (m != Mood::SLEEPY) {
         const bool alarm = (m == Mood::SHOCKED);
         const uint32_t pp = alarm ? 300u : 1400u;
-        const bool up = sinf((float)(now % pp) / (float)pp * 6.2831853f) > 0.3f;
+        const bool up = sinf(AnimationTime::cycleRadians(now, pp)) > 0.3f;
         const int sr = S(3) + (up ? 1 : 0) + (alarm ? S(1) : 0);
         yzStar(t, cx2, hh - S(25), sr + 1, ink);
         yzStar(t, cx2, hh - S(25), sr, alarm ? (up ? mh : mc) : (up ? TFT_WHITE : YZ_GOLD));
@@ -5167,7 +5169,7 @@ static void drawOutfit(TFT_eSPI& t, int cx2, int hy, uint32_t now, Mood m, float
             }
 
             // The drawstring is only the V, off the chin of the opening.
-            const int d  = (int)(sinf((float)(now % 9000) / 9000.0f * 6.2831853f) * (float)S(1));
+            const int d  = (int)(sinf(AnimationTime::cycleRadians(now, 9000)) * (float)S(1));
             const int vy = oy + oh - S(1);
             wideLine(t, cx2 + d, vy, cx2 - S(5) + d, vy + S(8), 2, seam);
             wideLine(t, cx2 + d, vy, cx2 + S(5) + d, vy + S(8), 2, seam);
@@ -5739,7 +5741,7 @@ static void drawOutfit(TFT_eSPI& t, int cx2, int hy, uint32_t now, Mood m, float
             // blade is swinging toward us is drawn last, over the other.
             Paint::line(t, ax, ay, tx, ty, fDk);
             {
-                const float a = (float)(now % 700) / 700.0f * 6.2831853f;
+                const float a = AnimationTime::cycleRadians(now, 700);
                 const float c = cosf(a);
                 const int L = S(8), th = S(1) + 1;
                 const uint16_t bladeA = (uint16_t)0xD800, bladeB = (uint16_t)0x02BF;
@@ -5784,7 +5786,7 @@ static void drawOutfit(TFT_eSPI& t, int cx2, int hy, uint32_t now, Mood m, float
             });
             Paint::horizontal(t, cx2 - S(9), hy + S(17), S(18), navyL);          // a fold
             // The tails: two strips off the knot, each a travelling wave.
-            const float ph = (float)(now % 900) / 900.0f * 6.2831853f;
+            const float ph = AnimationTime::cycleRadians(now, 900);
             const int kx = cx2 + S(14), ky = hy + S(3);
             for (uint8_t pass = 0; pass < 2; pass++)
                 for (uint8_t k = 0; k < 2; k++) {
@@ -5911,7 +5913,7 @@ static void drawOutfit(TFT_eSPI& t, int cx2, int hy, uint32_t now, Mood m, float
             const int ar = r - S(4);
             // The whole highlight drifts, as though he were turning under a
             // light. One sinf a frame, the same as his own idle arm sway.
-            const float d  = sinf((float)(now % 16000) / 16000.0f * 6.2831853f) * 0.20f;
+            const float d  = sinf(AnimationTime::cycleRadians(now, 16000)) * 0.20f;
             const float a0 = 3.14159265f * (1.06f + d);
             const float a1 = 3.14159265f * (1.48f + d);
             int px = cx2 + (int)(cosf(a0) * ar), py = cy + (int)(sinf(a0) * ar);
@@ -6242,7 +6244,7 @@ static void auraBack(TFT_eSPI& t, int cx2, int hy, int ground, uint32_t now, Moo
     const uint32_t per = alarm ? 450u : (asleep ? 1800u : 900u);
     const uint32_t slot = now / (alarm ? 60u : 90u);
     const uint16_t* col = asleep ? AURA_LOW : AURA_COL;
-    const float wt = (float)(now % per) / (float)per * 6.2831853f;
+    const float wt = AnimationTime::cycleRadians(now, per);
 
     // Two costumes give him a head far wider than his own -- the parka's hood
     // and the void eye's sphere -- and round his own head the fire was simply
@@ -7059,7 +7061,7 @@ static void drawBody(TFT_eSPI& t, int cx, int hy, int headTopY, uint32_t now, Mo
         // Hanging: both legs straight down and kicking out of phase.
         // Same shapes as the walk cycle, driven faster and without the
         // ground contact that makes a walk a walk.
-        const float kp = (float)(now % 260) / 260.0f * 6.2831853f;
+        const float kp = AnimationTime::cycleRadians(now, 260);
         const int kL = (int)(sinf(kp) * S(4));
         const int kR = (int)(sinf(kp + 3.14159265f) * S(4));
         keyR(cx2 - S(10) + kL, hy + S(40), S(8), S(12));
@@ -7078,7 +7080,7 @@ static void drawBody(TFT_eSPI& t, int cx, int hy, int headTopY, uint32_t now, Mo
         // Feet stop while he is striking a beat. A walk cycle still
         // running under a character who has visibly paused is the single
         // thing that would read as broken here.
-        float legPhase = s_walkBeat ? 0.0f : (float)(now % 400) / 400.0f * 6.2831853f;
+        float legPhase = s_walkBeat ? 0.0f : AnimationTime::cycleRadians(now, 400);
         int legL = (int)(sinf(legPhase) * S(3));
         int legR = (int)(sinf(legPhase + 3.14159265f) * S(3));
         // The HIP stays put and the leg changes length; it used to be the
@@ -7227,10 +7229,7 @@ static void drawBody(TFT_eSPI& t, int cx, int hy, int headTopY, uint32_t now, Mo
         t.fillRoundRect(s_footRx, s_footRy, S(12), S(6), 2, bootC);
     }
 
-    // Shoulder-anchored limb: the keyline copy and then the limb, which
-    // is the pair every posed arm in here needs. The original branches
-    // below still write it out longhand; the poses added later use this
-    // rather than adding four more copies of the same two lines.
+    // Paint the keyline before the limb, using the same endpoints.
     // Records where it put the limb before drawing it -- see s_armL0x.
     // Side is decided by the SHOULDER, not the hand: DANCE throws both
     // arms to the same side of centre, and keying off the hand would
@@ -7245,17 +7244,26 @@ static void drawBody(TFT_eSPI& t, int cx, int hy, int headTopY, uint32_t now, Mo
         wideLine(t, x0, y0, x1, y1, ww, outfitNow == OutfitId::YZZERD ? YZ_SLEEVE : furLight);
     };
 
-    // The resting pose's equivalent: the hanging roundrects are drawn
-    // longhand in several branches, so this records their centre line
-    // rather than trying to rewrite all of them.
+    // The standard shoulder stays anchored even when a hand crosses the
+    // centre line. Poses with different shoulders still use limbTo directly.
+    auto shoulderTo = [&](int side, int x, int y) __attribute__((noinline)) {
+        limbTo(cx2 + side * S(11), hy + S(26), x, y);
+    };
+    auto hang = [&](int side, int lift = 0) __attribute__((noinline)) {
+        const int x = side < 0 ? cx2 - S(18) : cx2 + S(10);
+        const int y = hy + S(22) + lift;
+        keyRR(x, y, S(8), S(22), S(3));
+        t.fillRoundRect(x, y, S(8), S(22), S(3), furLight);
+    };
+
+    // Seed the centre lines separately. A pose may draw one hanging
+    // arm before overriding only the opposite hand with limbTo.
     auto restArms = [&](int dL, int dR) {
         s_armL0x = cx2 - S(14); s_armL0y = hy + S(24) + dL;
         s_armL1x = cx2 - S(14); s_armL1y = hy + S(42) + dL;
         s_armR0x = cx2 + S(14); s_armR0y = hy + S(24) + dR;
         s_armR1x = cx2 + S(14); s_armR1y = hy + S(42) + dR;
     };
-    // Seeded, so a branch that leaves one arm hanging (WAVE, and the
-    // pointing SHOCKED poses) still reports that arm correctly.
     restArms(0, 0);
 
     // Arms — long, ape-like, hanging past the waist. Depend on mood; a
@@ -7268,9 +7276,9 @@ static void drawBody(TFT_eSPI& t, int cx, int hy, int headTopY, uint32_t now, Mo
     if (s_dangle) {
         // Both arms up and windmilling. He is being held by something
         // above him, so the arms go up whatever mood he was in.
-        const int fw = (int)(sinf((float)(now % 220) / 220.0f * 6.2831853f) * S(6));
-        limbTo(cx2 - S(11), hy + S(26), cx2 - S(20), hy - S(2) + fw);
-        limbTo(cx2 + S(11), hy + S(26), cx2 + S(20), hy - S(2) - fw);
+        const int fw = (int)(sinf(AnimationTime::cycleRadians(now, 220)) * S(6));
+        shoulderTo(-1, cx2 - S(20), hy - S(2) + fw);
+        shoulderTo(1, cx2 + S(20), hy - S(2) - fw);
     } else if (now < s_duckUntil) {
         // Ducking, then swatting after whatever just buzzed him. The
         // second half is the better half: a duck alone reads as fear,
@@ -7278,105 +7286,100 @@ static void drawBody(TFT_eSPI& t, int cx, int hy, int headTopY, uint32_t now, Mo
         // much more him.
         const uint32_t de = s_duckUntil - now;
         if (de > 380u) {
-            limbTo(cx2 - S(11), hy + S(26), cx2 - S(13), hy + S(2));
-            limbTo(cx2 + S(11), hy + S(26), cx2 + S(13), hy + S(2));
+            shoulderTo(-1, cx2 - S(13), hy + S(2));
+            shoulderTo(1, cx2 + S(13), hy + S(2));
         } else {
             const float k = sinf((float)(380u - de) / 380.0f * 3.14159265f);
             limbTo(cx2 - S(18), hy + S(22), cx2 - S(18), hy + S(40));
-            limbTo(cx2 + S(11), hy + S(26), cx2 + S(14) + (int)(S(10) * k), hy + S(6) - (int)(S(14) * k));
+            shoulderTo(1, cx2 + S(14) + (int)(S(10) * k), hy + S(6) - (int)(S(14) * k));
         }
     } else if (s_binoc) {
         // Both fists up at eye level. Checked ahead of the mood chain
         // rather than inside it: this is a property of which screen is
         // open, not of how he feels, and it has to win over whatever
         // mood happens to be running underneath it.
-        const int sw = (int)(sinf((float)(now % 3200) / 3200.0f * 6.2831853f) * (4.0f * scale));
-        limbTo(cx2 - S(11), hy + S(26), cx2 - S(8) + sw, hy + S(9));
-        limbTo(cx2 + S(11), hy + S(26), cx2 + S(8) + sw, hy + S(9));
+        const int sw = (int)(sinf(AnimationTime::cycleRadians(now, 3200)) * (4.0f * scale));
+        shoulderTo(-1, cx2 - S(8) + sw, hy + S(9));
+        shoulderTo(1, cx2 + S(8) + sw, hy + S(9));
     } else if (m == Mood::STRETCH) {
         // Both arms overhead, lengthening through the yawn and coming
         // back down as it ends.
         const uint32_t se = (now > s_stretchStart) ? (now - s_stretchStart) : 0;
         const float sk = sinf(fminf((float)se / (float)STRETCH_MS, 1.0f) * 3.14159265f);
-        limbTo(cx2 - S(11), hy + S(26), cx2 - S(13) - (int)(S(6) * sk), hy + S(26) - (int)(S(33) * sk));
-        limbTo(cx2 + S(11), hy + S(26), cx2 + S(13) + (int)(S(6) * sk), hy + S(26) - (int)(S(33) * sk));
+        shoulderTo(-1, cx2 - S(13) - (int)(S(6) * sk), hy + S(26) - (int)(S(33) * sk));
+        shoulderTo(1, cx2 + S(13) + (int)(S(6) * sk), hy + S(26) - (int)(S(33) * sk));
     } else if (m == Mood::JUGGLE) {
         // Hands alternate on the same 1200 ms cycle the packets use, so
         // a hand is always at the top of its travel as a packet leaves.
-        const int jw = (int)(sinf((float)(now % 1200) / 1200.0f * 6.2831853f) * S(5));
-        limbTo(cx2 - S(11), hy + S(26), cx2 - S(19), hy + S(20) + jw);
-        limbTo(cx2 + S(11), hy + S(26), cx2 + S(19), hy + S(20) - jw);
+        const int jw = (int)(sinf(AnimationTime::cycleRadians(now, 1200)) * S(5));
+        shoulderTo(-1, cx2 - S(19), hy + S(20) + jw);
+        shoulderTo(1, cx2 + S(19), hy + S(20) - jw);
     } else if (m == Mood::ACT) {
         // An emote's pose. sd points at the other Squachy, as HIGHFIVE's does.
         const int sd = s_reachDir;
-        auto hang = [&](int side) {             // one arm hanging, left (-1) or right
-            const int ax = (side < 0) ? cx2 - S(18) : cx2 + S(10);
-            keyRR(ax, hy + S(22), S(8), S(22), S(3));
-            t.fillRoundRect(ax, hy + S(22), S(8), S(22), S(3), furLight);
-        };
-        const float beat = sinf((float)(now % 500) / 500.0f * 6.2831853f);
+        const float beat = sinf(AnimationTime::cycleRadians(now, 500));
         switch (act) {
         case VisitPose::SALUTE:                 // hand to the brow
             hang(-sd);
-            limbTo(cx2 + sd * S(11), hy + S(26), cx2 + sd * S(9), hy + S(3));
+            shoulderTo(sd, cx2 + sd * S(9), hy + S(3));
             break;
         case VisitPose::BOW:                    // hands folded at the belly
-            limbTo(cx2 - S(11), hy + S(26), cx2 + S(2), hy + S(36));
-            limbTo(cx2 + S(11), hy + S(26), cx2 - S(2), hy + S(34));
+            shoulderTo(-1, cx2 + S(2), hy + S(36));
+            shoulderTo(1, cx2 - S(2), hy + S(34));
             break;
         case VisitPose::HUG:                    // both arms round the other one
-            limbTo(cx2 + sd * S(11), hy + S(26), cx2 + sd * S(27), hy + S(24));
-            limbTo(cx2 - sd * S(11), hy + S(26), cx2 + sd * S(21), hy + S(31));
+            shoulderTo(sd, cx2 + sd * S(27), hy + S(24));
+            shoulderTo(-sd, cx2 + sd * S(21), hy + S(31));
             break;
         case VisitPose::SAD:                    // arms hanging limp and in
-            limbTo(cx2 - S(11), hy + S(26), cx2 - S(9), hy + S(44));
-            limbTo(cx2 + S(11), hy + S(26), cx2 + S(9), hy + S(44));
+            shoulderTo(-1, cx2 - S(9), hy + S(44));
+            shoulderTo(1, cx2 + S(9), hy + S(44));
             break;
         case VisitPose::GRR: {                  // fists clenched at his sides, shaking
-            const int sh = (int)(sinf((float)(now % 120) / 120.0f * 6.2831853f) * S(1));
-            limbTo(cx2 - S(11), hy + S(26), cx2 - S(21) + sh, hy + S(41));
-            limbTo(cx2 + S(11), hy + S(26), cx2 + S(21) + sh, hy + S(41));
+            const int sh = (int)(sinf(AnimationTime::cycleRadians(now, 120)) * S(1));
+            shoulderTo(-1, cx2 - S(21) + sh, hy + S(41));
+            shoulderTo(1, cx2 + S(21) + sh, hy + S(41));
             t.fillCircle(cx2 - S(21) + sh, hy + S(41), S(4), furLight);
             t.fillCircle(cx2 + S(21) + sh, hy + S(41), S(4), furLight);
             break;
         }
         case VisitPose::CROUCH:                 // hands on his knees
-            limbTo(cx2 - S(11), hy + S(26), cx2 - S(13), hy + S(38));
-            limbTo(cx2 + S(11), hy + S(26), cx2 + S(13), hy + S(38));
+            shoulderTo(-1, cx2 - S(13), hy + S(38));
+            shoulderTo(1, cx2 + S(13), hy + S(38));
             break;
         case VisitPose::PULL: {                 // both hands on the rope, heaving
             const int tug = (int)(beat * S(2));
-            limbTo(cx2 + sd * S(11), hy + S(26), cx2 + sd * S(30) + tug, hy + S(28));
-            limbTo(cx2 - sd * S(11), hy + S(26), cx2 + sd * S(24) + tug, hy + S(31));
+            shoulderTo(sd, cx2 + sd * S(30) + tug, hy + S(28));
+            shoulderTo(-sd, cx2 + sd * S(24) + tug, hy + S(31));
             break;
         }
         case VisitPose::WIGGLE: {               // tickling fingers, reaching over
-            const int wg = (int)(sinf((float)(now % 180) / 180.0f * 6.2831853f) * S(3));
-            limbTo(cx2 + sd * S(11), hy + S(26), cx2 + sd * S(28), hy + S(24) + wg);
-            limbTo(cx2 - sd * S(11), hy + S(26), cx2 + sd * S(20), hy + S(32) - wg);
+            const int wg = (int)(sinf(AnimationTime::cycleRadians(now, 180)) * S(3));
+            shoulderTo(sd, cx2 + sd * S(28), hy + S(24) + wg);
+            shoulderTo(-sd, cx2 + sd * S(20), hy + S(32) - wg);
             break;
         }
         case VisitPose::CHEER: {                // both arms up, pumping
             const int pk = (int)(fabsf(beat) * S(5));
-            limbTo(cx2 - S(11), hy + S(26), cx2 - S(19), hy - S(6) + pk);
-            limbTo(cx2 + S(11), hy + S(26), cx2 + S(19), hy - S(6) + pk);
+            shoulderTo(-1, cx2 - S(19), hy - S(6) + pk);
+            shoulderTo(1, cx2 + S(19), hy - S(6) + pk);
             break;
         }
         case VisitPose::SELFIE: {               // a phone held up and out
             hang(-sd);
             const int px = cx2 + sd * S(22), py = hy - S(4);
-            limbTo(cx2 + sd * S(11), hy + S(26), px, py);
+            shoulderTo(sd, px, py);
             t.fillRoundRect(px - S(3), py - S(6), S(6), S(9), 1, BLACK);
             Paint::rect(t, px - S(2), py - S(5), S(4), S(6), blend(CYAN, BLACK, 90));
             break;
         }
         case VisitPose::HOWL:                   // hands cupped either side of his mouth
-            limbTo(cx2 - S(11), hy + S(26), cx2 - S(15), hy + S(12));
-            limbTo(cx2 + S(11), hy + S(26), cx2 + S(15), hy + S(12));
+            shoulderTo(-1, cx2 - S(15), hy + S(12));
+            shoulderTo(1, cx2 + S(15), hy + S(12));
             break;
         case VisitPose::POINT:                  // up and away: "look!"
             hang(-sd);
-            limbTo(cx2 + sd * S(11), hy + S(26), cx2 + sd * S(27), hy - S(4));
+            shoulderTo(sd, cx2 + sd * S(27), hy - S(4));
             break;
         case VisitPose::SCRATCH: {              // puzzled: scratching his head
             // He has no elbows and no hands anywhere else, so he has none
@@ -7384,15 +7387,15 @@ static void drawBody(TFT_eSPI& t, int cx, int hy, int headTopY, uint32_t now, Mo
             // head -- which is drawn over it -- with its end showing at the
             // top corner and sliding along the edge as it rubs. The question
             // mark that goes with it is drawn after his head, further down.
-            const int rub = (int)(sinf((float)(now % 260) / 260.0f * 6.2831853f) * S(2));
+            const int rub = (int)(sinf(AnimationTime::cycleRadians(now, 260)) * S(2));
             hang(-sd);
-            limbTo(cx2 + sd * S(11), hy + S(26), cx2 + sd * (S(18) - rub / 2), hy + S(3) - rub);
+            shoulderTo(sd, cx2 + sd * (S(18) - rub / 2), hy + S(3) - rub);
             break;
         }
         case VisitPose::STRAIN: {               // an arm locked out, trembling
             hang(-sd);
-            const int sh = (int)(sinf((float)(now % 120) / 120.0f * 6.2831853f) * S(1));
-            limbTo(cx2 + sd * S(11), hy + S(26), cx2 + sd * S(30), hy + S(22) + sh);
+            const int sh = (int)(sinf(AnimationTime::cycleRadians(now, 120)) * S(1));
+            shoulderTo(sd, cx2 + sd * S(30), hy + S(22) + sh);
             break;
         }
         default:
@@ -7404,41 +7407,36 @@ static void drawBody(TFT_eSPI& t, int cx, int hy, int headTopY, uint32_t now, Mo
         // The hand ends S(30) out from centre, so two of them S(60) apart
         // meet in the middle -- which is where the visit puts the guest.
         const int sd = s_reachDir;
-        const int hx = (sd > 0) ? cx2 - S(18) : cx2 + S(10);
-        keyRR(hx, hy + S(22), S(8), S(22), S(3));
-        t.fillRoundRect(hx, hy + S(22), S(8), S(22), S(3), furLight);
+        hang(-sd);
         static const int8_t REACH_HY[3] = { 4, 40, 22 };   // must match ui_clear's REACH_Y
-        limbTo(cx2 + sd * S(11), hy + S(26), cx2 + sd * S(30), hy + S(REACH_HY[s_reachLevel % 3]));
+        shoulderTo(sd, cx2 + sd * S(30), hy + S(REACH_HY[s_reachLevel % 3]));
     } else if (m == Mood::PUMP) {
         // One fist pumping in front of him, three times in the second and a
         // half before the reveal; the other arm hangs.
         const int sd = s_reachDir;
-        const int hx = (sd > 0) ? cx2 - S(18) : cx2 + S(10);
-        keyRR(hx, hy + S(22), S(8), S(22), S(3));
-        t.fillRoundRect(hx, hy + S(22), S(8), S(22), S(3), furLight);
+        hang(-sd);
         const float pk = fabsf(sinf((float)(now % 500) / 500.0f * 3.14159265f));
         const int fx = cx2 + sd * S(22), fy = hy + S(6) + (int)(pk * S(12));
-        limbTo(cx2 + sd * S(11), hy + S(26), fx, fy);
+        shoulderTo(sd, fx, fy);
         t.fillCircle(fx, fy, S(4), furLight);
     } else if (m == Mood::WAVE) {
-        float wa = -1.0f + sinf((float)(now % 400) / 400.0f * 6.2831853f) * 0.5f;
+        float wa = -1.0f + sinf(AnimationTime::cycleRadians(now, 400)) * 0.5f;
         float ex = cx2 + S(13) + cosf(wa) * (18.0f * scale);
         float ey = hy + S(28) + sinf(wa) * (18.0f * scale);
         limbTo(cx2 + S(11), hy + S(28), (int)ex, (int)ey);
-        keyRR(cx2 - S(18), hy + S(22), S(8), S(22), S(3));
-        t.fillRoundRect(cx2 - S(18), hy + S(22), S(8), S(22), S(3), furLight);
+        hang(-1);
     } else if (m == Mood::SHOCKED) {
         // Fast small shake layered onto whichever pose reactPoseFor()
         // picks, so a flail reads as "can't hold still" instead of a
         // single frozen frame -- separate from the (slower, bigger)
         // panicked bodyCx dart above, which only kicks in for a caller
         // that opted into wanderRangePx.
-        float shakeT = (float)(now % 140) / 140.0f * 6.2831853f;
+        float shakeT = AnimationTime::cycleRadians(now, 140);
         int shake = (int)(sinf(shakeT) * S(2));
         switch (curReactPose()) {
             case ReactPose::HANDS_UP:
-                limbTo(cx2 - S(11), hy + S(26), cx2 - S(14) + shake, hy - S(10));
-                limbTo(cx2 + S(11), hy + S(26), cx2 + S(14) + shake, hy - S(10));
+                shoulderTo(-1, cx2 - S(14) + shake, hy - S(10));
+                shoulderTo(1, cx2 + S(14) + shake, hy - S(10));
                 break;
             case ReactPose::COVER_FACE:
                 // The crossing lines land on the face — drawn later,
@@ -7448,15 +7446,14 @@ static void drawBody(TFT_eSPI& t, int cx, int hy, int headTopY, uint32_t now, Mo
             case ReactPose::DISGUST:
                 // Resting arm now; the pointing/covering arm is drawn
                 // after the head for the same in-front-of-face reason.
-                keyRR(cx2 - S(18), hy + S(22), S(8), S(22), S(3));
-        t.fillRoundRect(cx2 - S(18), hy + S(22), S(8), S(22), S(3), furLight);
+                hang(-1);
                 break;
             case ReactPose::LOOK_UP:
             case ReactPose::LOOK_AROUND:
             case ReactPose::STARTLED:
             default:
-                limbTo(cx2 - S(11), hy + S(26), cx2 - S(23) + shake, hy + S(10));
-                limbTo(cx2 + S(11), hy + S(26), cx2 + S(23) + shake, hy + S(10));
+                shoulderTo(-1, cx2 - S(23) + shake, hy + S(10));
+                shoulderTo(1, cx2 + S(23) + shake, hy + S(10));
                 break;
         }
     } else if (m == Mood::DANCE) {
@@ -7473,60 +7470,52 @@ static void drawBody(TFT_eSPI& t, int cx, int hy, int headTopY, uint32_t now, Mo
         // together, so a wide enough swing carried the entire arm shape
         // away from the torso with nothing connecting them, reading as
         // the arm detaching mid-move instead of swinging from it.
-        float daT = (float)(now % 500) / 500.0f * 6.2831853f;
+        float daT = AnimationTime::cycleRadians(now, 500);
         int armX = (int)(sinf(daT) * S(11));
         limbTo(cx2 - S(14), hy + S(20), cx2 - S(14) + armX, hy + S(44), S(8));
         limbTo(cx2 + S(14), hy + S(20), cx2 + S(14) + armX, hy + S(44), S(8));
     } else if (m == Mood::WALK && s_walkBeat == 1) {
         // Nose down, having a good sniff at whatever is on the floor.
-        limbTo(cx2 - S(11), hy + S(26), cx2 - S(15), hy + S(42));
-        limbTo(cx2 + S(11), hy + S(26), cx2 + S(15), hy + S(42));
+        shoulderTo(-1, cx2 - S(15), hy + S(42));
+        shoulderTo(1, cx2 + S(15), hy + S(42));
     } else if (m == Mood::WALK && s_walkBeat == 2) {
         // One hand up shading his eyes at something above him. The other
         // stays hanging, so restArms() records that side correctly before
         // limbTo() overwrites only this one.
         restArms(0, 0);
-        keyRR(cx2 - S(18), hy + S(22), S(8), S(22), S(3));
-        t.fillRoundRect(cx2 - S(18), hy + S(22), S(8), S(22), S(3), furLight);
-        limbTo(cx2 + S(11), hy + S(26), cx2 + S(5), hy + S(1));
+        hang(-1);
+        shoulderTo(1, cx2 + S(5), hy + S(1));
     } else if (m == Mood::WALK && s_walkBeat == 3) {
         // A scratch behind the ear, hand buzzing.
         const int bz = (int)(sinf((float)now / 45.0f) * S(2));
         restArms(0, 0);
-        keyRR(cx2 - S(18), hy + S(22), S(8), S(22), S(3));
-        t.fillRoundRect(cx2 - S(18), hy + S(22), S(8), S(22), S(3), furLight);
-        limbTo(cx2 + S(11), hy + S(26), cx2 + S(16) + bz, hy + S(11));
+        hang(-1);
+        shoulderTo(1, cx2 + S(16) + bz, hy + S(11));
     } else if (m == Mood::WALK) {
         // Opposite-arm-opposite-leg swing, same phase the legs above
         // already use (recomputed here rather than threaded through --
         // it's a pure function of `now`, so a duplicate one-liner costs
         // nothing and needs no shared state).
-        float legPhase = (float)(now % 400) / 400.0f * 6.2831853f;
+        float legPhase = AnimationTime::cycleRadians(now, 400);
         int armL = (int)(sinf(legPhase + 3.14159265f) * S(4));
         int armR = (int)(sinf(legPhase) * S(4));
         restArms(armL, armR);
-        keyRR(cx2 - S(18), hy + S(22) + armL, S(8), S(22), S(3));
-        t.fillRoundRect(cx2 - S(18), hy + S(22) + armL, S(8), S(22), S(3), furLight);
-        keyRR(cx2 + S(10), hy + S(22) + armR, S(8), S(22), S(3));
-        t.fillRoundRect(cx2 + S(10), hy + S(22) + armR, S(8), S(22), S(3), furLight);
+        hang(-1, armL);
+        hang(1, armR);
     } else if (m == Mood::SLEEPY) {
         // Static/droopy on purpose -- motion here would fight the
         // "tired" read the rest of this pose is going for.
-        keyRR(cx2 - S(18), hy + S(22), S(8), S(22), S(3));
-        t.fillRoundRect(cx2 - S(18), hy + S(22), S(8), S(22), S(3), furLight);
-        keyRR(cx2 + S(10), hy + S(22), S(8), S(22), S(3));
-        t.fillRoundRect(cx2 + S(10), hy + S(22), S(8), S(22), S(3), furLight);
+        hang(-1);
+        hang(1);
     } else {
         // IDLE/BOUNCE -- gentle continuous opposing sway so just
         // standing there never reads as a frozen frame.
-        float armPhase = (float)(now % 1800) / 1800.0f * 6.2831853f;
+        float armPhase = AnimationTime::cycleRadians(now, 1800);
         int armSwingL = (int)(sinf(armPhase) * S(3));
         int armSwingR = (int)(sinf(armPhase + 3.14159265f) * S(3));
         restArms(armSwingL, armSwingR);
-        keyRR(cx2 - S(18), hy + S(22) + armSwingL, S(8), S(22), S(3));
-        t.fillRoundRect(cx2 - S(18), hy + S(22) + armSwingL, S(8), S(22), S(3), furLight);
-        keyRR(cx2 + S(10), hy + S(22) + armSwingR, S(8), S(22), S(3));
-        t.fillRoundRect(cx2 + S(10), hy + S(22) + armSwingR, S(8), S(22), S(3), furLight);
+        hang(-1, armSwingL);
+        hang(1, armSwingR);
     }
 
     // ---- PARKA's hood shell ----------------------------------------------
@@ -7711,7 +7700,7 @@ static void drawBody(TFT_eSPI& t, int cx, int hy, int headTopY, uint32_t now, Mo
         if (pose == ReactPose::LOOK_UP) {
             pdy = -S(2);
         } else if (pose == ReactPose::LOOK_AROUND) {
-            pdx = (int)(sinf((float)(now % 600) / 600.0f * 6.2831853f) * S(2));
+            pdx = (int)(sinf(AnimationTime::cycleRadians(now, 600)) * S(2));
         }
         t.fillEllipse(cx2 - S(5), hh + S(9), S(3), S(4), WHITE);
         t.fillEllipse(cx2 + S(5), hh + S(9), S(3), S(4), WHITE);
@@ -7961,7 +7950,7 @@ static void drawBody(TFT_eSPI& t, int cx, int hy, int headTopY, uint32_t now, Mo
         // while the head stays put -- he is panning the binoculars, not
         // his skull, which is also the only version of this that does
         // not drag every hat sideways along with it.
-        const int sw = (int)(sinf((float)(now % 3200) / 3200.0f * 6.2831853f) * (4.0f * scale));
+        const int sw = (int)(sinf(AnimationTime::cycleRadians(now, 3200)) * (4.0f * scale));
         for (int8_t sgn = -1; sgn <= 1; sgn += 2) {
             const int lx = cx2 + sgn * S(7) + sw;
             t.fillCircle(lx, hh + S(9), S(5) + kb, keyCol);
@@ -8028,7 +8017,7 @@ static void drawBody(TFT_eSPI& t, int cx, int hy, int headTopY, uint32_t now, Mo
         const uint8_t callerFont = t.textfont;
         const int qs = scale >= 2.6f ? 3 : 2;
         const int qx = cx2 - s_reachDir * S(20) - 3 * qs;
-        const int qy = hy - S(9) - (int)(sinf((float)(now % 900) / 900.0f * 6.2831853f) * S(2));
+        const int qy = hy - S(9) - (int)(sinf(AnimationTime::cycleRadians(now, 900)) * S(2));
         t.setTextFont(1); t.setTextSize(qs);
         t.setTextColor(keyCol);
         for (int o = 0; o < 4; o++) { t.setCursor(qx + (o == 0) - (o == 1), qy + (o == 2) - (o == 3)); t.print("?"); }
@@ -8089,13 +8078,13 @@ void drawWaving(TFT_eSPI& t, int cx, int baseY, uint32_t now, float scale, const
     // bob, so the two of them move to the same beat when they dance together.
     if (pose == VisitPose::DANCE)  { bobAmt = 6.0f * scale; bobPeriod = 300u; }
     if (pose == VisitPose::SLEEPY) { bobAmt = 1.5f * scale; bobPeriod = 2200u; }
-    float bob = sinf((float)(now % bobPeriod) / (float)bobPeriod * 6.2831853f) * bobAmt;
+    float bob = sinf(AnimationTime::cycleRadians(now, bobPeriod)) * bobAmt;
     // Startled: up on his toes and shaking, the jolt tick()'s double-take
     // gives the host, cut down to what a pose can do without his timing.
     int jolt = 0;
     if (pose == VisitPose::STARTLED) {
         bob  = -4.0f * scale;
-        jolt = (int)(sinf((float)(now % 140) / 140.0f * 6.2831853f) * 2.0f * scale);
+        jolt = (int)(sinf(AnimationTime::cycleRadians(now, 140)) * 2.0f * scale);
     }
     // The same nod tick() gives the host, on the same curve and the same
     // period, so the two of them read as one pair of manners rather than as
@@ -8123,7 +8112,7 @@ void drawWaving(TFT_eSPI& t, int cx, int baseY, uint32_t now, float scale, const
     // window, since this cameo has no idle-mood scheduler ending it.
     int bodyCx = cx + jolt;
     if (wanderRangePx > 0) {
-        float wt = (float)(now % WALK_CYCLE_MS) / (float)WALK_CYCLE_MS * 6.2831853f;
+        float wt = AnimationTime::cycleRadians(now, WALK_CYCLE_MS);
         bodyCx = cx + (int)(sinf(wt) * wanderRangePx);
     }
 
@@ -9005,7 +8994,7 @@ void tick(TFT_eSPI& t, int cx, int topY, int availHeight, uint32_t now,
         // sweep across more ground, not a faster one; the previous
         // fixed 900ms period read as "impossibly fast" once the range
         // grew from a small corner dart to nearly the full screen.
-        float jT = (float)(now % WALK_CYCLE_MS) / (float)WALK_CYCLE_MS * 6.2831853f;
+        float jT = AnimationTime::cycleRadians(now, WALK_CYCLE_MS);
         if (chained() && (float)wanderRangePx > CHAIN_PX * scale) wanderRangePx = (int)(CHAIN_PX * scale);
         bodyCx = cx + (int)(sinf(jT) * wanderRangePx);
     }

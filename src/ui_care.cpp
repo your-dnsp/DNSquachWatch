@@ -1,3 +1,4 @@
+#include "paint.h"
 #include "ui_care.h"
 #include "care.h"
 #include "language.h"
@@ -56,8 +57,8 @@ void drawBackupProgress(TFT_eSPI& t,unsigned percent,const char* phase,uint32_t 
  snprintf(line,sizeof line,"%s %u%% %c",phase,percent,"|/-\\"[(now/250)%4]);
  Lang::draw(t,line,12,40,w-24,20,Theme::CYAN,false);
  t.drawRect(12,64,w-24,12,Theme::CYAN);
- t.fillRect(14,66,w-28,8,Theme::BG);
- t.fillRect(14,66,(w-28)*percent/100,8,Theme::CYAN);
+ Paint::rect(t, 14,66,w-28,8,Theme::BG);
+ Paint::rect(t, 14,66,(w-28)*percent/100,8,Theme::CYAN);
  if(current==Page::BACKUP && Backup::busy()){
   Lang::draw(t,Backup::progressDetail(),12,80,w-24,16,Theme::WHITE,false);
   snprintf(line,sizeof line,"%lus elapsed | Keep power on",(unsigned long)Backup::elapsedSeconds(now));
@@ -89,7 +90,7 @@ static void prose(TFT_eSPI& t,const char* s,int bottom=88){
  textPages=pages;if(textPage>=pages)textPage=0;size_t from=starts[textPage],to=textPage+1<pages?starts[textPage+1]:strlen(s);
  char chunk[620];size_t n=to-from;if(n>=sizeof chunk)n=sizeof chunk-1;memcpy(chunk,s+from,n);chunk[n]=0;
  char label[48];snprintf(label,sizeof label,"TEXT %u/%u%s",textPage+1,pages,pages>1?" - TAP TEXT FOR MORE":"");
- t.setTextSize(1);t.setTextColor(Theme::AMBER,Theme::BG);t.setCursor(12,42);t.print(label);
+ t.setTextSize(1);Paint::label(t, Theme::AMBER,Theme::BG, 12,42, label);
  Lang::draw(t,chunk,12,58,t.width()-24,t.height()-58-bottom,Theme::WHITE,false);
 }
 static void footer(TFT_eSPI& t,const char* right){int w=t.width(),h=t.height();Lang::button(t,8,h-40,w/2-12,34,current==Page::BACKUP&&working()?"BACK / CANCEL":"BACK");Lang::button(t,w/2+4,h-40,w/2-12,34,right);}
@@ -110,7 +111,7 @@ static void drawBook(TFT_eSPI& t,DetectionEngine& eng,char* b,size_t cap){
    for(int i=0;i<4;++i)
     Lang::button(t,padX(i,w),padY(i,h),46,40,touches&(1<<i)?"OK":"+");
    const uint16_t colors[]={0xf800,0x07e0,0x001f,0xffff,0};
-   for(int i=0;i<5;i++)t.fillRect(10+i*((w-20)/5),h/2-32,(w-20)/5,18,colors[i]);
+   for(int i=0;i<5;i++)Paint::rect(t, 10+i*((w-20)/5),h/2-32,(w-20)/5,18,colors[i]);
    line(h/2-12,"Tap + pads / cover sensor");
    snprintf(b,cap,"Light %u - %u",lightMin==UINT16_MAX?0:lightMin,lightMax);
    line(h/2+9,b);
@@ -150,7 +151,7 @@ static void drawBook(TFT_eSPI& t,DetectionEngine& eng,char* b,size_t cap){
  footer(t,right);
 }
 void draw(TFT_eSPI& t,uint32_t now,DetectionEngine& eng){
- int w=t.width(),h=t.height();t.fillRect(0,0,w,h,Theme::BG);Theme::drawTitleBar(t,"DNSP");
+ int w=t.width(),h=t.height();Paint::rect(t, 0,0,w,h,Theme::BG);Theme::drawTitleBar(t,"DNSP");
  const char* titles[]={"BACKUP & RECOVERY","PRACTICE - SIMULATED","WHY NO MATCH?","GIFT PREPARATION","SESSION REPORT","DEVICE HEALTH","A GIFT FROM DNSP","MICROSD RECOVERY","READABLE LOG EXPORT","BACKUP FILES","LAB MODE","BOARD CHECK","FIELD JOURNAL"};
  Lang::draw(t,titles[(uint8_t)current],22,20,w-44,18,Theme::CYAN,true,true);char b[620];
  if(current>=Page::LAB){drawBook(t,eng,b,sizeof b);return;}

@@ -1,3 +1,4 @@
+#include "paint.h"
 // SquachWatch-CYD — the SQUACHY-DEX screen. See ui_dex.h.
 #include "ui_dex.h"
 #include "dex.h"
@@ -19,7 +20,7 @@ bool caught(const DetectionEngine& eng, DetectionType t) { return eng.lifetimeTy
 // panel's near-black BG a bare fill would not show.
 uint16_t panelFill() { return Theme::blend(Theme::BG, Theme::PURPLE, 28); }
 void panel(TFT_eSPI& t, int x, int y, int w, int h, uint16_t edge) {
-    t.fillRect(x, y, w, h, panelFill());
+    Paint::rect(t, x, y, w, h, panelFill());
     t.drawRect(x, y, w, h, edge);
 }
 
@@ -66,14 +67,12 @@ void drawIndex(TFT_eSPI& t, int w, int h, const DetectionEngine& eng) {
         char no[4];
         snprintf(no, sizeof no, "%02u", (unsigned)(i + 1));
         t.setTextColor(have ? Theme::colorFor(type) : Theme::W95_SHADOW, panelFill());
-        t.setCursor(x + 3, y + 2);
-        t.print(no);
+        Paint::text(t, x + 3, y + 2, no);
         if (have) {
             char st[4];
             starsText(Dex::rarity(type), st);
             t.setTextColor(Theme::AMBER, panelFill());
-            t.setCursor(x + cw - t.textWidth(st) - 3, y + 2);
-            t.print(st);
+            Paint::text(t, x + cw - t.textWidth(st) - 3, y + 2, st);
         }
 
         // The icon, the same one the alert and the LOG draw; a silhouette
@@ -85,15 +84,14 @@ void drawIndex(TFT_eSPI& t, int w, int h, const DetectionEngine& eng) {
             Theme::drawTypeIcon(t, type, x + cw / 2, y + ch / 2 - (Theme::large() ? 6 : 2), s);
             if (!have)
                 for (int ly = y + 1; ly < y + ch - 1; ly += 2)
-                    t.drawFastHLine(x + 1, ly, cw - 2, panelFill());
+                    Paint::horizontal(t, x + 1, ly, cw - 2, panelFill());
         }
 
         const char* name = have ? Dex::shortName(type) : "???";
         t.setTextColor(have ? Theme::WHITE : Theme::W95_SHADOW, panelFill());
         int tw = t.textWidth(name);
         if (tw > cw - 4) tw = cw - 4;
-        t.setCursor(x + (cw - tw) / 2, y + ch - t.fontHeight() - 2);
-        t.print(name);
+        Paint::text(t, x + (cw - tw) / 2, y + ch - t.fontHeight() - 2, name);
     }
     Theme::bodyFontOff(t);
 }
@@ -101,11 +99,9 @@ void drawIndex(TFT_eSPI& t, int w, int h, const DetectionEngine& eng) {
 // ---- a card --------------------------------------------------------------
 void drawRow(TFT_eSPI& t, int x, int y, int w, const char* k, const char* v, uint16_t kc, uint16_t vc) {
     t.setTextColor(kc, panelFill());
-    t.setCursor(x, y);
-    t.print(k);
+    Paint::text(t, x, y, k);
     t.setTextColor(vc, panelFill());
-    t.setCursor(x + w - t.textWidth(v), y);
-    t.print(v);
+    Paint::text(t, x + w - t.textWidth(v), y, v);
 }
 
 // "SEP 03" or "--"; today reads as the time.
@@ -150,11 +146,10 @@ void drawCard(TFT_eSPI& t, int w, int h, const DetectionEngine& eng) {
     const int s = (boxW < boxH ? boxW : boxH) / 2 - 8;
     Theme::drawTypeIcon(t, type, bx + boxW / 2, by + boxH / 2, s);
     if (!have) {
-        for (int ly = by + 1; ly < by + boxH - 1; ly += 2) t.drawFastHLine(bx + 1, ly, boxW - 2, panelFill());
+        for (int ly = by + 1; ly < by + boxH - 1; ly += 2) Paint::horizontal(t, bx + 1, ly, boxW - 2, panelFill());
         const char* nyc = "NOT CAUGHT";
         t.setTextColor(Theme::VAPOR_PINK, panelFill());
-        t.setCursor(bx + (boxW - t.textWidth(nyc)) / 2, by + boxH / 2 - 4);
-        t.print(nyc);
+        Paint::text(t, bx + (boxW - t.textWidth(nyc)) / 2, by + boxH / 2 - 4, nyc);
     }
     t.setTextColor(Theme::W95_SHADOW, panelFill());
     t.setCursor(bx + boxW - t.textWidth(Dex::kind(type)) - 2, by + boxH - t.fontHeight() - 1);
@@ -162,8 +157,7 @@ void drawCard(TFT_eSPI& t, int w, int h, const DetectionEngine& eng) {
     if (have && Dex::nemesis(eng) == type) {
         // The type he has caught most: his sworn enemy, stamped on the card.
         t.setTextColor(Theme::RED, panelFill());
-        t.setCursor(bx + 3, by + boxH - t.fontHeight() - 1);
-        t.print("NEMESIS");
+        Paint::text(t, bx + 3, by + boxH - t.fontHeight() - 1, "NEMESIS");
     }
 
     // The record, in a panel of its own under the icon; and the text column
@@ -201,14 +195,14 @@ void drawCard(TFT_eSPI& t, int w, int h, const DetectionEngine& eng) {
         if (tiny && n > (bottom - py - 6) / lh) n = (uint8_t)((bottom - py - 6) / lh);
         panel(t, px, py, pw, n * lh + 6, Theme::PURPLE);
         t.setTextColor(Theme::WHITE, panelFill());
-        for (uint8_t i = 0; i < n && ty + lh <= bottom; i++) { t.setCursor(tx, ty); t.print(lines[i]); ty += lh; }
+        for (uint8_t i = 0; i < n && ty + lh <= bottom; i++) { Paint::text(t, tx, ty, lines[i]); ty += lh; }
     } else {
         // Blanked lore: the shape of a paragraph, none of the words.
         n = wide ? 4 : 2;
         panel(t, px, py, pw, n * lh + 6, Theme::W95_SHADOW);
         for (uint8_t i = 0; i < n && ty + lh <= bottom; i++) {
             const int len = (i == n - 1 ? tw / 2 : tw) - 6;
-            for (int x = tx; x < tx + len; x += 8) t.fillRect(x, ty + 1, 6, 6, Theme::W95_SHADOW);
+            for (int x = tx; x < tx + len; x += 8) Paint::rect(t, x, ty + 1, 6, 6, Theme::W95_SHADOW);
             ty += lh;
         }
     }
@@ -227,12 +221,12 @@ void drawCard(TFT_eSPI& t, int w, int h, const DetectionEngine& eng) {
         ty = p2y + 3;
         t.setTextColor(Theme::CYAN, panelFill()); t.setCursor(tx, ty); t.print(have ? "HABITAT" : "HINT"); ty += lh;
         t.setTextColor(Theme::W95_LIGHT, panelFill());
-        for (uint8_t i = 0; i < nh && ty + lh <= p2b; i++) { t.setCursor(tx, ty); t.print(hab[i]); ty += lh; }
+        for (uint8_t i = 0; i < nh && ty + lh <= p2b; i++) { Paint::text(t, tx, ty, hab[i]); ty += lh; }
         ty += 3;
         if (ty + 2 * lh <= p2b) {
-            t.setTextColor(Theme::CYAN, panelFill()); t.setCursor(tx, ty); t.print("SQUACHY SAYS"); ty += lh;
+            t.setTextColor(Theme::CYAN, panelFill()); Paint::text(t, tx, ty, "SQUACHY SAYS"); ty += lh;
             t.setTextColor(Theme::AMBER, panelFill());
-            for (uint8_t i = 0; i < ns && ty + lh <= p2b; i++) { t.setCursor(tx, ty); t.print(say[i]); ty += lh; }
+            for (uint8_t i = 0; i < ns && ty + lh <= p2b; i++) { Paint::text(t, tx, ty, say[i]); ty += lh; }
         }
         if (ty + lh <= p2b - 3) {
             t.setTextColor(col, panelFill());
@@ -251,7 +245,7 @@ void drawCard(TFT_eSPI& t, int w, int h, const DetectionEngine& eng) {
 
 void uiDexInit(TFT_eSPI& t) {
     s_card = -1;
-    t.fillRect(0, 0, t.width(), t.height(), Theme::BG);
+    Paint::rect(t, 0, 0, t.width(), t.height(), Theme::BG);
 }
 
 void uiDexOpenCard(uint8_t entry) { s_card = entry < Dex::ENTRIES ? (int8_t)entry : -1; }

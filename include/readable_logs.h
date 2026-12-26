@@ -5,6 +5,9 @@ namespace ReadableLogs {
 // already being written to the same card, so copying the card's root logs
 // back onto itself would waste time and space without protecting anything.
 enum class Mode:uint8_t{REFRESH,SNAPSHOT,BACKUP_INTERNAL};
+// Called on the main loop before mutating an input file or changing cards.
+inline uint32_t& sourceRevision(){static uint32_t n=0;return n;}
+inline void sourceChanged(){++sourceRevision();}
 bool start(Mode);
 bool automatic();
 // mayWork pauses background refresh for touch/alerts without cancelling its journal.

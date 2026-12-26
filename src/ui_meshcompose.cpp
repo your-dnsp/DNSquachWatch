@@ -409,9 +409,7 @@ void uiMeshComposeTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bo
 
     t.setTextWrap(false);
     t.setTextSize(2);
-    t.setTextColor(Theme::VAPOR_PINK, Theme::BG);
-    t.setCursor(8, 6);
-    t.print("MESSAGE");
+    Paint::label(t, Theme::VAPOR_PINK, Theme::BG, 8, 6, "MESSAGE");
 
     // ---- the last one received, in red ------------------------------------
     // Two rows inside the same 22 pixels a canned line had to itself: a
@@ -433,14 +431,11 @@ void uiMeshComposeTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bo
         const uint8_t n = Theme::wrapText(t, line, maxW, rows, 2);
         t.setTextColor(Theme::WHITE, Theme::RED);
         for (uint8_t i = 0; i < n; i++) {
-            t.setCursor(bx + 6, n == 1 ? by + (bh - sfh) / 2 : by + 2 + i * (sfh + 2));
-            t.print(rows[i]);
+            Paint::text(t, bx + 6, n == 1 ? by + (bh - sfh) / 2 : by + 2 + i * (sfh + 2), rows[i]);
         }
     } else {
         t.drawRoundRect(bx, by, bw, bh, 4, Theme::W95_SHADOW);
-        t.setTextColor(Theme::W95_SHADOW, Theme::BG);
-        t.setCursor(bx + 6, by + (bh - sfh) / 2);
-        t.print("No messages yet.");
+        Paint::label(t, Theme::W95_SHADOW, Theme::BG, bx + 6, by + (bh - sfh) / 2, "No messages yet.");
     }
     Theme::bodyFontOff(t);
 
@@ -463,16 +458,13 @@ void uiMeshComposeTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bo
         const int px = 4, py = y0, pw = w - 8, ph = (h - BHof(t) - 6 - 16) - y0;
         Paint::rect(t, px, py, pw, ph, Theme::BG);
         t.drawRect(px, py, pw, ph, Theme::VAPOR_PINK);
-        t.setTextColor(Theme::W95_LIGHT, Theme::BG);
-        t.setCursor(px + 6, py + 5);
-        t.print("YOUR MESSAGE");
+        Paint::label(t, Theme::W95_LIGHT, Theme::BG, px + 6, py + 5, "YOUR MESSAGE");
         t.setTextSize(2);
         char lines[4][48];
         const uint8_t n = Theme::wrapText(t, s_typed, pw - 12, lines, 4);
         t.setTextColor(Theme::WHITE, Theme::BG);
         for (uint8_t i = 0; i < n; i++) {
-            t.setCursor(px + 6, py + 18 + i * 19);
-            t.print(lines[i]);
+            Paint::text(t, px + 6, py + 18 + i * 19, lines[i]);
         }
         t.setTextSize(1);
     } else if (s_emoteOn) {
@@ -488,8 +480,7 @@ void uiMeshComposeTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bo
             t.drawRect(x, y0, tw, TH, on ? Theme::VAPOR_PINK : Theme::W95_SHADOW);
             const char* nm = EmoteScript::TAB_NAME[i];
             t.setTextColor(on ? Theme::labelOn(Theme::PURPLE) : Theme::W95_LIGHT, on ? Theme::PURPLE : Theme::BG);
-            t.setCursor(x + (tw - t.textWidth(nm)) / 2, y0 + (TH - t.fontHeight()) / 2);
-            t.print(nm);
+            Paint::text(t, x + (tw - t.textWidth(nm)) / 2, y0 + (TH - t.fontHeight()) / 2, nm);
         }
         const int ty0 = y0 + TH + 5;
         const uint8_t n = EmoteScript::PER_TAB;
@@ -514,8 +505,7 @@ void uiMeshComposeTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bo
             t.setCursor(x + 30, y + eh / 2 - (two ? efh + 1 : efh / 2));
             t.print(EmoteScript::name(e));
             if (two) {
-                t.setCursor(x + 30, y + eh / 2 + 1);
-                t.print(sub);
+                Paint::text(t, x + 30, y + eh / 2 + 1, sub);
             }
         }
         Theme::bodyFontOff(t);
@@ -524,8 +514,7 @@ void uiMeshComposeTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bo
         t.setTextSize(Theme::uiTextSize(t, 1));
         t.setTextColor(Theme::VAPOR_YELLOW, Theme::BG);
         const char* hd = "PICK A START, TYPE THE REST";
-        t.setCursor((w - t.textWidth(hd)) / 2, y0 + (LTH - t.fontHeight()) / 2);
-        t.print(hd);
+        Paint::text(t, (w - t.textWidth(hd)) / 2, y0 + (LTH - t.fontHeight()) / 2, hd);
         const int ly0 = y0 + LTH + 5;
         for (int i = 0; i < 8; i++) {
             const int x = 4 + (i % cols) * (cw + 6), y = ly0 + (i / cols) * (ch + 3);
@@ -535,9 +524,7 @@ void uiMeshComposeTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bo
             Paint::rect(t, x, y, cw, ch, Theme::BG);
             t.drawRect(x, y, cw, ch, Theme::VAPOR_YELLOW);
             t.setTextSize(Theme::uiTextSize(t, 1));
-            t.setTextColor(Theme::WHITE, Theme::BG);
-            t.setCursor(x + 6, y + (ch - t.fontHeight()) / 2);
-            t.print(FILL_LINES[i]);
+            Paint::label(t, Theme::WHITE, Theme::BG, x + 6, y + (ch - t.fontHeight()) / 2, FILL_LINES[i]);
             t.setTextColor(Theme::W95_SHADOW, Theme::BG);
             t.print("___");
         }
@@ -555,8 +542,7 @@ void uiMeshComposeTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bo
             t.drawRect(x, y0, ltw, LTH, on ? Theme::VAPOR_PINK : Theme::W95_SHADOW);
             const char* nm = MeshMsg::CANNED_TAB_NAME[i];
             t.setTextColor(on ? Theme::labelOn(Theme::PURPLE) : Theme::W95_LIGHT, on ? Theme::PURPLE : Theme::BG);
-            t.setCursor(x + (ltw - t.textWidth(nm)) / 2, y0 + (LTH - t.fontHeight()) / 2);
-            t.print(nm);
+            Paint::text(t, x + (ltw - t.textWidth(nm)) / 2, y0 + (LTH - t.fontHeight()) / 2, nm);
         }
         Theme::bodyFontOff(t);
         const int ly0 = y0 + LTH + 5;
@@ -611,8 +597,7 @@ void uiMeshComposeTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bo
         const bool drop = t.textWidth(st) > w - 16;
         if (drop) Theme::bodyFontOn(t);
         t.setTextColor(sc, Theme::BG);
-        t.setCursor(8, h - BHof(t) - 6 - 12);
-        t.print(st);
+        Paint::text(t, 8, h - BHof(t) - 6 - 12, st);
         if (drop) Theme::bodyFontOff(t);
     }
 

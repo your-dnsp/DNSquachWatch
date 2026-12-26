@@ -1,3 +1,4 @@
+#include "paint.h"
 // SquachWatch-CYD — the ADD TO SQUAD screen. See ui_invite.h.
 #if SQUACH_MESH
 #include "ui_invite.h"
@@ -43,9 +44,7 @@ bool in(int x, int y, int bx, int by, int bw, int bh) {
 }
 
 void centred(TFT_eSPI& t, int y, uint16_t c, const char* s) {
-    t.setTextColor(c, Theme::BG);
-    t.setCursor((t.width() - t.textWidth(s)) / 2, y);
-    t.print(s);
+    Paint::label(t, c, Theme::BG, (t.width() - t.textWidth(s)) / 2, y, s);
 }
 
 // Which buttons the current page has: two, one, or none, and their labels.
@@ -77,7 +76,7 @@ void uiInviteDemo(InviteState s, uint16_t c, const char* name, bool inv) {
 void uiInviteInit(TFT_eSPI& t) {
     s_demo = false;
     s_showPhrase = false;
-    t.fillRect(0, 0, t.width(), t.height(), Theme::BG);
+    Paint::rect(t, 0, 0, t.width(), t.height(), Theme::BG);
 }
 
 bool uiInviteShowingPhrase() { return s_showPhrase; }
@@ -85,7 +84,7 @@ bool uiInviteShowingPhrase() { return s_showPhrase; }
 void uiInviteTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng) {
     (void)eng;
     const int w = t.width(), h = t.height();
-    t.fillRect(0, 0, w, h, Theme::BG);
+    Paint::rect(t, 0, 0, w, h, Theme::BG);
     Theme::drawListHeading(t, "ADD TO SQUAD", Theme::VAPOR_PINK);
     Theme::bodyFontOn(t);
     int y = Theme::LIST_TOP + Theme::listHeadingH() + 10;

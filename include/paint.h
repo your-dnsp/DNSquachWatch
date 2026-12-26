@@ -18,4 +18,22 @@ __attribute__((noinline)) inline void horizontal(TFT_eSPI& t, int32_t x, int32_t
 __attribute__((noinline)) inline void vertical(TFT_eSPI& t, int32_t x, int32_t y, int32_t h, uint32_t c) {
     t.drawFastVLine(x,y,h,c);
 }
+
+// Keep cursor changes and text emission in their authored order. Pass
+// plain strings only, leaving numeric/character Print overloads untouched.
+__attribute__((noinline)) inline void text(TFT_eSPI& t, int32_t x, int32_t y, const char* s) {
+    t.setCursor(x,y);
+    t.print(s);
+}
+
+__attribute__((noinline)) inline void font(TFT_eSPI& t, uint8_t face, uint8_t size) {
+    t.setTextFont(face);
+    t.setTextSize(size);
+}
+
+__attribute__((noinline)) inline void label(TFT_eSPI& t, uint16_t fg, uint16_t bg,
+                                           int32_t x, int32_t y, const char* s) {
+    t.setTextColor(fg,bg);
+    text(t,x,y,s);
+}
 }

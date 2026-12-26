@@ -1,3 +1,4 @@
+#include "paint.h"
 // SquachWatch-CYD — the iBeacon warning. See include/ui_beaconwarn.h.
 #include "ui_beaconwarn.h"
 #include "theme.h"
@@ -37,7 +38,7 @@ void buttonGeom(TFT_eSPI& t, int& enX, int& offX, int& y) {
 } // namespace
 
 void uiBeaconWarnInit(TFT_eSPI& t) {
-    t.fillRect(0, 0, t.width(), t.height(), Theme::BG);
+    Paint::rect(t, 0, 0, t.width(), t.height(), Theme::BG);
 }
 
 void uiBeaconWarnTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool advance) {
@@ -51,14 +52,10 @@ void uiBeaconWarnTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, boo
 
     t.setTextWrap(false);
     t.setTextSize(2);
-    t.setTextColor(Theme::VAPOR_PINK, Theme::BG);
-    t.setCursor(8, 6);
-    t.print("IBEACONS");
+    Paint::label(t, Theme::VAPOR_PINK, Theme::BG, 8, 6, "IBEACONS");
 
     t.setTextSize(1);
-    t.setTextColor(Theme::AMBER, Theme::BG);
-    t.setCursor(8, 26);
-    t.print("THIS CAN BE A LOT OF ALERTS");
+    Paint::label(t, Theme::AMBER, Theme::BG, 8, 26, "THIS CAN BE A LOT OF ALERTS");
 
     // wrapText fills fixed 48-character rows, so the width is capped at what
     // 47 characters take whatever the panel's width -- see ui_meshwarn.cpp.
@@ -73,8 +70,7 @@ void uiBeaconWarnTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, boo
         char lines[8][48];
         const uint8_t n = Theme::wrapText(t, PARAS[p], maxW, lines, 8);
         for (uint8_t i = 0; i < n; i++) {
-            t.setCursor(8, y);
-            t.print(lines[i]);
+            Paint::text(t, 8, y, lines[i]);
             y += lineH;
         }
         y += 4;
@@ -86,8 +82,7 @@ void uiBeaconWarnTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, boo
     // The question sits with the buttons, so it is the last thing read.
     t.setTextColor(Theme::CYAN, Theme::BG);
     const char* q = "Alert on iBeacons?";
-    t.setCursor((w - t.textWidth(q)) / 2, by - 14);
-    t.print(q);
+    Paint::text(t, (w - t.textWidth(q)) / 2, by - 14, q);
 
     Theme::drawWin95Button(t, enX,  by, BTN_W, BTN_H, "ENABLE",        false);
     Theme::drawWin95Button(t, offX, by, BTN_W, BTN_H, "KEEP DISABLED", false);

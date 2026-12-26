@@ -1,3 +1,4 @@
+#include "paint.h"
 // The payphone -- where you type your Squachy's name, and a message.
 //
 // Twelve keys rather than a keyboard's twenty-nine, which is not only the
@@ -417,7 +418,7 @@ static void drawPinPad(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bo
     s_backY = backY(h);
 
     const int ux = caseX(), uy = UY;
-    t.fillRect(ux + 4, uy + 5, UW, UH, Theme::BLACK);
+    Paint::rect(t, ux + 4, uy + 5, UW, UH, Theme::BLACK);
     steel(t, ux, uy, UW, UH);
 
     // Prompt -- or, with FORGOT armed, what a second tap will do.
@@ -427,19 +428,17 @@ static void drawPinPad(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bo
                      : s_pinPrompt;
     t.setTextSize(1);
     t.setTextColor(armed ? Theme::RED : Theme::BLACK);
-    t.setCursor(ux + (UW - t.textWidth(pr)) / 2, uy + 8);
-    t.print(pr);
+    Paint::text(t, ux + (UW - t.textWidth(pr)) / 2, uy + 8, pr);
 
     // The dots, or the wait banner in their place. A shake nudges them for a
     // moment after a wrong PIN.
     const int dY = uy + 22, dH = 26;
     steel(t, ux + 9, dY - 3, UW - 18, dH + 6, true);
-    t.fillRect(ux + 12, dY, UW - 24, dH, Theme::BLACK);
+    Paint::rect(t, ux + 12, dY, UW - 24, dH, Theme::BLACK);
     if (s_pinWaitMsg) {
         t.setTextColor(Theme::RED);
         t.setTextSize(1);
-        t.setCursor(ux + (UW - t.textWidth(s_pinWaitMsg)) / 2, dY + (dH - 8) / 2);
-        t.print(s_pinWaitMsg);
+        Paint::text(t, ux + (UW - t.textWidth(s_pinWaitMsg)) / 2, dY + (dH - 8) / 2, s_pinWaitMsg);
     } else {
         int shake = 0;
         if (s_pinShakeAt && now - s_pinShakeAt < 300) shake = ((now / 40) % 2) ? 3 : -3;
@@ -463,8 +462,7 @@ static void drawPinPad(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bo
         t.setTextSize(2);
         if (t.textWidth(lab) > KW - 6) t.setTextSize(1);
         t.setTextColor(Theme::WHITE);
-        t.setCursor(kx + (KW - t.textWidth(lab)) / 2, ky + (KH - t.fontHeight()) / 2);
-        t.print(lab);
+        Paint::text(t, kx + (KW - t.textWidth(lab)) / 2, ky + (KH - t.fontHeight()) / 2, lab);
     }
 
     if (s_pinBack)
@@ -605,7 +603,7 @@ void uiPhoneTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool adv
     const int ux = qw ? 2 : caseX(), uy = qw ? 4 : UY;
     const int uw = qw ? w - 4 : UW;
     const int uh = qw ? (h - Qwerty::BAND_BOTTOM_INSET + 4) - uy : UH;
-    t.fillRect(ux + 4, uy + 5, uw, uh, Theme::BLACK);
+    Paint::rect(t, ux + 4, uy + 5, uw, uh, Theme::BLACK);
     steel(t, ux, uy, uw, uh);
 
     // ---- readout ----------------------------------------------------
@@ -615,7 +613,7 @@ void uiPhoneTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool adv
     const int dX = qw ? 10 : caseX() + 12, dY = qw ? 10 : UY + 10;
     const int dW = qw ? w - 66 : UW - 24, dH = 26;
     steel(t, dX - 3, dY - 3, dW + 6, dH + 6, true);
-    t.fillRect(dX, dY, dW, dH, Theme::BLACK);
+    Paint::rect(t, dX, dY, dW, dH, Theme::BLACK);
     t.drawRect(dX, dY, dW, dH, Theme::GREEN);
     t.setTextSize(2);
     t.setTextWrap(false);
@@ -628,8 +626,7 @@ void uiPhoneTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool adv
         // typed input is always visible. Reduced Motion skips the ring.
         const bool on = ring < 1800u && ((ring / 300u) % 2u) == 0;
         const char* say = ring < 1800u ? (on ? "RING RING" : "") : "OPERATOR.";
-        t.setCursor(dX + (dW - t.textWidth(say)) / 2, dY + (dH - 14) / 2);
-        t.print(say);
+        Paint::text(t, dX + (dW - t.textWidth(say)) / 2, dY + (dH - 14) / 2, say);
         if (on) {
             for (int k = 0; k < 2; k++) {
                 t.drawCircle(ux + 8, uy + 8, 6 + k * 4, Theme::VAPOR_YELLOW);
@@ -674,21 +671,19 @@ void uiPhoneTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool adv
         // says how much of a message is left.
         const int pw = 34, px = w - 10 - pw;
         steel(t, px - 3, dY - 3, pw + 6, dH + 6, true);
-        t.fillRect(px, dY, pw, dH, Theme::BLACK);
+        Paint::rect(t, px, dY, pw, dH, Theme::BLACK);
         if (s_armed >= 0) {
             const char* lab = keyLabel(s_keys[s_armed].ch);
             t.setTextSize(2);
             if (t.textWidth(lab) > pw - 4) t.setTextSize(1);
             t.setTextColor(Theme::VAPOR_YELLOW);
-            t.setCursor(px + (pw - t.textWidth(lab)) / 2, dY + (dH - t.fontHeight()) / 2);
-            t.print(lab);
+            Paint::text(t, px + (pw - t.textWidth(lab)) / 2, dY + (dH - t.fontHeight()) / 2, lab);
         } else if (msg()) {
             char n[4];
             snprintf(n, sizeof n, "%u", (unsigned)(s_max - s_len));
             t.setTextSize(1);
             t.setTextColor(STEEL_LT);
-            t.setCursor(px + (pw - t.textWidth(n)) / 2, dY + (dH - t.fontHeight()) / 2);
-            t.print(n);
+            Paint::text(t, px + (pw - t.textWidth(n)) / 2, dY + (dH - t.fontHeight()) / 2, n);
         }
 
         // ---- keys ---------------------------------------------------------
@@ -702,15 +697,13 @@ void uiPhoneTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool adv
             t.setTextSize(2);
             if (t.textWidth(lab) > k.w - 6) t.setTextSize(1);
             t.setTextColor(lit ? Theme::VAPOR_YELLOW : Theme::WHITE);
-            t.setCursor(k.x + (k.w - t.textWidth(lab)) / 2, k.y + (k.h - t.fontHeight()) / 2);
-            t.print(lab);
+            Paint::text(t, k.x + (k.w - t.textWidth(lab)) / 2, k.y + (k.h - t.fontHeight()) / 2, lab);
         }
     } else {
         if (msg()) {
             t.setTextSize(1);
             t.setTextColor(STEEL_DK);
-            t.setCursor(caseX() + UW - 12 - t.textWidth(rem), dY + dH + 6);
-            t.print(rem);
+            Paint::text(t, caseX() + UW - 12 - t.textWidth(rem), dY + dH + 6, rem);
         }
         // ---- keypad -------------------------------------------------------
         for (int i = 0; i < 12; i++) {
@@ -721,14 +714,12 @@ void uiPhoneTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool adv
                   STEEL_LT, STEEL, STEEL_DK, STEEL_SH, false);
             t.setTextSize(2);
             t.setTextColor(Theme::WHITE);
-            t.setCursor(kx + (KW - t.textWidth(KEY_D[i])) / 2, ky + 5);
-            t.print(KEY_D[i]);
+            Paint::text(t, kx + (KW - t.textWidth(KEY_D[i])) / 2, ky + 5, KEY_D[i]);
             const char* small = padLabel(i);
             if (small[0]) {
                 t.setTextSize(1);
                 t.setTextColor(lit ? Theme::VAPOR_YELLOW : STEEL_LT);
-                t.setCursor(kx + (KW - t.textWidth(small)) / 2, ky + KH - 9);
-                t.print(small);
+                Paint::text(t, kx + (KW - t.textWidth(small)) / 2, ky + KH - 9, small);
             }
         }
 
@@ -737,8 +728,7 @@ void uiPhoneTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool adv
         steel(t, caseX() + 30, pY, UW - 60, 9, true);
         t.setTextSize(1);
         t.setTextColor(STEEL_DK);
-        t.setCursor(caseX() + (UW - t.textWidth("CYBERDELIA")) / 2, pY + 12);
-        t.print("CYBERDELIA");
+        Paint::text(t, caseX() + (UW - t.textWidth("CYBERDELIA")) / 2, pY + 12, "CYBERDELIA");
     }
 
     // ---- back -------------------------------------------------------------

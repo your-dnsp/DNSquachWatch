@@ -1,3 +1,4 @@
+#include "paint.h"
 // SquachWatch-CYD — the UPDATE FIRMWARE screen. See include/ui_update.h.
 #include "ui_update.h"
 #include "care.h"
@@ -95,15 +96,11 @@ bool in(int x, int y, int bx, int by, int bw, int bh) {
 int lineH(TFT_eSPI& t) { return t.fontHeight() + 2; }
 
 void label(TFT_eSPI& t, int y, uint16_t c, const char* s) {
-    t.setTextColor(c, Theme::BG);
-    t.setCursor(8, y);
-    t.print(s);
+    Paint::label(t, c, Theme::BG, 8, y, s);
 }
 
 void centred(TFT_eSPI& t, int y, uint16_t c, const char* s) {
-    t.setTextColor(c, Theme::BG);
-    t.setCursor((t.width() - t.textWidth(s)) / 2, y);
-    t.print(s);
+    Paint::label(t, c, Theme::BG, (t.width() - t.textWidth(s)) / 2, y, s);
 }
 
 // Wrapped paragraph, left-aligned. Returns the y below it.
@@ -115,20 +112,15 @@ int para(TFT_eSPI& t, int y, uint16_t c, const char* s) {
     const uint8_t n = Theme::wrapText(t, s, maxW, lines, 6);
     t.setTextColor(c, Theme::BG);
     for (uint8_t i = 0; i < n; i++) {
-        t.setCursor(8, y);
-        t.print(lines[i]);
+        Paint::text(t, 8, y, lines[i]);
         y += lineH(t);
     }
     return y;
 }
 
 void pair(TFT_eSPI& t, int y, const char* k, const char* v) {
-    t.setTextColor(Theme::CYAN, Theme::BG);
-    t.setCursor(8, y);
-    t.print(k);
-    t.setTextColor(Theme::WHITE, Theme::BG);
-    t.setCursor(8 + t.textWidth("OTHER SLOT ") + 4, y);
-    t.print(v);
+    Paint::label(t, Theme::CYAN, Theme::BG, 8, y, k);
+    Paint::label(t, Theme::WHITE, Theme::BG, 8 + t.textWidth("OTHER SLOT ") + 4, y, v);
 }
 
 void backButton(TFT_eSPI& t, const char* lab) {
@@ -140,8 +132,8 @@ void drawBar(TFT_eSPI& t, int y, uint8_t pct) {
     const int x = 16, w = t.width() - 32, h = 16;
     t.drawRect(x, y, w, h, Theme::CYAN);
     const int fill = (w - 4) * pct / 100;
-    t.fillRect(x + 2, y + 2, fill, h - 4, Theme::VAPOR_PINK);
-    t.fillRect(x + 2 + fill, y + 2, (w - 4) - fill, h - 4, Theme::BG);
+    Paint::rect(t, x + 2, y + 2, fill, h - 4, Theme::VAPOR_PINK);
+    Paint::rect(t, x + 2 + fill, y + 2, (w - 4) - fill, h - 4, Theme::BG);
 }
 
 // ---- the menu -----------------------------------------------------------------
@@ -173,21 +165,18 @@ void drawMenu(TFT_eSPI& t) {
 void drawSwitchPanel(TFT_eSPI& t) {
     const Panel p = panel(t);
     Theme::dimRegion(t, 0, 0, t.width(), t.height(), 140);
-    t.fillRect(p.x, p.y, p.w, p.h, Theme::BG);
+    Paint::rect(t, p.x, p.y, p.w, p.h, Theme::BG);
     t.drawRect(p.x, p.y, p.w, p.h, Theme::CYAN);
     char head[40];
     snprintf(head, sizeof head, "SWITCH TO %.20s?", OtaCore::otherVersion() ? OtaCore::otherVersion() : "");
     int y = p.y + 10;
-    t.setTextColor(Theme::AMBER, Theme::BG);
-    t.setCursor(p.x + (p.w - t.textWidth(head)) / 2, y);
-    t.print(head);
+    Paint::label(t, Theme::AMBER, Theme::BG, p.x + (p.w - t.textWidth(head)) / 2, y, head);
     y += lineH(t) + 4;
     const char* l1 = "Restarts into the other version.";
     const char* l2 = "Your settings stay.";
-    t.setTextColor(Theme::WHITE, Theme::BG);
-    t.setCursor(p.x + (p.w - t.textWidth(l1)) / 2, y); t.print(l1);
+    Paint::label(t, Theme::WHITE, Theme::BG, p.x + (p.w - t.textWidth(l1)) / 2, y, l1);
     y += lineH(t);
-    t.setCursor(p.x + (p.w - t.textWidth(l2)) / 2, y); t.print(l2);
+    Paint::text(t, p.x + (p.w - t.textWidth(l2)) / 2, y, l2);
     Theme::drawWin95Button(t, p.yesX, p.btnY, p.btnW, btnH(), "SWITCH", false);
     Theme::drawWin95Button(t, p.noX,  p.btnY, p.btnW, btnH(), "CANCEL", false);
 }
@@ -209,9 +198,7 @@ int progressLive(TFT_eSPI& t, uint32_t got, uint32_t total, uint8_t pct) {
     char padded[FIELD + 1];
     const int left = n < FIELD ? (FIELD - n) / 2 : 0;
     snprintf(padded, sizeof padded, "%*s%s%*s", left, "", b, FIELD - n - left > 0 ? FIELD - n - left : 0, "");
-    t.setTextColor(Theme::WHITE, Theme::BG);
-    t.setCursor((t.width() - FIELD * t.textWidth("M")) / 2, y);
-    t.print(padded);
+    Paint::label(t, Theme::WHITE, Theme::BG, (t.width() - FIELD * t.textWidth("M")) / 2, y, padded);
     return y;
 }
 
@@ -312,7 +299,7 @@ void signalBars(TFT_eSPI& t, int x, int yBottom, int8_t rssi) {
     const int bars = rssi >= -55 ? 4 : rssi >= -65 ? 3 : rssi >= -75 ? 2 : 1;
     for (int i = 0; i < 4; i++) {
         const int bh = 3 + i * 3;
-        t.fillRect(x + i * 4, yBottom - bh, 3, bh, i < bars ? Theme::CYAN : Theme::W95_SHADOW);
+        Paint::rect(t, x + i * 4, yBottom - bh, 3, bh, i < bars ? Theme::CYAN : Theme::W95_SHADOW);
     }
 }
 
@@ -326,7 +313,7 @@ void drawPick(TFT_eSPI& t) {
     for (int i = 0; i < n; i++) {
         const OtaWifi::Net* net = OtaWifi::net((uint8_t)i);
         const int y = rowY0() + i * (rowH() + ROW_GAP);
-        t.fillRect(8, y, w - 16, rowH(), Theme::TASKBAR);
+        Paint::rect(t, 8, y, w - 16, rowH(), Theme::TASKBAR);
         t.drawRect(8, y, w - 16, rowH(), Theme::VAPOR_PURPLE);
         const bool saved = OtaWifi::savedIndexOf(net->ssid) >= 0;
         const char* tag = saved ? "SAVED" : (net->open ? "OPEN" : "");
@@ -336,12 +323,10 @@ void drawPick(TFT_eSPI& t) {
         char pv[40];
         snprintf(name, sizeof name, "%.*s", maxChars > 32 ? 32 : maxChars, Privacy::name(net->ssid, pv, sizeof pv));
         t.setTextColor(Theme::WHITE, Theme::TASKBAR);
-        t.setCursor(14, y + (rowH() - t.fontHeight()) / 2);
-        t.print(name);
+        Paint::text(t, 14, y + (rowH() - t.fontHeight()) / 2, name);
         if (tag[0]) {
             t.setTextColor(saved ? Theme::CYAN : Theme::AMBER, Theme::TASKBAR);
-            t.setCursor(w - 16 - 20 - tagW, y + (rowH() - t.fontHeight()) / 2);
-            t.print(tag);
+            Paint::text(t, w - 16 - 20 - tagW, y + (rowH() - t.fontHeight()) / 2, tag);
         }
         signalBars(t, w - 16 - 16, y + rowH() - 5, net->rssi);
     }
@@ -416,7 +401,7 @@ void uiUpdateInit(TFT_eSPI& t, bool connectionOnly) {
     if (!connectionOnly) OtaCore::refreshOther();
     s_askSwitch = false;
     s_dnspWarning = !connectionOnly;
-    t.fillRect(0, 0, t.width(), t.height(), Theme::BG);
+    Paint::rect(t, 0, 0, t.width(), t.height(), Theme::BG);
 }
 
 bool uiUpdateConnectionOnly() { return s_connectionOnly; }
@@ -445,7 +430,7 @@ static void tickBody(TFT_eSPI& t, bool full) {
             progressLive(t, OtaBle::bytesReceived(), OtaBle::bytesExpected(), OtaBle::percent());
         return;
     }
-    t.fillRect(0, 0, t.width(), t.height(), Theme::BG);
+    Paint::rect(t, 0, 0, t.width(), t.height(), Theme::BG);
     Theme::drawTitleBar(t, s_connectionOnly ? ">> WI-FI CONNECTION <<" : ">> UPDATE FIRMWARE <<");
     t.setTextSize(1);
     t.setTextWrap(false);

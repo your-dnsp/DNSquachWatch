@@ -1,3 +1,4 @@
+#include "paint.h"
 // SquachWatch-CYD — the time zone card. See ui_zone.h.
 #include "ui_zone.h"
 #include "clock.h"
@@ -41,16 +42,14 @@ void uiZoneCardDraw(TFT_eSPI& t, uint32_t now) {
     t.setTextWrap(false);
     const char* head = "WHICH TIME ZONE?";
     t.setTextColor(Theme::CYAN, Theme::BG);
-    t.setCursor(x + (cardW() - t.textWidth(head)) / 2, y + 7);
-    t.print(head);
+    Paint::text(t, x + (cardW() - t.textWidth(head)) / 2, y + 7, head);
     int ly = y + 7 + t.fontHeight() + 7;          // 22 in the system font
     // The zone, large, and the time it makes of right now: the second line
     // is how you know the first is right without knowing the names.
     t.setTextSize(Theme::upSize(2));
     const char* zn = Settings::timeZoneName();
     t.setTextColor(Theme::VAPOR_PINK, Theme::BG);
-    t.setCursor(x + (cardW() - t.textWidth(zn)) / 2, ly);
-    t.print(zn);
+    Paint::text(t, x + (cardW() - t.textWidth(zn)) / 2, ly, zn);
     ly += t.fontHeight() + 6;                       // 44 in the system font
     Theme::bodyFontOn(t);
     char tm[8], date[20], line[32];
@@ -61,8 +60,7 @@ void uiZoneCardDraw(TFT_eSPI& t, uint32_t now) {
     if (twelveHour) snprintf(line, sizeof line, "%s %s  %s", tm, pm ? "PM" : "AM", date);
     else            snprintf(line, sizeof line, "%s  %s", tm, date);
     t.setTextColor(Theme::VAPOR_YELLOW, Theme::BG);
-    t.setCursor(x + (cardW() - t.textWidth(line)) / 2, ly);
-    t.print(line);
+    Paint::text(t, x + (cardW() - t.textWidth(line)) / 2, ly, line);
     Theme::bodyFontOff(t);
     int px, okx, okw, nx, by;
     buttonRects(x, y, px, okx, okw, nx, by);

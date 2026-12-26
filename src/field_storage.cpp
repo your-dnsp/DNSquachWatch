@@ -1,3 +1,4 @@
+#include "readable_logs.h"
 #include "field_tools.h"
 #include <cstdio>
 #include <cstring>
@@ -128,6 +129,7 @@ void telemetryTick(uint32_t now) {
 bool exportPit() {
 #if defined(ARDUINO_ARCH_ESP32)
     // Bounded replacement, no indefinite append; no user strings in CSV cells.
+    ReadableLogs::sourceChanged();
     File f = SD.open("/dnsp-fpv-pit.csv", FILE_WRITE);
     if (!f)
         return false;

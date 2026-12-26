@@ -1,0 +1,54 @@
+{
+  "firmware": "DNSquachWatch v2.2.2",
+  "internal_version": "2.2.2",
+  "base": "SquachWatch v1.56.0",
+  "target": "cyd-fast",
+  "board": "2.8-inch classic ESP32 CYD",
+  "display": "ST7789",
+  "display_clock_default_mhz": 80,
+  "runtime_display_clock_mhz": [
+    40,
+    80
+  ],
+  "flash_clock_mhz": 40,
+  "serial_baud": 115200,
+  "content_version": "v2.0",
+  "files": [
+    {
+      "file": "bootloader.bin",
+      "offset": "0x1000",
+      "bytes": 17536,
+      "sha256": "0f65515a7e0dfe9cc4bc78c01bef79c941af1b2deb34d01ddd500ee3d465eedf"
+    },
+    {
+      "file": "partitions.bin",
+      "offset": "0x8000",
+      "bytes": 3072,
+      "sha256": "d2f7657d9ee0763e4fd0c67fd6657fb3e419f1a4eeab2a73fdea30c08e1a9697"
+    },
+    {
+      "file": "boot_app0.bin",
+      "offset": "0xe000",
+      "bytes": 8192,
+      "sha256": "f94c5d786a7a8fab06ac5d10e33bf37711a6697636dc037559ea19cc410a17f0"
+    },
+    {
+      "file": "firmware.bin",
+      "offset": "0x10000",
+      "bytes": 1926688,
+      "sha256": "b1f6e6a44ef43040ad2f632c3251c58176944cb823cd2e6f205ec94c95dedf73"
+    }
+  ],
+  "package_revision": "v2.2.2",
+  "build_revision": "dnsp-storage-v2.2.2",
+  "upstream_commit": "d5179a1d687151c5efeec63547b54021617c265d",
+  "hardware_validation": "ST7789 serial checks passed for boot, card mount, art checksum, readable history recovery and idle skip. Touch, manual backup and shutdown require hands-on checks.",
+  "sd_controller": "HSPI",
+  "display_controller": "VSPI",
+  "resistive_touch_transport": "software SPI",
+  "app_slot_bytes": 1966080,
+  "app_slot_free_bytes": 39392,
+  "source_base_commit": "5045249d5b377b9062dd252303e046be170613c3",
+  "source_inputs_sha256": "6bd0379786d7acf9b4d85e8b49fe0c076c28c27a56bf7c0eb00df80026da76d2",
+  "static_ram_bytes": 124216
+}

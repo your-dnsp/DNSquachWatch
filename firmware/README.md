@@ -1,15 +1,13 @@
 # DNSP firmware downloads
 
-**Current: v2.2.0 (ST7789-80MHz)**, based on SquachWatch v1.56.0.
+**Current: v2.2.2 (ST7789-80MHz)**, based on SquachWatch v1.56.0.
 
-- [ST7789-80MHz complete flashing kit](v2.2.0/ST7789-80MHz/DNSquachWatch-v2.2.0-ST7789-80MHz.zip)
-- [Separate microSD content](v2.0.0/DNSquachWatch-v2.0.0-microSD-content.zip)
-- [Hardware scope and board selection](../docs/user/HARDWARE.md)
+- [Complete USB flashing kit](v2.2.2/ST7789-80MHz/DNSquachWatch-v2.2.2-ST7789-80MHz.zip) · [SHA-256](v2.2.2/RELEASE-SHA256SUMS)
+- [Separate v2.0 microSD content](v2.0.0/DNSquachWatch-v2.0.0-microSD-content.zip)
+- [Installation](../docs/user/INSTALLATION.md) · [Hardware](../docs/user/HARDWARE.md) · [Release notes and testing](../.github/release-notes/v2.2.2.md)
 
-Receiver support is limited to classic 2.8-inch ST7789 CYDs. DNSP selects boards with both microUSB and USB-C. ILI9341 boards are used for the separate simulation transmitter; DNSP has never gifted an ILI9341 receiver.
+Use this kit only on a classic 2.8-inch ST7789 ESP32 CYD. The display starts at 80 MHz and can switch to 40 MHz in System. Flash stays at 40 MHz.
 
-The kit contains all four flashing binaries, checksums, the optional installer and recovery instructions. The display starts at 80 MHz and can switch to 40 MHz in System; flash stays at 40 MHz. Flash normally without erasing settings.
+The kit includes all four binaries, checksums, the optional installer, Field Desk and recovery instructions. Use USB to upgrade from 1.x. A normal update preserves settings and needs no full erase.
 
-For v2.0.x through v2.2.x, keep your existing v2.0 card. For a new card, copy the supplied **DNSP Content** folder to the card root. All runtime assets are under **v2.0/**, including the companion pack in **packs/**. Copy the entire folder. Older version folders are not read by these versions. Missing extended prose uses built-in fallbacks; the companion needs a valid art pack. Firmware flashing does not install card content. Upgrade from 1.x using USB without erasing saved settings; older OTA checks reject the new contract.
-
-Validation covers the unchanged flash layout, complete image size, native tests, focused desktop UI and the pinned ESP32 runtime. Physical sensing, radio handoff, display timing and storage soak testing of this exact build remain pending. See the [release notes](../.github/release-notes/v2.2.0.md), [installation guide](../docs/user/INSTALLATION.md) and [changelog](../CHANGELOG.md).
+Keep the complete **DNSP Content/v2.0/** folder, including **packs/**. If the card is blank or has only older files, extract the separate content ZIP and copy **DNSP Content** to the card root. Keep existing logs and backups. Flashing the ESP32 does not update the card.

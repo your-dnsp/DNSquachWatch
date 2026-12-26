@@ -37,7 +37,8 @@ env.Append(CCFLAGS=["-fno-inline-small-functions", "-fno-inline-functions-called
 # Keep identical-code folding within one LTO partition. Explicit section
 # options must reach the final LTO pass too: the pinned linker cannot safely
 # relax the enlarged monolithic text section from the expanded renderer.
-env.Append(LINKFLAGS=['-flto-partition=one', '-mtext-section-literals', '-ffunction-sections', '-fdata-sections'])
+# Resolve more pointer targets at link time. This costs host build time only.
+env.Append(LINKFLAGS=['-flto-partition=one', '-fipa-pta', '-mtext-section-literals', '-ffunction-sections', '-fdata-sections'])
 
 # Preserve printf semantics on classic no-PSRAM ESP32 with the reviewed ROM
 # bridge, bounded 64-bit adapter and pinned floating extension.
@@ -60,3 +61,14 @@ env.Append(LINKFLAGS=['-Wl,--wrap='+s for s in (
 # Only modern ECDHE/AEAD suites are needed by the outbound GitHub client.
 env.Append(LINKFLAGS=['-Wl,--wrap='+s for s in ('mbedtls_ssl_list_ciphersuites',
  'mbedtls_ssl_ciphersuite_from_id','mbedtls_ssl_ciphersuite_from_string')])
+
+# Use a build-local copy of the pinned layout, preserving the SDK fallback
+# rules, the partition table and all RAM placements.
+from render_layout import render_script
+script = render_script(framework / 'tools/sdk/esp32', local_sdk)
+flags = list(env['LINKFLAGS'])
+if flags.count('sections.ld') != 1:
+    raise RuntimeError("Expected one classic ESP32 sections.ld linker script")
+flags[flags.index('sections.ld')] = str(script)
+env.Replace(LINKFLAGS=flags)
+env.Depends('$BUILD_DIR/${PROGNAME}.elf', str(script))

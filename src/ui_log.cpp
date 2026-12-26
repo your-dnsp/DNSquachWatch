@@ -1,3 +1,4 @@
+#include "paint.h"
 #include "simulation.h"
 // SquachWatch-CYD — log screen implementation
 #include "ui_log.h"
@@ -139,7 +140,7 @@ void uiLogInit(TFT_eSPI& t) {
     // fillScreen() relies on TFT_eSPI's base-class width/height, which
     // TFT_eSprite::createSprite() never updates — it leaves stale
     // remnants of whatever screen was drawn before when t is a sprite.
-    t.fillRect(0, 0, t.width(), t.height(), Theme::BG);
+    Paint::rect(t, 0, 0, t.width(), t.height(), Theme::BG);
 }
 
 void uiLogScroll(int delta) {
@@ -235,9 +236,7 @@ static void drawConfirmPanel(TFT_eSPI& t, int w, int h, const char* label, bool 
         char nm[24];
         snprintf(nm, sizeof nm, "%s", label);
         while (nm[0] && t.textWidth(nm) > pw - 12) nm[strlen(nm) - 1] = '\0';
-        t.setTextColor(Theme::RED, Theme::BG);
-        t.setCursor(px + (pw - t.textWidth(nm)) / 2, py + 6);
-        t.print(nm);
+        Paint::label(t, Theme::RED, Theme::BG, px + (pw - t.textWidth(nm)) / 2, py + 6, nm);
         Theme::drawButton(t, wX, wY, wW, wH, watched ? "UNWATCH" : "WATCH", watched, 1);
         Theme::drawButton(t, huX, huY, huW, huH, hunted ? "STOP HUNT" : "HUNT", hunted, 1);
         Theme::drawButton(t, igX, igY, igW, igH, ignored ? "UN-IGNORE" : "IGNORE", ignored, 1);
@@ -251,8 +250,7 @@ static void drawConfirmPanel(TFT_eSPI& t, int w, int h, const char* label, bool 
     t.setTextColor(Theme::CYAN, Theme::BG);
     const char* q = "TRACK THIS TARGET?";
     int qw = t.textWidth(q);
-    t.setCursor(px + (pw - qw) / 2, py + 8);
-    t.print(q);
+    Paint::text(t, px + (pw - qw) / 2, py + 8, q);
 
     // The Bangers glyph table is uppercase-only (it was built for
     // hardcoded shout-caps strings like "RING"/"FLOCK") -- lowercase
@@ -350,15 +348,13 @@ void uiLogTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, int scroll
         t.setTextColor(col, Theme::BG);
         const char* msg = "LOG EMPTY";
         int mw = t.textWidth(msg);
-        t.setCursor((w - mw) / 2, bodyTop + bodyH / 3);
-        t.print(msg);
+        Paint::text(t, (w - mw) / 2, bodyTop + bodyH / 3, msg);
 
         t.setTextSize(1);
         t.setTextColor(Theme::CYAN, Theme::BG);
         const char* sub = "no detections yet";
         int sw = t.textWidth(sub);
-        t.setCursor((w - sw) / 2, bodyTop + bodyH / 3 + 35);
-        t.print(sub);
+        Paint::text(t, (w - sw) / 2, bodyTop + bodyH / 3 + 35, sub);
 
         Theme::drawButtonBar(t, ButtonId::LOG, Theme::ButtonBarMode::LOG);
         if (infoPending)        Theme::drawInfoPanel(t, w, h, now, infoTypeName, infoText);
@@ -408,15 +404,11 @@ void uiLogTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, int scroll
             if (d->restored) Clock::formatEpochStamp(d->firstSeen, ts, sizeof(ts));
             else             Clock::formatStamp(d->firstSeen, ts, sizeof(ts));
             const int tsX = w - 10 - t.textWidth(ts);
-            t.setTextColor(kept ? dim : Theme::VAPOR_PINK, Theme::BG);
-            t.setCursor(tsX, ty);
-            t.print(ts);
+            Paint::label(t, kept ? dim : Theme::VAPOR_PINK, Theme::BG, tsX, ty, ts);
             char rs[8];
             snprintf(rs, sizeof rs, "%d", d->rssi);
             const int rsX = tsX - 6 - t.textWidth("-100");
-            t.setTextColor(kept ? dim : Theme::CYAN, Theme::BG);
-            t.setCursor(rsX + t.textWidth("-100") - t.textWidth(rs), ty);
-            t.print(rs);
+            Paint::label(t, kept ? dim : Theme::CYAN, Theme::BG, rsX + t.textWidth("-100") - t.textWidth(rs), ty, rs);
             // The name, or the regulars' name for it, or the address's tail.
             char nm[40], pv[40];
             const char* reg = Regulars::nameFor(d->mac);
@@ -428,8 +420,7 @@ void uiLogTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, int scroll
             const int nx = 6 + t.textWidth("EVIL TWIN") + 6, nmax = rsX - 6 - nx;
             while (nm[0] && t.textWidth(nm) > nmax) nm[strlen(nm) - 1] = '\0';
             t.setTextColor(kept ? dim : (reg ? Theme::VAPOR_PINK : Theme::WHITE), Theme::BG);
-            t.setCursor(nx, ty);
-            t.print(nm);
+            Paint::text(t, nx, ty, nm);
             y += rowH;
             continue;
         }
@@ -446,9 +437,8 @@ void uiLogTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, int scroll
         const DetectionType shownColorType = userLabeled && userLabel.type != UserLabels::OTHER_TAG
                                              ? (DetectionType)userLabel.type : d->type;
         t.setTextColor(kept ? dim : Theme::colorFor(shownColorType), Theme::BG);
-        t.setCursor(8, y + topPad);
-        t.print(shownType);
-        if(Simulation::marked(*d)){t.setTextSize(1);t.setCursor(8,y+detailY+detailH+1);t.print("SIMULATED");t.setTextSize(2);}
+        Paint::text(t, 8, y + topPad, shownType);
+        if(Simulation::marked(*d)){t.setTextSize(1);Paint::text(t, 8,y+detailY+detailH+1, "SIMULATED");t.setTextSize(2);}
         const int labelEnd = 8 + t.textWidth(shownType);
 
         // MAC + RSSI line
@@ -456,8 +446,7 @@ void uiLogTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, int scroll
         t.setTextColor(kept ? dim : Theme::WHITE, Theme::BG);
         char mac[24];
         Privacy::mac(mac, sizeof mac, d->mac);
-        t.setCursor(8, y + detailY);
-        t.print(mac);
+        Paint::text(t, 8, y + detailY, mac);
 
         // RSSI — MAC above runs "XX:XX:XX:XX:XX:XX" (17 chars, 102px
         // at this font size) starting from x=8, so this column can't
@@ -499,9 +488,7 @@ void uiLogTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, int scroll
             const int tx  = w - 14 - tw2;
             if (tx >= hitsEnd + 6) {
                 t.fillRoundRect(tx, y + detailY - 1, tw2, detailH + 1, 2, Theme::W95_SHADOW);
-                t.setTextColor(Theme::WHITE, Theme::W95_SHADOW);
-                t.setCursor(tx + 2, y + detailY);
-                t.print(tag);
+                Paint::label(t, Theme::WHITE, Theme::W95_SHADOW, tx + 2, y + detailY, tag);
             }
         }
         }
@@ -517,9 +504,7 @@ void uiLogTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, int scroll
         if (d->restored) Clock::formatEpochStamp(d->firstSeen, ts, sizeof(ts));
         else             Clock::formatStamp(d->firstSeen, ts, sizeof(ts));
         int tw = t.textWidth(ts);
-        t.setTextColor(kept ? dim : Theme::VAPOR_PINK, Theme::BG);
-        t.setCursor(w - tw - 14, y + topPad);
-        t.print(ts);
+        Paint::label(t, kept ? dim : Theme::VAPOR_PINK, Theme::BG, w - tw - 14, y + topPad, ts);
 
         // The device's own name, in the gap between the type label and the
         // timestamp. Detection has carried this field all along and nothing
@@ -550,8 +535,7 @@ void uiLogTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, int scroll
                     // Sharing its top edge would leave the small text
                     // hanging off the cap height of the big text.
                     t.setTextColor(kept ? dim : (reg ? Theme::VAPOR_PINK : Theme::WHITE), Theme::BG);
-                    t.setCursor(nameX, y + topPad + (nameH - detailH) / 2);
-                    t.print(nm);
+                    Paint::text(t, nameX, y + topPad + (nameH - detailH) / 2, nm);
                 }
             }
         }

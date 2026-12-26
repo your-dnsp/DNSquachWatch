@@ -1,3 +1,4 @@
+#include "paint.h"
 // SquachWatch-CYD — POWER SAVER screen implementation
 #include "ui_power.h"
 #include "ui_scroll.h"
@@ -26,7 +27,7 @@ static void computeGeom(TFT_eSPI& t, int screenH, int& top, int& bodyBottom, int
 
 void uiPowerInit(TFT_eSPI& t) {
     g_scroll = 0;
-    t.fillRect(0, 0, t.width(), t.height(), Theme::BG);
+    Paint::rect(t, 0, 0, t.width(), t.height(), Theme::BG);
 }
 
 void uiPowerScroll(int delta) {
@@ -121,9 +122,7 @@ static void drawRow(TFT_eSPI& t, int w, int y, int hgt, PowerRow r, bool compact
     // sub-list wears; the rows under the master switch fade to the dim grey
     // the rest of the UI already uses for inactive text.
     const uint16_t lab = dimmed ? Theme::blend(Theme::BG, Theme::VAPOR_PURPLE, 110) : Theme::VAPOR_PURPLE;
-    t.setTextColor(lab, Theme::BG);
-    t.setCursor(8, y + (hgt - t.fontHeight()) / 2);
-    t.print(label);
+    Paint::label(t, lab, Theme::BG, 8, y + (hgt - t.fontHeight()) / 2, label);
 
     if (value) {
         t.setTextColor(dimmed ? Theme::blend(Theme::BG, Theme::WHITE, 110) : Theme::WHITE,
@@ -131,8 +130,7 @@ static void drawRow(TFT_eSPI& t, int w, int y, int hgt, PowerRow r, bool compact
         int vw = t.textWidth(value);
         // 18px reserved on the right, same as Settings: leaves room for the
         // scrollbar without the value running under it.
-        t.setCursor(w - 18 - vw, y + (hgt - t.fontHeight()) / 2);
-        t.print(value);
+        Paint::text(t, w - 18 - vw, y + (hgt - t.fontHeight()) / 2, value);
     }
     t.setTextFont(1);
 }

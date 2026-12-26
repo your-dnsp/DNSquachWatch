@@ -1,3 +1,4 @@
+#include "paint.h"
 // SquachWatch-CYD — rare decorative idle-screen flourishes
 #include "idle_events.h"
 #include "theme.h"
@@ -90,8 +91,8 @@ static void drawSparkle(TFT_eSPI& t, uint32_t elapsed) {
         float twinkle = sinf((float)life / (float)SPARK_LIFE_MS * 3.14159265f);
         uint16_t col = blend(BG, WHITE, (uint16_t)(twinkle * 255));
         int r = 1 + (int)(twinkle * 2);
-        t.drawFastHLine(s_sparkX[i] - r, s_sparkY[i], 2 * r + 1, col);
-        t.drawFastVLine(s_sparkX[i], s_sparkY[i] - r, 2 * r + 1, col);
+        Paint::horizontal(t, s_sparkX[i] - r, s_sparkY[i], 2 * r + 1, col);
+        Paint::vertical(t, s_sparkX[i], s_sparkY[i] - r, 2 * r + 1, col);
     }
 }
 
@@ -121,8 +122,8 @@ static void drawCritter(TFT_eSPI& t, uint32_t elapsed, uint32_t dur, int x0, int
     bool flapUp = ((elapsed / 120) % 2) == 0;
     int wing = flapUp ? -4 : 2;
     uint16_t col = s_critterIsBird ? WHITE : blend(BG, VAPOR_PURPLE, 220);
-    t.drawLine(cx - 6, cy + wing, cx, cy, col);
-    t.drawLine(cx,     cy,        cx + 6, cy + wing, col);
+    Paint::line(t, cx - 6, cy + wing, cx, cy, col);
+    Paint::line(t, cx,     cy,        cx + 6, cy + wing, col);
 }
 
 // Glitch one-liner -- its own separate joke pool from Squachy's normal

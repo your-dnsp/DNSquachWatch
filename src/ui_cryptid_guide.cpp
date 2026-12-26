@@ -1,3 +1,4 @@
+#include "paint.h"
 // SquachWatch-CYD — the CRYPTID FIELD GUIDE. See ui_cryptid_guide.h.
 #include "ui_cryptid_guide.h"
 
@@ -9,7 +10,7 @@ void uiCryptidGuideDraw(TFT_eSPI& t, uint32_t now) {
     const int w = t.width(), h = t.height();
     const auto bar = Theme::computeButtonBar(w, h);
     const bool found = Squachy::mothmanUnlocked();
-    t.fillRect(0, 0, w, h, Theme::BG);
+    Paint::rect(t, 0, 0, w, h, Theme::BG);
     Theme::drawTitleBar(t, ">> FIELD GUIDE <<");
 
     Theme::drawListHeading(t, "CRYPTID FIELD GUIDE", Theme::CYAN);
@@ -27,13 +28,10 @@ void uiCryptidGuideDraw(TFT_eSPI& t, uint32_t now) {
         t.fillCircle(w / 2 + 6, artY, 2, 0xFA08);
     }
 
-    t.setTextFont(1);
-    t.setTextSize(1);
+    Paint::font(t, 1, 1);
     auto line = [&](const char* message, int y, uint16_t color) {
         if (y + 8 >= bottom) return;
-        t.setTextColor(color, Theme::BG);
-        t.setCursor((w - t.textWidth(message)) / 2, y);
-        t.print(message);
+        Paint::label(t, color, Theme::BG, (w - t.textWidth(message)) / 2, y, message);
     };
     const int textY = artY + 12 * scale;
     line(found ? "MOTHMAN" : "UNDISCOVERED", textY, Theme::RED);

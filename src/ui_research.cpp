@@ -1,3 +1,4 @@
+#include "paint.h"
 #include "ui_research.h"
 #include "research.h"
 #include "theme.h"
@@ -23,7 +24,7 @@ static void text(TFT_eSPI& t,const char* msg,int y,int bottom=0) {
         }
         if(!n)break;
         if(msg[n]&&lastSpace){n=lastSpace;line[n]=0;}
-        t.setCursor(10,y);t.print(line);msg+=n;y+=11;
+        Paint::text(t, 10,y, line);msg+=n;y+=11;
     }
 }
 
@@ -43,11 +44,10 @@ void sessionLine(char* out,size_t cap,uint32_t now){
     else snprintf(out,cap,"%s %02lu:%02lu | %lu saved",state,(unsigned long)(seconds/60),(unsigned long)(seconds%60),(unsigned long)s.saved);
 }
 void draw(TFT_eSPI& t,uint32_t now){
-    const int w=t.width(),h=t.height();auto s=Research::stats();t.fillRect(0,0,w,h,Theme::BG);Theme::drawTitleBar(t,"RESEARCH LAB");t.setTextSize(1);t.setTextWrap(false);t.setTextColor(Theme::WHITE,Theme::BG);
-    const char* titles[]={"1/7 SESSION","2/7 COVERAGE","3/7 FIELD NOTES","4/7 SIGNATURE PACKS","5/7 DEVICE SUPPORT","6/7 CAMERA RESOURCES","7/7 PUBLIC RECORDS"};t.setCursor(10,20);t.print(titles[page]);char buf[380];
+    const int w=t.width(),h=t.height();auto s=Research::stats();Paint::rect(t, 0,0,w,h,Theme::BG);Theme::drawTitleBar(t,"RESEARCH LAB");t.setTextSize(1);t.setTextWrap(false);t.setTextColor(Theme::WHITE,Theme::BG);
+    const char* titles[]={"1/7 SESSION","2/7 COVERAGE","3/7 FIELD NOTES","4/7 SIGNATURE PACKS","5/7 DEVICE SUPPORT","6/7 CAMERA RESOURCES","7/7 PUBLIC RECORDS"};Paint::text(t, 10,20, titles[page]);char buf[380];
     if(page==0){
-        sessionLine(buf,sizeof buf,now);t.setTextColor(s.active?Theme::GREEN:Theme::AMBER,Theme::BG);
-        t.setCursor(10,36);t.print(buf);t.setTextColor(Theme::WHITE,Theme::BG);
+        sessionLine(buf,sizeof buf,now);Paint::label(t, s.active?Theme::GREEN:Theme::AMBER,Theme::BG, 10,36, buf);t.setTextColor(Theme::WHITE,Theme::BG);
         t.setCursor(10,50);t.print(modeLabel());
         if(confirmRaw)text(t,"RAW includes MAC addresses and radio payloads. Tap CONFIRM RAW to enable; current mode stays redacted until confirmed.",66,h-124);
         else {snprintf(buf,sizeof buf,"%s. Five minutes / 1 MiB max. JSONL + CSV. %s",Research::status(),(s.active?s.raw:raw)?"RAW includes private identifiers.":"Redacted omits names, payloads and notes.");text(t,buf,66,h-124);}

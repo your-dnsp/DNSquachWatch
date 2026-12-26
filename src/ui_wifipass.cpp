@@ -1,3 +1,4 @@
+#include "paint.h"
 // SquachWatch-CYD — the WiFi password keyboard. See include/ui_wifipass.h.
 #include "ui_wifipass.h"
 #include "theme.h"
@@ -214,7 +215,7 @@ int fieldW(int w) { return showX(w) - GAP - MARGIN; }
 void drawKey(TFT_eSPI& t, uint8_t i) {
     const Key& k = s_keys[i];
     // A blank on the symbols page is chassis, not a hole in it.
-    if (k.ch == K_NONE) { t.fillRect(k.x, k.y, k.w, k.h, Theme::W95_FACE); return; }
+    if (k.ch == K_NONE) { Paint::rect(t, k.x, k.y, k.w, k.h, Theme::W95_FACE); return; }
     const bool lit = (s_armed == (int8_t)i) || (k.ch == K_SHIFT && s_shift);
     Theme::drawSteelKey(t, k.x, k.y, k.w, k.h, lit);
     char one[2];
@@ -222,8 +223,7 @@ void drawKey(TFT_eSPI& t, uint8_t i) {
     t.setTextSize(2);
     if (t.textWidth(lab) > k.w - 6) t.setTextSize(1);
     t.setTextColor(lit ? Theme::VAPOR_YELLOW : Theme::WHITE);
-    t.setCursor(k.x + (k.w - t.textWidth(lab)) / 2, k.y + (k.h - t.fontHeight()) / 2);
-    t.print(lab);
+    Paint::text(t, k.x + (k.w - t.textWidth(lab)) / 2, k.y + (k.h - t.fontHeight()) / 2, lab);
     t.setTextSize(1);
 }
 
@@ -236,7 +236,7 @@ void drawField(TFT_eSPI& t, int w, uint32_t now) {
     // once in drawAll() because the cursor brings us back every frame and
     // a bezel that is only painted on a full redraw gets eaten by it.
     Theme::drawSteelPanel(t, MARGIN - 3, FIELD_Y - 3, fw + 6, FIELD_H + 6, true);
-    t.fillRect(MARGIN, FIELD_Y, fw, FIELD_H, Theme::BLACK);
+    Paint::rect(t, MARGIN, FIELD_Y, fw, FIELD_H, Theme::BLACK);
     const bool reveal = s_len && now - s_typedAt < 900;
     char shown[TEXT_MAX + 1];
     for (uint8_t i = 0; i < s_len; i++) shown[i] = (s_show || (reveal && i + 1 == s_len)) ? s_buf[i] : '*';
@@ -245,12 +245,10 @@ void drawField(TFT_eSPI& t, int w, uint32_t now) {
     const int cw = t.textWidth("M");
     const int fits = (fw - 8) / cw;
     const char* tail = s_len > fits ? shown + (s_len - fits) : shown;
-    t.setTextColor(Theme::GREEN, Theme::BLACK);
-    t.setCursor(MARGIN + 4, FIELD_Y + (FIELD_H - t.fontHeight()) / 2);
-    t.print(tail);
+    Paint::label(t, Theme::GREEN, Theme::BLACK, MARGIN + 4, FIELD_Y + (FIELD_H - t.fontHeight()) / 2, tail);
     s_cursorX = MARGIN + 4 + t.textWidth(tail) + 1;
     const bool cursor = (now / 500) % 2;
-    t.fillRect(s_cursorX, FIELD_Y + 3, 2, FIELD_H - 6, cursor ? Theme::GREEN : Theme::BLACK);
+    Paint::rect(t, s_cursorX, FIELD_Y + 3, 2, FIELD_H - 6, cursor ? Theme::GREEN : Theme::BLACK);
     t.setTextSize(1);
     s_drawnLen = s_len; s_drawnReveal = reveal; s_drawnCursor = cursor;
 }
@@ -268,7 +266,7 @@ void drawKeys(TFT_eSPI& t) {
 
 void drawAll(TFT_eSPI& t, uint32_t now) {
     const int w = t.width(), h = t.height();
-    t.fillRect(0, 0, w, h, Theme::BLACK);
+    Paint::rect(t, 0, 0, w, h, Theme::BLACK);
     // The keys are set into a steel chassis, the way the payphone's board
     // is. They were always the payphone's keys -- drawSteelKey, same call --
     // but floating on black they read as a wireframe of a keyboard rather
@@ -282,9 +280,7 @@ void drawAll(TFT_eSPI& t, uint32_t now) {
     // 16-row face has no room to stack in the 25 rows above the field.
     const bool big = Theme::large();
     Theme::bodyFontOn(t);
-    t.setTextColor(Theme::VAPOR_PINK, Theme::BG);
-    t.setCursor(BACK_X + BACK_W + 8, BACK_Y + 1);
-    t.print(s_prompt);
+    Paint::label(t, Theme::VAPOR_PINK, Theme::BG, BACK_X + BACK_W + 8, BACK_Y + 1, s_prompt);
     t.setTextColor(Theme::CYAN, Theme::BG);
     const int sx = BACK_X + BACK_W + 8 + (big ? t.textWidth("PASSWORD FOR ") : 0);
     t.setCursor(sx, big ? BACK_Y + 1 : BACK_Y + 11);
@@ -313,7 +309,7 @@ void uiWifiPassInit(TFT_eSPI& t, const char* ssid) {
     layout(t.width(), t.height());
     s_full   = true;
     s_initAt = millis();
-    t.fillRect(0, 0, t.width(), t.height(), Theme::BG);
+    Paint::rect(t, 0, 0, t.width(), t.height(), Theme::BG);
 }
 
 void uiWifiTextInit(TFT_eSPI& t,const char* title,const char* initial){
@@ -340,7 +336,7 @@ void uiWifiPassTick(TFT_eSPI& t, uint32_t now, bool repaint) {
     if (s_drawnLen != s_len || s_drawnReveal != reveal) drawField(t, w, now);
     else if (s_drawnCursor != cursor) {
         // The cursor alone, painted over, so the blink never clears the field.
-        t.fillRect(s_cursorX, FIELD_Y + 3, 2, FIELD_H - 6, cursor ? Theme::GREEN : Theme::BLACK);
+        Paint::rect(t, s_cursorX, FIELD_Y + 3, 2, FIELD_H - 6, cursor ? Theme::GREEN : Theme::BLACK);
         s_drawnCursor = cursor;
     }
 }

@@ -91,12 +91,10 @@ void printOutlined(TFT_eSPI& t, int x, int y, const char* s, uint16_t col) {
     for (int dy = -1; dy <= 1; dy++)
         for (int dx = -1; dx <= 1; dx++) {
             if (!dx && !dy) continue;
-            t.setCursor(x + dx, y + dy);
-            t.print(s);
+            Paint::text(t, x + dx, y + dy, s);
         }
     t.setTextColor(col);
-    t.setCursor(x, y);
-    t.print(s);
+    Paint::text(t, x, y, s);
 }
 
 void timerRects(int screenW, int screenH, int& tx, int& ty, int& tw, int& th, int& bx, int& bw) {
@@ -259,12 +257,9 @@ static void drawMessageBox(TFT_eSPI& t, int restTop, float p, uint32_t now) {
     Paint::rect(t, bx + 5, by + 5, 9, 6, Theme::WHITE);
     Paint::line(t, bx + 5, by + 5, bx + 9, by + 9, XP_BLUE);
     Paint::line(t, bx + 13, by + 5, bx + 9, by + 9, XP_BLUE);
-    t.setCursor(bx + 18, by + 4);
-    t.print("MESSAGE");
+    Paint::text(t, bx + 18, by + 4, "MESSAGE");
     t.fillRoundRect(bx + bw - 15, by + 2, 12, 11, 2, XP_CLOSE);
-    t.setTextColor(Theme::WHITE, XP_CLOSE);
-    t.setCursor(bx + bw - 12, by + 4);
-    t.print("x");
+    Paint::label(t, Theme::WHITE, XP_CLOSE, bx + bw - 12, by + 4, "x");
     // The body, and the message in it.
     const int cy0 = by + XP_TITLE;
     Paint::rect(t, bx + 2, cy0, bw - 4, bh - XP_TITLE - 2, XP_BODY);
@@ -283,15 +278,12 @@ static void drawMessageBox(TFT_eSPI& t, int restTop, float p, uint32_t now) {
     const int lineH = Theme::bubbleTextH() + 1;
     t.setTextColor(Theme::BLACK, XP_BODY);
     for (uint8_t i = 0; i < n; i++) {
-        t.setCursor(bx + 8, cy0 + 4 + i * lineH + Theme::bubbleAscent());
-        t.print(rows[i]);
+        Paint::text(t, bx + 8, cy0 + 4 + i * lineH + Theme::bubbleAscent(), rows[i]);
     }
     Theme::bubbleFontOff(t);
     // The time, bottom right of the body, in the orange of a film camera.
     t.setTextSize(1);
-    t.setTextColor(XP_CLOSE, XP_BODY);
-    t.setCursor(bx + bw - 6 - t.textWidth(stamp), by + bh - 11);
-    t.print(stamp);
+    Paint::label(t, XP_CLOSE, XP_BODY, bx + bw - 6 - t.textWidth(stamp), by + bh - 11, stamp);
     // The tap target: the box where it will come to rest, plus the polaroid.
     s_msgX0 = 0; s_msgY0 = restTop; s_msgX1 = bx + bw; s_msgY1 = restTop + bh;
 }
@@ -330,8 +322,8 @@ static void drawPolaroid(TFT_eSPI& t, int top, float p, uint32_t now) {
         snprintf(name, sizeof name, "%.4s", m.from);
         const int nw = t.textWidth(name) + 1;
         const int nx0 = fcx - nw / 2, ny0 = py + ph + 2 + Theme::bubbleAscent();
-        t.setCursor(nx0,     ny0); t.print(name);
-        t.setCursor(nx0 + 1, ny0); t.print(name);
+        Paint::text(t, nx0,     ny0, name);
+        Paint::text(t, nx0 + 1, ny0, name);
         Theme::bubbleFontOff(t);
     }
     if (s_msgY0 == 0) { s_msgX0 = 0; s_msgY0 = top; s_msgX1 = 8 + fw; s_msgY1 = top + fh + 4; }
@@ -373,20 +365,15 @@ static void drawAlertBig(TFT_eSPI& t, int barY, uint32_t now) {
     Theme::drawTypeIcon(t, d.type, cx, yy + s, s);
     yy += 2 * s + 12;
     t.setTextSize(sz);
-    t.setTextColor(c, Theme::BG);
-    t.setCursor(cx - t.textWidth(ty) / 2, yy); t.print(ty);
+    Paint::label(t, c, Theme::BG, cx - t.textWidth(ty) / 2, yy, ty);
     yy += sz * 8 + 8;
     t.setTextSize(2);
-    t.setTextColor(Theme::WHITE, Theme::BG);
-    t.setCursor(cx - t.textWidth(who) / 2, yy); t.print(who);
+    Paint::label(t, Theme::WHITE, Theme::BG, cx - t.textWidth(who) / 2, yy, who);
     yy += 16 + 6;
-    t.setTextColor(Theme::CYAN, Theme::BG);
-    t.setCursor(cx - t.textWidth(sig) / 2, yy); t.print(sig);
+    Paint::label(t, Theme::CYAN, Theme::BG, cx - t.textWidth(sig) / 2, yy, sig);
     t.setTextSize(1);
     const char* hint = "TAP TO OPEN";
-    t.setTextColor(Theme::W95_SHADOW, Theme::BG);
-    t.setCursor(x + (cw - t.textWidth(hint)) / 2, y + ch - 12);
-    t.print(hint);
+    Paint::label(t, Theme::W95_SHADOW, Theme::BG, x + (cw - t.textWidth(hint)) / 2, y + ch - 12, hint);
 }
 
 // compact: the narrow version that fits beside the clock's plate at the
@@ -417,9 +404,7 @@ static void drawAlertCard(TFT_eSPI& t, int barY, uint32_t now, bool compact, int
     // eleven on the full one.
     const int right = x + cw - 4;
     auto printRight = [&](const char* s, int ty, uint16_t color) {
-        t.setTextColor(color, Theme::BG);
-        t.setCursor(right - t.textWidth(s), ty);
-        t.print(s);
+        Paint::label(t, color, Theme::BG, right - t.textWidth(s), ty, s);
     };
     char ty[13];
     snprintf(ty, sizeof ty, compact ? "%.7s" : "%.11s", detectionTypeName(d.type));
@@ -635,9 +620,7 @@ void uiDeskTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool adva
     if (backdrop) {
         printOutlined(t, (w - dateW) / 2, plateTop + 3 + pad, date, Theme::CYAN);
     } else {
-        t.setTextColor(Theme::CYAN, Theme::BG);
-        t.setCursor((w - dateW) / 2, plateTop + 3 + pad);
-        t.print(date);
+        Paint::label(t, Theme::CYAN, Theme::BG, (w - dateW) / 2, plateTop + 3 + pad, date);
     }
     t.setTextSize(1);
     Theme::drawTitleBar(t, ">> DESK <<");
@@ -691,18 +674,14 @@ void uiDeskTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool adva
         if (backdrop) {
             printOutlined(t, x - gap + 2, y + dh - 8, half, ac);
         } else {
-            t.setTextColor(ac, Theme::BG);
-            t.setCursor(x - gap + 2, y + dh - 8);
-            t.print(half);
+            Paint::label(t, ac, Theme::BG, x - gap + 2, y + dh - 8, half);
         }
     }
 
     if (!set) {
         const char* m = Clock::guessed() ? "NOT SINCE THE POWER WENT. WIFI AT BOOT SETS IT"
                                          : "SET BY WIFI AT BOOT, OR TIME <EPOCH> ON SERIAL";
-        t.setTextColor(Theme::W95_SHADOW, Theme::BG);
-        t.setCursor((w - t.textWidth(m)) / 2, y + dh + 4);
-        t.print(m);
+        Paint::label(t, Theme::W95_SHADOW, Theme::BG, (w - t.textWidth(m)) / 2, y + dh + 4, m);
     }
 
     // The timer's progress, a thin bar under the digits while a block runs.

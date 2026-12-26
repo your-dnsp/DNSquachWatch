@@ -12,12 +12,19 @@ int main(){
  TestSD::root="../microSD-content";TestSD::maxHandles=1;
  using namespace ExtendedText;
  assert(speechId("ordinary")==0xffff && speechId("\036DFFFF")==0xffff && speechId("\036D0088x")==0xffff);
+ static constexpr SpeechToken bank[] = { Ref<0x0088>::text, Ref<0x01A1>::text };
+ static_assert(sizeof bank == 8, "speech banks store no pointers");
+ const char* held = bank[0];
+ assert(speechId(bank[1])==0x01A1 && speechId(held)==0x0088);
+ assert(!strcmp(held,Ref<0x0088>::text) && !strcmp(bank[1],Ref<0x01A1>::text));
  assert(speechId(ExtendedText::Ref<0x0088>::text)==136);
  assert(speechId("\036")==0xffff && speechId("\036@")==0xffff);
  assert(speechId("\036@@x")==0xffff && speechId(Ref<4095>::text)==0xffff);
  for (uint16_t id=0; id<recordCount; ++id) {
      char ref[]={30,char(64+id/64),char(64+id%64),0};
-     assert(speechId(ref)==id);
+     const SpeechToken token(ref);
+     assert(speechId(ref)==id && speechId(token)==id);
+     assert(!memcmp(token.bytes,ref,sizeof ref));
  }
  assert(!strcmp(speech("ordinary"),"ordinary"));
  const char* fallback="Concise help.";

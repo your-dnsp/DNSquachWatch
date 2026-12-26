@@ -299,10 +299,10 @@ static uint16_t verdictColour(Verdict v) {
 
 // ---- small drawing helpers ------------------------------------------------
 static void sysText(TFT_eSPI& t, int x, int y, const char* s, uint16_t col, uint16_t bg, int size = 1) {
-    t.setTextFont(1); t.setTextSize(size); t.setTextWrap(false);
-    t.setTextColor(col, bg); t.setCursor(x, y); t.print(s);
+    Paint::font(t, 1, size); t.setTextWrap(false);
+    Paint::label(t, col, bg, x, y, s);
 }
-static int sysW(TFT_eSPI& t, const char* s, int size) { t.setTextFont(1); t.setTextSize(size); return t.textWidth(s); }
+static int sysW(TFT_eSPI& t, const char* s, int size) { Paint::font(t, 1, size); return t.textWidth(s); }
 static void sysTextC(TFT_eSPI& t, int cx, int y, const char* s, uint16_t col, uint16_t bg, int size = 1) {
     sysText(t, cx - sysW(t, s, size) / 2, y, s, col, bg, size);
 }
@@ -634,10 +634,10 @@ static void drawButtons(TFT_eSPI& t, const Lay& L, uint16_t typeCol) {
             // something to the device out there.
             Paint::rect(t, bx + 2, by + 2, bw - 4, bh - 4, typeCol);
             const uint16_t ink = Theme::labelOn(typeCol);
-            t.setTextFont(1); t.setTextSize(1); t.setTextColor(ink, typeCol);
+            Paint::font(t, 1, 1); t.setTextColor(ink, typeCol);
             const int tw = t.textWidth(lab);
-            t.setCursor(bx + (bw - tw) / 2, by + (bh - 8) / 2); t.print(lab);
-            t.setCursor(bx + (bw - tw) / 2 + 1, by + (bh - 8) / 2); t.print(lab);
+            Paint::text(t, bx + (bw - tw) / 2, by + (bh - 8) / 2, lab);
+            Paint::text(t, bx + (bw - tw) / 2 + 1, by + (bh - 8) / 2, lab);
         }
 
     }
@@ -805,14 +805,12 @@ static void drawBrowseStrip(TFT_eSPI& t, int w, int h) {
     Paint::horizontal(t, 0, y, w, Theme::CYAN);
     const uint8_t id = Settings::alertSkin();
     const char* name = AlertSkin::name(id);
-    t.setTextFont(1); t.setTextSize(2); t.setTextColor(Theme::WHITE, Theme::BG);
-    t.setCursor((w - t.textWidth(name)) / 2, y + 4); t.print(name);
+    Paint::font(t, 1, 2); Paint::label(t, Theme::WHITE, Theme::BG, (w - t.textWidth(name)) / 2, y + 4, name);
     char buf[32];
     const unsigned at = AlertSkin::availableRank(id), of = AlertSkin::availableCount();
     if (!AlertSkin::fits(w, h)) snprintf(buf, sizeof buf, "%u / %u  (TRAIL ON THIS SCREEN)", at, of);
     else snprintf(buf, sizeof buf, "%u / %u", at, of);
-    t.setTextSize(1); t.setTextColor(Theme::CYAN, Theme::BG);
-    t.setCursor((w - t.textWidth(buf)) / 2, y + 24); t.print(buf);
+    t.setTextSize(1); Paint::label(t, Theme::CYAN, Theme::BG, (w - t.textWidth(buf)) / 2, y + 24, buf);
     const int ay = y + fh / 2 - 10;
     t.fillTriangle(24, ay, 10, ay + 10, 24, ay + 20, Theme::VAPOR_PINK);
     t.fillTriangle(w - 24, ay, w - 10, ay + 10, w - 24, ay + 20, Theme::CYAN);

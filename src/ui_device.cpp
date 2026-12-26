@@ -1,3 +1,4 @@
+#include "paint.h"
 #include "ui_device.h"
 #include "crash_reports.h"
 #include "theme.h"
@@ -59,19 +60,19 @@ void open(Page p,bool sd,int w,int h){
     if(body)load();
 }
 void draw(TFT_eSPI& t){
-    t.fillScreen(Theme::BG);t.setTextWrap(false);t.setTextFont(1);t.setTextSize(1);t.setTextColor(Theme::CYAN,Theme::BG);t.setCursor(8,8);
+    t.fillScreen(Theme::BG);t.setTextWrap(false);Paint::font(t, 1, 1);t.setTextColor(Theme::CYAN,Theme::BG);t.setCursor(8,8);
     t.print(page==HELP?"SYSTEM TROUBLESHOOTING":page==REPORTS?"CRASH REPORTS":title);
     if(page==HELP){Lang::button(t,8,35,width-16,34,"GENERAL GUIDANCE");Lang::button(t,8,75,width-16,34,"POWER HELP");Lang::button(t,8,115,width-16,34,"DATA HELP");}
     else if(page==REPORTS){
-        if(!count){t.setCursor(8,40);t.print(ready?"No saved reports in /crash-reports/.":"microSD unavailable.");t.setCursor(8,58);t.print("Export occurs after a recorded reset.");}
-        for(int i=0;i<count;++i){t.drawRect(8,32+i*29,width-16,26,Theme::CYAN);t.setCursor(12,40+i*29);t.print(names[i]);}
+        if(!count){t.setCursor(8,40);t.print(ready?"No saved reports in /crash-reports/.":"microSD unavailable.");Paint::text(t, 8,58, "Export occurs after a recorded reset.");}
+        for(int i=0;i<count;++i){t.drawRect(8,32+i*29,width-16,26,Theme::CYAN);Paint::text(t, 12,40+i*29, names[i]);}
         Lang::button(t,8,height-76,(width-24)/2,30,"PREV");Lang::button(t,16+(width-24)/2,height-76,(width-24)/2,30,"NEXT");
     }else{
         t.setTextSize(2);t.setTextColor(Theme::WHITE,Theme::BG);
-        for(int i=0;i<rows;++i){t.setCursor(8,30+i*16);t.print(lines[i]);}
-        t.setTextSize(1);char b[48];snprintf(b,sizeof b,"Page %u  %lu%%",index+1,(unsigned long)(total?nextOffset*100/total:100));t.setCursor(8,height-58);t.print(b);
-        t.fillRect(width-7,30,3,rows*16,Theme::VAPOR_PURPLE);
-        int track=rows*16,thumb=track/4;int y=total?int(offsets[index]*(track-thumb)/total):0;t.fillRect(width-7,30+y,3,thumb,Theme::CYAN);
+        for(int i=0;i<rows;++i){Paint::text(t, 8,30+i*16, lines[i]);}
+        t.setTextSize(1);char b[48];snprintf(b,sizeof b,"Page %u  %lu%%",index+1,(unsigned long)(total?nextOffset*100/total:100));Paint::text(t, 8,height-58, b);
+        Paint::rect(t, width-7,30,3,rows*16,Theme::VAPOR_PURPLE);
+        int track=rows*16,thumb=track/4;int y=total?int(offsets[index]*(track-thumb)/total):0;Paint::rect(t, width-7,30+y,3,thumb,Theme::CYAN);
         Lang::button(t,8,height-42,(width-32)/3,32,"PREV");Lang::button(t,16+(width-32)/3,height-42,(width-32)/3,32,"NEXT");
     }
     if(page==HELP||page==REPORTS)Lang::button(t,8,height-38,width-16,30,"BACK");

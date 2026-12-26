@@ -1,3 +1,4 @@
+#include "paint.h"
 // SquachWatch-CYD — the bingo card screen. See ui_bingo.h.
 #include "ui_bingo.h"
 #include "bingo.h"
@@ -80,7 +81,7 @@ void drawCard(TFT_eSPI& t, int w, int h) {
         const bool line = got && Bingo::inCalledLine(i);
 
         const uint16_t edge = line ? Theme::AMBER : (got ? Theme::GREEN : Theme::PURPLE);
-        t.fillRect(x, y, cw, ch, Theme::BG);
+        Paint::rect(t, x, y, cw, ch, Theme::BG);
         t.drawRect(x, y, cw, ch, edge);
 
         // The type's own icon, the one the alert and the log draw. An
@@ -100,21 +101,18 @@ void drawCard(TFT_eSPI& t, int w, int h) {
             // shape of the thing you are looking for.
             if (!got)
                 for (int ly = y + 2; ly < y + ch - 2; ly += 3)
-                    t.drawFastHLine(x + 1, ly, cw - 2, Theme::BG);
+                    Paint::horizontal(t, x + 1, ly, cw - 2, Theme::BG);
         }
 
         const char* name = shortName(type);
         t.setTextColor(line ? Theme::AMBER : (got ? Theme::GREEN : Theme::W95_LIGHT), Theme::BG);
         int tw = t.textWidth(name);
         if (tw > cw - 4) tw = cw - 4;
-        t.setCursor(x + (cw - tw) / 2, y + ch - t.fontHeight() - 2);
-        t.print(name);
+        Paint::text(t, x + (cw - tw) / 2, y + ch - t.fontHeight() - 2, name);
 
         if (got) {
             const char* d = dayName(Bingo::markDay(i));
-            t.setTextColor(Theme::W95_SHADOW, Theme::BG);
-            t.setCursor(x + cw - t.textWidth(d) - 2, y + 2);
-            t.print(d);
+            Paint::label(t, Theme::W95_SHADOW, Theme::BG, x + cw - t.textWidth(d) - 2, y + 2, d);
         }
     }
     Theme::bodyFontOff(t);
@@ -187,8 +185,7 @@ void drawConfirm(TFT_eSPI& t, int w, int h) {
     t.setTextSize(1);
     t.setTextColor(Theme::CYAN, Theme::BG);
     const char* q = "THROW THIS CARD AWAY?";
-    t.setCursor(px + (pw - t.textWidth(q)) / 2, py + 8);
-    t.print(q);
+    Paint::text(t, px + (pw - t.textWidth(q)) / 2, py + 8, q);
 
     char marked[20];
     snprintf(marked, sizeof marked, "%u OF 16 MARKED", (unsigned)Bingo::markedCount());
@@ -203,8 +200,7 @@ void drawConfirm(TFT_eSPI& t, int w, int h) {
                                       pw - 16, lines, 3);
     int ly = py + 50;
     for (uint8_t i = 0; i < n; i++) {
-        t.setCursor(px + (pw - t.textWidth(lines[i])) / 2, ly);
-        t.print(lines[i]);
+        Paint::text(t, px + (pw - t.textWidth(lines[i])) / 2, ly, lines[i]);
         ly += 12;
     }
 
@@ -218,7 +214,7 @@ void uiBingoInit(TFT_eSPI& t) {
     s_stats    = false;
     s_confirm  = false;
     s_openCell = -1;
-    t.fillRect(0, 0, t.width(), t.height(), Theme::BG);
+    Paint::rect(t, 0, 0, t.width(), t.height(), Theme::BG);
 }
 
 void uiBingoTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool advance) {

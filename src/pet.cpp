@@ -63,7 +63,7 @@ static void zLandedAt(int x) { Squachy::petLandedAt(x * s_k); }
 // Kept short on purpose. The bubble sits beside a forty-pixel sprite, and
 // anything much past thirty characters stops looking like it came out of
 // him and starts looking like a caption.
-static const char* const QUIPS[] = {
+static constexpr ExtendedText::SpeechToken QUIPS[] = {
     ExtendedText::Ref<0x01A1>::text,
     ExtendedText::Ref<0x01A2>::text,
     ExtendedText::Ref<0x01A3>::text,
@@ -147,7 +147,7 @@ static float     s_dropX   = 0.0f, s_dropY = 0.0f;
 // he shouts. Fourteen characters is the limit the hill's own bubbles work
 // to, and his register is the same one he chases skiers in: all caps, one to
 // three words, no articles, himself in the third person.
-static const char* const YETI_QUIPS[] = {
+static constexpr ExtendedText::SpeechToken YETI_QUIPS[] = {
     ExtendedText::Ref<0x01B8>::text, ExtendedText::Ref<0x01B9>::text, ExtendedText::Ref<0x01BA>::text, ExtendedText::Ref<0x01BB>::text,
     ExtendedText::Ref<0x01BC>::text, ExtendedText::Ref<0x01BD>::text, ExtendedText::Ref<0x01BE>::text, ExtendedText::Ref<0x01BF>::text,
     ExtendedText::Ref<0x01C0>::text, ExtendedText::Ref<0x01C1>::text, ExtendedText::Ref<0x01C2>::text, ExtendedText::Ref<0x01C3>::text,
@@ -207,7 +207,7 @@ static const char* placeLine(uint8_t pick) {
 // What Squachy says back. The point of these is that they are addressed to
 // YOU about him, not to him -- which is what makes the pair read as a
 // double act instead of two things sharing a screen.
-static const char* const YETI_REPLY[] = {
+static constexpr ExtendedText::SpeechToken YETI_REPLY[] = {
     ExtendedText::Ref<0x0283>::text,
     ExtendedText::Ref<0x0284>::text,
     ExtendedText::Ref<0x0285>::text,
@@ -218,7 +218,7 @@ static const char* const YETI_REPLY[] = {
     ExtendedText::Ref<0x028A>::text,
 };
 static const uint8_t YETI_REPLY_N = sizeof(YETI_REPLY) / sizeof(YETI_REPLY[0]);
-static const char* const NAP_REPLY[3] = {
+static constexpr ExtendedText::SpeechToken NAP_REPLY[3] = {
     ExtendedText::Ref<0x028B>::text,
     ExtendedText::Ref<0x028C>::text,
     ExtendedText::Ref<0x028D>::text,
@@ -255,17 +255,17 @@ static const char* const CLIP_TIPS[] = {
     "Tip: nothing on the counters is the good kind of nothing.",
 };
 static const uint8_t CLIP_TIPS_N = sizeof(CLIP_TIPS) / sizeof(CLIP_TIPS[0]);
-static const char* const CLIP_NIGHT[] = {
+static constexpr ExtendedText::SpeechToken CLIP_NIGHT[] = {
     ExtendedText::Ref<0x01C8>::text,
     ExtendedText::Ref<0x01C9>::text,
     ExtendedText::Ref<0x01CA>::text,
 };
-static const char* const CLIP_SQUAD[] = {
+static constexpr ExtendedText::SpeechToken CLIP_SQUAD[] = {
     ExtendedText::Ref<0x01CB>::text,
     ExtendedText::Ref<0x01CC>::text,
     ExtendedText::Ref<0x01CD>::text,
 };
-static const char* const CLIP_POKE[] = {
+static constexpr ExtendedText::SpeechToken CLIP_POKE[] = {
     ExtendedText::Ref<0x01CE>::text,
     ExtendedText::Ref<0x01CF>::text,
     ExtendedText::Ref<0x01D0>::text,
@@ -273,7 +273,7 @@ static const char* const CLIP_POKE[] = {
 };
 // People will throw him. A lot. So there is a dozen and more of these:
 // THROWN after a plain landing, LANDED after a bouncy one.
-static const char* const CLIP_THROWN[] = {
+static constexpr ExtendedText::SpeechToken CLIP_THROWN[] = {
     ExtendedText::Ref<0x01D2>::text,
     ExtendedText::Ref<0x01D3>::text,
     ExtendedText::Ref<0x01D4>::text,
@@ -284,7 +284,7 @@ static const char* const CLIP_THROWN[] = {
     ExtendedText::Ref<0x01D9>::text,
 };
 static const uint8_t CLIP_THROWN_N = sizeof(CLIP_THROWN) / sizeof(CLIP_THROWN[0]);
-static const char* const CLIP_LANDED[] = {
+static constexpr ExtendedText::SpeechToken CLIP_LANDED[] = {
     ExtendedText::Ref<0x01DA>::text,
     ExtendedText::Ref<0x01DB>::text,
     ExtendedText::Ref<0x01DC>::text,
@@ -315,13 +315,13 @@ static const char* clipStreakLine(uint32_t now) {
     return s_cStreakLine;
 }
 // When it is Squachy who gets thrown.
-static const char* const CLIP_SQTHROWN[] = {
+static constexpr ExtendedText::SpeechToken CLIP_SQTHROWN[] = {
     ExtendedText::Ref<0x01E0>::text,
     ExtendedText::Ref<0x01E1>::text,
     ExtendedText::Ref<0x01E2>::text,
 };
 // What Squachy says back, in his own bubble, after a tip has had its turn.
-static const char* const CLIP_BACK[] = {
+static constexpr ExtendedText::SpeechToken CLIP_BACK[] = {
     ExtendedText::Ref<0x028E>::text, ExtendedText::Ref<0x028F>::text, ExtendedText::Ref<0x0290>::text,
     ExtendedText::Ref<0x0291>::text, ExtendedText::Ref<0x0292>::text, ExtendedText::Ref<0x0293>::text,
 };

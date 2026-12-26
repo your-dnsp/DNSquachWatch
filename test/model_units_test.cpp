@@ -1,8 +1,24 @@
 #include "model_units.h"
+#include "animation_time.h"
 #include <cassert>
 #include <cstdio>
 
 int main() {
+    // Preserve the renderer's original float rounding, including millisecond
+    // wrap, the single-precision integer boundary and each cycle boundary.
+    const uint32_t periods[] = {70, 95, 120, 220, 500, 900, 1800, 3600, 16000, 41000};
+    for (uint32_t period : periods) {
+        const uint32_t samples[] = {0, 1, period - 1, period, period + 1,
+            16777215u, 16777216u, 16777217u, UINT32_MAX - 1, UINT32_MAX};
+        for (uint32_t now : samples) {
+            assert(AnimationTime::cycleRadians(now, period) ==
+                   (float)(now % period) / (float)period * 6.2831853f);
+        }
+        for (uint32_t now = 0; now < period; ++now)
+            assert(AnimationTime::cycleRadians(now, period) ==
+                   (float)now / (float)period * 6.2831853f);
+    }
+
     const float boundaries[] = {0.0f, -0.0f, 0.01f, 0.33333334f, 0.5f,
         0.99999994f, 1.0f, 1.00000012f, 1.5f, 1.99999988f, 2.0f,
         2.00000024f, 3.1415927f, 6.0f, -0.5f, -3.0f};

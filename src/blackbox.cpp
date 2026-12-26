@@ -405,6 +405,12 @@ uint16_t readDetections(uint16_t from, uint16_t max, DetRecord* out) {
 }
 
 void captureHistory(HistorySnapshot& out){auto capture=[](const Ring& r,RingSnapshot& s){memcpy(s.seq,r.seq,sizeof s.seq);s.head=r.head;s.used=r.used;};capture(s_dets,out.dets);capture(s_boots,out.boots);}
+bool historyCurrent(const HistorySnapshot& snapshot) {
+    auto same=[](const Ring& r,const RingSnapshot& s){
+        return r.head==s.head && r.used==s.used && !memcmp(r.seq,s.seq,sizeof s.seq);
+    };
+    return s_ready && same(s_dets,snapshot.dets) && same(s_boots,snapshot.boots);
+}
 bool historyIntact(const HistorySnapshot& snapshot){auto valid=[](const Ring& r,const RingSnapshot& s){for(uint8_t i=0;i<r.count;i++)if(s.seq[i]&&s.seq[i]!=r.seq[i])return false;return true;};return s_ready&&valid(s_dets,snapshot.dets)&&valid(s_boots,snapshot.boots);}
 void cursorBegin(HistoryCursor& c){c=HistoryCursor{};}
 void cursorReverseFromRecord(const RingSnapshot& snapshot,HistoryCursor& c){

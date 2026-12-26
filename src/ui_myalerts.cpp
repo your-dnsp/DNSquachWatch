@@ -1,3 +1,4 @@
+#include "paint.h"
 // SquachWatch-CYD -- MY ALERTS. See include/ui_myalerts.h.
 #include "ui_myalerts.h"
 #include "my_alerts.h"
@@ -74,14 +75,14 @@ void paragraph(TFT_eSPI& t, int y, uint16_t c, const char* s) {
         char trial[72];
         snprintf(trial, sizeof trial, "%s%s%s", line, line[0] ? " " : "", word);
         if (line[0] && t.textWidth(trial) > maxW) {
-            t.setCursor(8, y); t.print(line); y += t.fontHeight() + 3;
+            Paint::text(t, 8, y, line); y += t.fontHeight() + 3;
             snprintf(line, sizeof line, "%s", word);
         } else {
             snprintf(line, sizeof line, "%s", trial);
         }
         s = e;
     }
-    if (line[0]) { t.setCursor(8, y); t.print(line); }
+    if (line[0]) { Paint::text(t, 8, y, line); }
 }
 
 }  // namespace
@@ -89,14 +90,14 @@ void paragraph(TFT_eSPI& t, int y, uint16_t c, const char* s) {
 void uiMyAlertsInit(TFT_eSPI& t) {
     MyAlerts::begin();
     if (!MyAlerts::used((uint8_t)(s_selected < 0 ? 0xFF : s_selected))) s_selected = MyAlerts::nth(0);
-    t.fillRect(0, 0, t.width(), t.height(), Theme::BG);
+    Paint::rect(t, 0, 0, t.width(), t.height(), Theme::BG);
 }
 
 void uiMyAlertsSelect(int slot) { s_selected = slot; }
 int  uiMyAlertsSelected()       { return s_selected; }
 
 void uiMyAlertsTick(TFT_eSPI& t, uint32_t now) {
-    t.fillRect(0, 0, t.width(), t.height(), Theme::BG);
+    Paint::rect(t, 0, 0, t.width(), t.height(), Theme::BG);
     Theme::drawTitleBar(t, ">> MY ALERTS <<");
     Theme::bodyFontOn(t);
     t.setTextWrap(false);
@@ -120,7 +121,7 @@ void uiMyAlertsTick(TFT_eSPI& t, uint32_t now) {
         const int slot = MyAlerts::nth((uint8_t)r);
         const int y = ROW_Y0 + (r - first) * (rh + ROW_GAP);
         const bool sel = slot == s_selected;
-        t.fillRect(8, y, w - 16, rh, Theme::TASKBAR);
+        Paint::rect(t, 8, y, w - 16, rh, Theme::TASKBAR);
         t.drawRect(8, y, w - 16, rh, sel ? Theme::VAPOR_PINK : Theme::VAPOR_PURPLE);
         const int cw = t.textWidth("M");
         // The label gets the right-hand side, the pattern what is left.
@@ -132,22 +133,16 @@ void uiMyAlertsTick(TFT_eSPI& t, uint32_t now) {
         char pv2[40];
         snprintf(pat, sizeof pat, "%.*s", patChars > 32 ? 32 : (patChars < 1 ? 1 : patChars),
                  Privacy::name(MyAlerts::pattern((uint8_t)slot), pv2, sizeof pv2));
-        t.setTextColor(Theme::WHITE, Theme::TASKBAR);
-        t.setCursor(14, y + (rh - t.fontHeight()) / 2);
-        t.print(pat);
+        Paint::label(t, Theme::WHITE, Theme::TASKBAR, 14, y + (rh - t.fontHeight()) / 2, pat);
         if (lab[0]) {
-            t.setTextColor(Theme::AMBER, Theme::TASKBAR);
-            t.setCursor(w - 14 - t.textWidth(lab), y + (rh - t.fontHeight()) / 2);
-            t.print(lab);
+            Paint::label(t, Theme::AMBER, Theme::TASKBAR, w - 14 - t.textWidth(lab), y + (rh - t.fontHeight()) / 2, lab);
         }
     }
     if (n > fit) {
         // More than the screen holds: say so where the list stops.
         char more[24];
         snprintf(more, sizeof more, "%d of %u", first + fit < n ? first + fit : n, (unsigned)n);
-        t.setTextColor(Theme::W95_SHADOW, Theme::BG);
-        t.setCursor(w - 8 - t.textWidth(more), ROW_Y0 - t.fontHeight() - 2);
-        t.print(more);
+        Paint::label(t, Theme::W95_SHADOW, Theme::BG, w - 8 - t.textWidth(more), ROW_Y0 - t.fontHeight() - 2, more);
     }
     const bool haveSel = MyAlerts::used((uint8_t)(s_selected < 0 ? 0xFF : s_selected));
     const bool full    = n >= MyAlerts::MAX;

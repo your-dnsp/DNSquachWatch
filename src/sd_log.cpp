@@ -1,3 +1,4 @@
+#include "readable_logs.h"
 #include "simulation.h"
 // SquachWatch-CYD — SD log implementation
 #include "sd_log.h"
@@ -87,6 +88,7 @@ bool SdLog::begin() {
 #endif
     // Discard any stale SDFS mount before reserving its physical drive.
     // Recovery callers have already closed all file owners.
+    AlleyBg::cardGone();
     SD.end();
     _drive = 255;
     if (ff_diskio_get_drive(&_drive) != ESP_OK || _drive == 255) {
@@ -193,7 +195,8 @@ bool SdLog::begin() {
     Serial.println("[sd] FAT metadata and root validated without a free-space scan; SD ready");
     snprintf(_recovery,sizeof _recovery,"Card mounted; FAT volume and root directory verified.");
     _ready = true;
-    AlleyBg::cardMounted();
+    ReadableLogs::sourceChanged();
+    AlleyBg::cardMounted(_drive);
     Research::setSink(Research::storageSink);
     Research::setReportSink(Research::storageReport);
     openDaily();
@@ -204,6 +207,7 @@ void SdLog::logPressure(uint32_t alerts, uint32_t ble) {
     if (!_ready || (alerts == _loggedAlerts && ble == _loggedBle) || millis() - _pressureAt < 10000) return;
     _pressureAt = millis();
     // Two bounded files, no recursive attempt to log a logging failure.
+    ReadableLogs::sourceChanged();
     File f = SD.open("/dnsp-health.log", FILE_APPEND);
     if (!f) { if (_writeErrors != UINT32_MAX) ++_writeErrors; return; }
     if (f.size() >= 32768) {
@@ -278,6 +282,7 @@ void SdLog::openDaily() {
 
 bool SdLog::logEvent(const Detection& d) {
     if (!_ready || !_filename[0]) return false;
+    ReadableLogs::sourceChanged();
     File f = SD.open(_filename, FILE_APPEND);
     if (!f) { if (_writeErrors != UINT32_MAX) ++_writeErrors; return false; }
     char line[400];
@@ -316,6 +321,7 @@ bool SdLog::logEvent(const Detection& d) {
 }
 
 void SdLog::wipe() {
+    ReadableLogs::sourceChanged();
     Research::storageWipe();
     if (!_ready) return;
     SD.remove("/dnsp-telemetry.txt");
@@ -447,6 +453,8 @@ bool SdLog::recoveryFormat() {
     if (!work) { snprintf(_recovery,sizeof _recovery,"Format stopped: not enough working memory."); return false; }
     // No files are held open by SdLog. Temporarily detach the FatFS object,
     // create a fresh volume, then attach the same object the VFS already owns.
+    AlleyBg::cardGone();
+    ReadableLogs::sourceChanged();
     FRESULT r = f_mount(nullptr,drive,0);
     if (r == FR_OK) r = f_mkfs(drive,FM_ANY,0,work,4096);
     if (r == FR_OK) r = f_mount(fs,drive,1);

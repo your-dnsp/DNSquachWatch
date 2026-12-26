@@ -1,3 +1,4 @@
+#include "paint.h"
 // SquachWatch-CYD — persistent touch calibration
 #include "touch_cal.h"
 #include <Preferences.h>
@@ -350,8 +351,8 @@ Outcome runInteractive(TFT_eSPI& t, RawReader readRaw, uint8_t rot,
     const int shortSide = w < h ? w : h;
 
     switch (intro(s, readRaw, rot, current)) {
-        case IntroChoice::SKIP:    t.fillRect(0, 0, w, h, bg); return Outcome::SKIPPED;
-        case IntroChoice::TIMEOUT: t.fillRect(0, 0, w, h, bg); return Outcome::NO_TOUCH;
+        case IntroChoice::SKIP:    Paint::rect(t, 0, 0, w, h, bg); return Outcome::SKIPPED;
+        case IntroChoice::TIMEOUT: Paint::rect(t, 0, 0, w, h, bg); return Outcome::NO_TOUCH;
         default: break;
     }
 
@@ -362,7 +363,7 @@ Outcome runInteractive(TFT_eSPI& t, RawReader readRaw, uint8_t rot,
     const float verifyTol   = fmaxf(12.0f, 0.05f * shortSide) * s_density;
 
     for (int attempt = 0; attempt < 2; attempt++) {
-        t.fillRect(0, 0, w, h, bg);
+        Paint::rect(t, 0, 0, w, h, bg);
         float a[TouchFit::TARGETS], b[TouchFit::TARGETS];
         float nx[TouchFit::TARGETS], ny[TouchFit::TARGETS];
         float sxs[TouchFit::TARGETS], sys[TouchFit::TARGETS];
@@ -377,7 +378,7 @@ Outcome runInteractive(TFT_eSPI& t, RawReader readRaw, uint8_t rot,
             int16_t ra, rb;
             if (!holdSample(s, readRaw, (int)sxs[i], (int)sys[i], false, 900, ra, rb)) {
                 notice(s, AMBER, "NO TOUCH", "Nothing changed.", nullptr, 1500);
-                t.fillRect(0, 0, w, h, bg);
+                Paint::rect(t, 0, 0, w, h, bg);
                 return Outcome::NO_TOUCH;
             }
             a[i] = ra; b[i] = rb;
@@ -410,7 +411,7 @@ Outcome runInteractive(TFT_eSPI& t, RawReader readRaw, uint8_t rot,
 
         // The proof: one more dot, somewhere none of the five were, mapped
         // through the new fit. Shows where it landed either way.
-        t.fillRect(0, 0, w, h, bg);
+        Paint::rect(t, 0, 0, w, h, bg);
         status(s, "NOW TAP THE DOT");
         const int dx = (int)(0.62f * w), dy = (int)(0.32f * h);
         int16_t ra, rb;
@@ -418,7 +419,7 @@ Outcome runInteractive(TFT_eSPI& t, RawReader readRaw, uint8_t rot,
             // Five good targets already passed; walking away from the check
             // is no reason to throw them out.
             out = fit;
-            t.fillRect(0, 0, w, h, bg);
+            Paint::rect(t, 0, 0, w, h, bg);
             return Outcome::SAVED;
         }
         float gx, gy;
@@ -428,12 +429,12 @@ Outcome runInteractive(TFT_eSPI& t, RawReader readRaw, uint8_t rot,
         Serial.printf("[touchcal] check tap off by %.1f px (limit %.1f)\n", err, verifyTol);
         t.fillCircle(dx, dy, 6, s.accent);
         const uint16_t mark = good ? GREEN : RED;
-        t.drawLine((int)gx - 6, (int)gy - 6, (int)gx + 6, (int)gy + 6, mark);
-        t.drawLine((int)gx - 6, (int)gy + 6, (int)gx + 6, (int)gy - 6, mark);
+        Paint::line(t, (int)gx - 6, (int)gy - 6, (int)gx + 6, (int)gy + 6, mark);
+        Paint::line(t, (int)gx - 6, (int)gy + 6, (int)gx + 6, (int)gy - 6, mark);
         delay(700);
         if (good) {
             notice(s, GREEN, "TOUCH SET", "Works in every rotation.", nullptr, 1100);
-            t.fillRect(0, 0, w, h, bg);
+            Paint::rect(t, 0, 0, w, h, bg);
             out = fit;
             return Outcome::SAVED;
         }
@@ -441,7 +442,7 @@ Outcome runInteractive(TFT_eSPI& t, RawReader readRaw, uint8_t rot,
     }
 
     notice(s, RED, "NOT SAVED", "Touch is unchanged.", "Try again from SETTINGS.", 2200);
-    t.fillRect(0, 0, w, h, bg);
+    Paint::rect(t, 0, 0, w, h, bg);
     return Outcome::FAILED;
 }
 

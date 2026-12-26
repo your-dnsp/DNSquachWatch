@@ -1,3 +1,4 @@
+#include "paint.h"
 #include "firmware_version.h"
 // SquachWatch-CYD — boot splash implementation
 #include "ui_boot.h"
@@ -24,7 +25,7 @@ void uiBootInit(TFT_eSPI& t) {
     // TFT_eSprite::createSprite() never updates — it leaves stale
     // remnants when t is a sprite. fillRect() with the (virtual,
     // correctly-overridden) width()/height() clears the whole thing.
-    t.fillRect(0, 0, t.width(), t.height(), Theme::BG);
+    Paint::rect(t, 0, 0, t.width(), t.height(), Theme::BG);
     s_bootAt      = 0;
     s_glitchStage = 0;
 }
@@ -78,7 +79,7 @@ void uiBootTick(TFT_eSPI& t, uint32_t now) {
     // gradient line — moved up right under the title (the v1.0 line
     // used to sit here; removed so Squachy below gets that room too).
     for (int x = 0; x < w; x++) {
-        t.drawFastHLine(x, 46, 1, Theme::titlebarColor(x, w));
+        Paint::horizontal(t, x, 46, 1, Theme::titlebarColor(x, w));
     }
 
     // TALKING SASQUACH subtitle -- the brand line under the product
@@ -117,32 +118,27 @@ void uiBootTick(TFT_eSPI& t, uint32_t now) {
     // down and right: enough to lift the word off the sunset without
     // the gap reading as a second, blurrier copy of the text.
     t.setTextColor(Theme::BLACK);
-    t.setCursor(sx + 2, sy + 2);
-    t.print(sub);
+    Paint::text(t, sx + 2, sy + 2, sub);
 
     // Magenta trails right, cyan leads left -- the direction a
     // mistracked CRT actually smears.
     t.setTextColor(Theme::PINK);
-    t.setCursor(sx + split + jitter, sy);
-    t.print(sub);
+    Paint::text(t, sx + split + jitter, sy, sub);
     t.setTextColor(Theme::CYAN);
-    t.setCursor(sx - split + jitter, sy);
-    t.print(sub);
+    Paint::text(t, sx - split + jitter, sy, sub);
 
     // Burst only: one more cyan copy dropped a row or two, like a scan
     // that failed to land. Kept to a couple of rows so it reads as a
     // fault and not as a second line of text.
     if (glitch) {
         t.setTextColor(Theme::CYAN);
-        t.setCursor(sx + jitter * 2, sy + 1 + (int)random(0, 2));
-        t.print(sub);
+        Paint::text(t, sx + jitter * 2, sy + 1 + (int)random(0, 2), sub);
     }
 
     // White core last, so the word stays legible whatever the copies
     // are doing around it.
     t.setTextColor(Theme::WHITE);
-    t.setCursor(sx + jitter, sy);
-    t.print(sub);
+    Paint::text(t, sx + jitter, sy, sub);
 
     // Snow over the subtitle's own box. A no-op while glitchActive() is
     // false, so this is safe to call every frame.
@@ -173,14 +169,14 @@ void uiBootTick(TFT_eSPI& t, uint32_t now) {
 
 void uiBootAttribution(TFT_eSPI& t) {
     const int w=t.width(),h=t.height();
-    t.setTextFont(1);t.setTextSize(1);t.setTextWrap(false);
-    t.fillRect(0,h-28,w,28,Theme::BG);
+    Paint::font(t, 1, 1);t.setTextWrap(false);
+    Paint::rect(t, 0,h-28,w,28,Theme::BG);
     t.setTextColor(Theme::WHITE,Theme::BG);
     const char* line="modified by dnsprincess (your-dnsp)";
-    t.setCursor((w-t.textWidth(line))/2,h-25);t.print(line);
+    Paint::text(t, (w-t.textWidth(line))/2,h-25, line);
     t.setTextColor(Theme::CYAN,Theme::BG);
     const char* version="DNSP v" FIRMWARE_VERSION " | base v" DNSP_BASE_VERSION;
-    t.setCursor((w-t.textWidth(version))/2,h-13);t.print(version);
+    Paint::text(t, (w-t.textWidth(version))/2,h-13, version);
 }
 
 bool uiBootDone(uint32_t startMs, uint32_t holdMs) {

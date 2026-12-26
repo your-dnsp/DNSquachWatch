@@ -53,14 +53,14 @@ static const char* mwLine(int id) {
 }
 // What Squachy says back, in his own bubble: after he eats a catch, and
 // after anything else he says.
-static const char* const MW_BACK_EAT[] = {
+static constexpr ExtendedText::SpeechToken MW_BACK_EAT[] = {
     ExtendedText::Ref<0x0298>::text, ExtendedText::Ref<0x0299>::text, ExtendedText::Ref<0x029A>::text,
     ExtendedText::Ref<0x029B>::text,
 };
-static const char* const MW_BACK_TIP[] = {
+static constexpr ExtendedText::SpeechToken MW_BACK_TIP[] = {
     ExtendedText::Ref<0x029C>::text, ExtendedText::Ref<0x029D>::text, ExtendedText::Ref<0x029E>::text, ExtendedText::Ref<0x029F>::text,
 };
-static const char* const MW_BACK_DANCE[] = {
+static constexpr ExtendedText::SpeechToken MW_BACK_DANCE[] = {
     ExtendedText::Ref<0x02A0>::text, ExtendedText::Ref<0x02A1>::text, ExtendedText::Ref<0x02A2>::text, ExtendedText::Ref<0x02A3>::text,
 };
 

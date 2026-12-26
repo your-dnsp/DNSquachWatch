@@ -9,7 +9,7 @@
 // The ball has a face, and opinions about people who throw pets.
 //
 // Lines are three balloon lines of 24 characters at most, 72 in all.
-static const char* const BALL_LINES[] = {
+static constexpr ExtendedText::SpeechToken BALL_LINES[] = {
     ExtendedText::Ref<0x02EC>::text,
     ExtendedText::Ref<0x02ED>::text,
     ExtendedText::Ref<0x02EE>::text,
@@ -32,7 +32,7 @@ static const char* const BALL_YANK[3] = { "Nope.", "Where do you think you're go
 static const char* const BALL_POKE[3] = { ExtendedText::Ref<0x02FB>::text, ExtendedText::Ref<0x02FC>::text, ExtendedText::Ref<0x02FD>::text };
 static const char* const BALL_FREE = "Time served. Try petting them this time.";
 // Out of custody, chosen as the pet. Same ball, different outlook.
-static const char* const BALL_PET_LINES[] = {
+static constexpr ExtendedText::SpeechToken BALL_PET_LINES[] = {
     ExtendedText::Ref<0x02FE>::text,
     ExtendedText::Ref<0x02FF>::text,
     ExtendedText::Ref<0x0300>::text,

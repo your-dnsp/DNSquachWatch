@@ -1,3 +1,4 @@
+#include "paint.h"
 #include "alert_snooze.h"
 // SquachWatch-CYD — settings screen implementation
 #include "ui_settings.h"
@@ -546,7 +547,7 @@ static BarGeom barGeom(TFT_eSPI& t, int screenW, int screenH, int scroll, int ma
 }
 
 static void barArrow(TFT_eSPI& t, int x, int y, int w, int h, bool up, bool held) {
-    t.fillRect(x, y, w, h, held ? Theme::PURPLE : Theme::BG);
+    Paint::rect(t, x, y, w, h, held ? Theme::PURPLE : Theme::BG);
     t.drawRect(x, y, w, h, Theme::PURPLE);
     const int cx = x + w / 2, cy = y + h / 2, r = w / 4;
     const uint16_t c = held ? Theme::WHITE : Theme::CYAN;
@@ -558,14 +559,14 @@ static void drawBar(TFT_eSPI& t, const BarGeom& g) {
     if (!g.on) return;
     barArrow(t, g.x, g.top, g.w, g.arrowH, true, s_barHeld == 1);
     barArrow(t, g.x, g.bottom - g.arrowH, g.w, g.arrowH, false, s_barHeld == 2);
-    t.fillRect(g.x, g.trackY, g.w, g.trackH, Theme::BG);
+    Paint::rect(t, g.x, g.trackY, g.w, g.trackH, Theme::BG);
     t.drawRect(g.x, g.trackY, g.w, g.trackH, Theme::PURPLE);
     const uint16_t c = s_barHeld == 3 ? Theme::WHITE : Theme::CYAN;
-    t.fillRect(g.x + 3, g.thumbY + 2, g.w - 6, g.thumbH - 4, c);
+    Paint::rect(t, g.x + 3, g.thumbY + 2, g.w - 6, g.thumbH - 4, c);
     // Three grip lines across the middle, the way a thumb says "hold me".
     const int my = g.thumbY + g.thumbH / 2;
     if (g.thumbH >= 16)
-        for (int k = -1; k <= 1; k++) t.drawFastHLine(g.x + 7, my + k * 3, g.w - 14, Theme::BG);
+        for (int k = -1; k <= 1; k++) Paint::horizontal(t, g.x + 7, my + k * 3, g.w - 14, Theme::BG);
 }
 
 // ---- the FONTS page ----------------------------------------------------------
@@ -606,17 +607,15 @@ static int previewHeight(TFT_eSPI& t, int w) {
         }
         default:                           sample = Squachy::bubbleHeight(t, PREVIEW_SAY); break;
     }
-    t.setTextFont(1);
-    t.setTextSize(1);
+    Paint::font(t, 1, 1);
     return PREVIEW_CAP + sample + 10;
 }
 static void drawFontPreview(TFT_eSPI& t, int w, int y, int hgt) {
     const int x0 = 3, ww = w - 10;
-    t.fillRect(0, y - 2, w, hgt + 2, Theme::BG);   // its own strip, below the list's backdrop
-    t.fillRect(x0, y + 1, ww, hgt - 4, Theme::BG);
+    Paint::rect(t, 0, y - 2, w, hgt + 2, Theme::BG);   // its own strip, below the list's backdrop
+    Paint::rect(t, x0, y + 1, ww, hgt - 4, Theme::BG);
     t.drawRect(x0, y + 1, ww, hgt - 4, Theme::CYAN);
-    t.setTextFont(1);
-    t.setTextSize(1);
+    Paint::font(t, 1, 1);
     t.setTextColor(Theme::CYAN, Theme::BG);
     t.setCursor(x0 + 5, y + 4);
     static const char* const KIND[7] = { "MENUS", "TEXT", "BUTTONS", "BUBBLES", "XP TILES", "PETS", "TERMINAL" };
@@ -640,12 +639,8 @@ static void drawFontPreview(TFT_eSPI& t, int w, int y, int hgt) {
             Theme::drawListRowPanel(t, ww - 2, sy, rh);
             Theme::menuFontOn(t, t.height() > t.width());
             while (t.textWidth("ALERT FILTER") + t.textWidth("ALL") + 8 > ww - 34 && Theme::menuFontSmaller(t)) {}
-            t.setTextColor(Theme::AMBER, Theme::BG);
-            t.setCursor(x0 + 8, sy + (rh - t.fontHeight()) / 2);
-            t.print("ALERT FILTER");
-            t.setTextColor(Theme::WHITE, Theme::BG);
-            t.setCursor(x0 + ww - 18 - t.textWidth("ALL"), sy + (rh - t.fontHeight()) / 2);
-            t.print("ALL");
+            Paint::label(t, Theme::AMBER, Theme::BG, x0 + 8, sy + (rh - t.fontHeight()) / 2, "ALERT FILTER");
+            Paint::label(t, Theme::WHITE, Theme::BG, x0 + ww - 18 - t.textWidth("ALL"), sy + (rh - t.fontHeight()) / 2, "ALL");
             break;
         }
         case Settings::FontKind::TEXT: {
@@ -654,8 +649,7 @@ static void drawFontPreview(TFT_eSPI& t, int w, int y, int hgt) {
             const uint8_t n = Theme::wrapText(t, PREVIEW_TEXT, w - 34, lines, 4);
             t.setTextColor(Theme::WHITE, Theme::BG);
             for (uint8_t i = 0; i < n; i++) {
-                t.setCursor(x0 + 10, sy + 2 + i * (t.fontHeight() + 2));
-                t.print(lines[i]);
+                Paint::text(t, x0 + 10, sy + 2 + i * (t.fontHeight() + 2), lines[i]);
             }
             break;
         }
@@ -677,12 +671,11 @@ static void drawFontPreview(TFT_eSPI& t, int w, int y, int hgt) {
             static const char* const ROW[2][4] = { { "00:53", "TAG", "AIRTAG x2", "-42" },
                                                    { "00:51", "FLOCK", "FLOCK x3", "-66" } };
             const int cx[3] = { 0, f == 1 ? 36 : 52, f == 1 ? 78 : 112 };
-            t.fillRect(x0 + 6, sy + 2, ww - 12, 2 * rh, 0x0802);
-            t.setTextFont(f);
-            t.setTextSize(1);
+            Paint::rect(t, x0 + 6, sy + 2, ww - 12, 2 * rh, 0x0802);
+            Paint::font(t, f, 1);
             for (int i = 0; i < 2; i++) {
                 const int ry = sy + 2 + i * rh + (rh - t.fontHeight()) / 2;
-                if (i == 0) t.fillRect(x0 + 6, sy + 2, ww - 12, rh, Theme::CYAN);
+                if (i == 0) Paint::rect(t, x0 + 6, sy + 2, ww - 12, rh, Theme::CYAN);
                 const uint16_t fg = i == 0 ? Theme::BLACK : Theme::CYAN;
                 t.setTextColor(fg);
                 for (int c = 0; c < 3; c++) { t.setCursor(x0 + 10 + cx[c], ry); t.print(ROW[i][c]); }
@@ -705,8 +698,7 @@ static void drawFontPreview(TFT_eSPI& t, int w, int y, int hgt) {
             Squachy::drawSampleBubble(t, x0 + ww / 2, sy + 2, PREVIEW_SAY);
             break;
     }
-    t.setTextFont(1);
-    t.setTextSize(1);
+    Paint::font(t, 1, 1);
 }
 
 // A slider row, one line: the label, then - [track] +. The stops are the
@@ -752,20 +744,18 @@ static void drawFontRow(TFT_eSPI& t, int w, int y, int hgt, const char* label,
     } else {
         sliderLabelFace(t);
     }
-    t.setTextColor(labelColor, Theme::BG);
-    t.setCursor(8, y + (hgt - t.fontHeight()) / 2);
-    t.print(label);
+    Paint::label(t, labelColor, Theme::BG, 8, y + (hgt - t.fontHeight()) / 2, label);
     t.setTextFont(1);
 
     Theme::drawWin95Button(t, g.minusX, g.by, g.bw, g.bh, "-", false, true);
     Theme::drawWin95Button(t, g.plusX,  g.by, g.bw, g.bh, "+", false, true);
     const int cy = g.by + g.bh / 2;
-    t.fillRect(g.x0, cy - 1, g.x1 - g.x0 + 1, 3, Theme::PURPLE);
+    Paint::rect(t, g.x0, cy - 1, g.x1 - g.x0 + 1, 3, Theme::PURPLE);
     const int n = hi - lo;
     for (int s = lo; s <= hi; s++) {
         const int sx = n ? g.x0 + (g.x1 - g.x0) * (s - lo) / n : (g.x0 + g.x1) / 2;
         const int tick = s == 0 ? g.bh / 2 - 1 : g.bh / 4;
-        t.fillRect(sx - 1, cy - tick, 3, 2 * tick + 1, s == 0 ? Theme::CYAN : Theme::PURPLE);
+        Paint::rect(t, sx - 1, cy - tick, 3, 2 * tick + 1, s == 0 ? Theme::CYAN : Theme::PURPLE);
     }
     const int kx = n ? g.x0 + (g.x1 - g.x0) * (cur - lo) / n : (g.x0 + g.x1) / 2;
     const int r = g.bh / 2 - 3 > 3 ? g.bh / 2 - 3 : 3;
@@ -820,7 +810,7 @@ void uiSettingsInit(TFT_eSPI& t) {
     // finding a confirm panel still up from last time would be answering
     // something you no longer remember asking.
     uiSettingsSetConfirm(SettingsRow::NONE);
-    t.fillRect(0, 0, t.width(), t.height(), Theme::BG);
+    Paint::rect(t, 0, 0, t.width(), t.height(), Theme::BG);
 }
 
 // ---- confirmation panel ---------------------------------------------------
@@ -936,8 +926,7 @@ static void drawSettingsConfirm(TFT_eSPI& t, int w, int h) {
     const char* lines[2] = { ct->line1, ct->line2 };
     for (uint8_t i = 0; i < 2; i++) {
         int lw = t.textWidth(lines[i]);
-        t.setCursor(px + (pw - lw) / 2, py + 34 + i * (t.fontHeight() + 3));
-        t.print(lines[i]);
+        Paint::text(t, px + (pw - lw) / 2, py + 34 + i * (t.fontHeight() + 3), lines[i]);
     }
     Theme::bodyFontOff(t);
 
@@ -985,8 +974,8 @@ static void pinnedBackRect(int screenW, int screenH, int& x, int& y, int& w, int
 static void drawPinnedBack(TFT_eSPI& t, int screenW, int screenH) {
     int x, y, w, h;
     pinnedBackRect(screenW, screenH, x, y, w, h);
-    t.fillRect(x, y, w, h, Theme::BG);
-    t.drawFastHLine(x, y, w, Theme::PURPLE);
+    Paint::rect(t, x, y, w, h, Theme::BG);
+    Paint::horizontal(t, x, y, w, Theme::PURPLE);
     t.setTextFont(1);
     t.setTextSize(Theme::compact() ? 1 : Theme::uiMenuTextSize(t));
     t.setTextColor(Theme::CYAN, Theme::BG);
@@ -995,16 +984,13 @@ static void drawPinnedBack(TFT_eSPI& t, int screenW, int screenH) {
     // on the right is the usual one level up.
     if (s_page == SettingsPage::DESK) {
         const int half = w / 2;
-        t.drawFastVLine(x + half, y + 4, h - 8, Theme::PURPLE);
-        t.setCursor(x + (half - t.textWidth("[ OK ]")) / 2, y + (h - t.fontHeight()) / 2);
-        t.print("[ OK ]");
-        t.setCursor(x + half + (half - t.textWidth("[ UP ]")) / 2, y + (h - t.fontHeight()) / 2);
-        t.print("[ UP ]");
+        Paint::vertical(t, x + half, y + 4, h - 8, Theme::PURPLE);
+        Paint::text(t, x + (half - t.textWidth("[ OK ]")) / 2, y + (h - t.fontHeight()) / 2, "[ OK ]");
+        Paint::text(t, x + half + (half - t.textWidth("[ UP ]")) / 2, y + (h - t.fontHeight()) / 2, "[ UP ]");
         return;
     }
     const char* lbl = (s_page == SettingsPage::MAIN) ? "[ BACK ]" : "[ UP ]";
-    t.setCursor(x + (w - t.textWidth(lbl)) / 2, y + (h - t.fontHeight()) / 2);
-    t.print(lbl);
+    Paint::text(t, x + (w - t.textWidth(lbl)) / 2, y + (h - t.fontHeight()) / 2, lbl);
 }
 
 bool uiSettingsTapPinnedOk(int x, int y, int screenW, int screenH) {
@@ -1077,7 +1063,7 @@ static void rowPanel(TFT_eSPI& t, int w, int y, int hgt) {
     // between neighbours, inset a row from the top so the text stays centred.
     const int x0 = 3, ww = w - 10, hh = hgt - 4;
     if (ww <= 0 || hh <= 0) return;
-    t.fillRect(x0, y + 1, ww, hh, Theme::BG);
+    Paint::rect(t, x0, y + 1, ww, hh, Theme::BG);
     t.drawRect(x0, y + 1, ww, hh, Theme::PURPLE);
 }
 static void drawTwoLineRow(TFT_eSPI& t, int w, int y, int hgt, const char* label,
@@ -1089,9 +1075,7 @@ static void drawTwoLineRow(TFT_eSPI& t, int w, int y, int hgt, const char* label
         return;
     }
     t.setTextSize(1);
-    t.setTextColor(labelColor, Theme::BG);
-    t.setCursor(8, y + 2);
-    t.print(label);
+    Paint::label(t, labelColor, Theme::BG, 8, y + 2, label);
     const int lineY = y + 2 + t.fontHeight() + 1;
     Theme::bodyFontOff(t);
 
@@ -1111,14 +1095,11 @@ static void drawTwoLineRow(TFT_eSPI& t, int w, int y, int hgt, const char* label
     int vx = lo + ((hi - lo) - vw) / 2;
     if (vx < lo) vx = lo;
     if (value) {
-        t.setTextColor(Theme::WHITE, Theme::BG);
-        t.setCursor(vx, lineY);
-        t.print(value);
+        Paint::label(t, Theme::WHITE, Theme::BG, vx, lineY, value);
     }
     t.setTextColor(Theme::PURPLE, Theme::BG);
-    if (cycles) { t.setCursor(8, lineY); t.print("<"); }
-    t.setCursor(w - 18 - chev, lineY);
-    t.print(">");
+    if (cycles) { Paint::text(t, 8, lineY, "<"); }
+    Paint::text(t, w - 18 - chev, lineY, ">");
 
     t.setTextSize(1);
     t.setTextFont(1);
@@ -1143,17 +1124,14 @@ static void drawRow(TFT_eSPI& t, int w, int y, int hgt, const char* label,
     Theme::menuFontOn(t, compact);
     while (t.textWidth(label) + (value ? t.textWidth(value) + 8 : 0) > w - 8 - 18
            && Theme::menuFontSmaller(t)) {}
-    t.setTextColor(danger ? Theme::RED : labelColor, Theme::BG);
-    t.setCursor(8, y + (hgt - t.fontHeight()) / 2);
-    t.print(label);
+    Paint::label(t, danger ? Theme::RED : labelColor, Theme::BG, 8, y + (hgt - t.fontHeight()) / 2, label);
     if (value) {
         t.setTextColor(Theme::WHITE, Theme::BG);
         int vw = t.textWidth(value);
         // 18px, not 8px, reserved on the right -- leaves room for the
         // scroll indicator without it overlapping right-aligned value
         // text.
-        t.setCursor(w - 18 - vw, y + (hgt - t.fontHeight()) / 2);
-        t.print(value);
+        Paint::text(t, w - 18 - vw, y + (hgt - t.fontHeight()) / 2, value);
     }
     t.setTextFont(1);
 }
@@ -1203,9 +1181,7 @@ static void drawStepperRow(TFT_eSPI& t, int w, int y, int hgt, const char* label
     int mx, px, vx, bw, bh, by;
     stepperLayout(t, w, y, hgt, compact, value, mx, px, vx, bw, bh, by);
     Theme::menuFontOn(t, compact);
-    t.setTextColor(Theme::WHITE, Theme::BG);
-    t.setCursor(vx, y + (hgt - t.fontHeight()) / 2);
-    t.print(value);
+    Paint::label(t, Theme::WHITE, Theme::BG, vx, y + (hgt - t.fontHeight()) / 2, value);
     t.setTextFont(1);
     Theme::drawWin95Button(t, mx, by, bw, bh, "-", false, true);
     Theme::drawWin95Button(t, px, by, bw, bh, "+", false, true);
@@ -1601,7 +1577,7 @@ void uiSettingsTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng) {
 
     const char* pageTitle = MENU_PAGES[(uint8_t)s_page].title;
     Theme::drawTitleBar(t, pageTitle);
-    t.fillRect(28,4,w-56,18,Theme::BG);
+    Paint::rect(t, 28,4,w-56,18,Theme::BG);
     Lang::draw(t,pageTitle,30,5,w-60,16,Theme::CYAN,true,true);
 
     // +6, not +4: four group headers plus the two tracking rows.

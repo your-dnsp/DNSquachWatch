@@ -1,3 +1,4 @@
+#include "paint.h"
 // SquachWatch-CYD — HUNT MODE screen implementation
 #include "ui_hunt.h"
 #include "theme.h"
@@ -54,7 +55,7 @@ static uint32_t s_caughtUntil = 0;
 static bool     s_caughtFired = false;
 
 void uiHuntInit(TFT_eSPI& t) {
-    t.fillRect(0, 0, t.width(), t.height(), Theme::BG);
+    Paint::rect(t, 0, 0, t.width(), t.height(), Theme::BG);
     s_lastTrend       = TrendState::NONE;
     s_hotFired        = false;
     s_everHot         = false;
@@ -97,10 +98,10 @@ static void drawGauge(TFT_eSPI& t, int cx, int cy, int r, float frac, uint16_t n
         float theta = (float)i * (PI / TICKS);
         int x = cx + (int)(r * cosf(theta) * -1.0f);
         int y = cy - (int)(r * sinf(theta));
-        t.drawLine(px, py, x, y, Theme::PURPLE);
+        Paint::line(t, px, py, x, y, Theme::PURPLE);
         int tx = cx + (int)((r - 6) * cosf(theta) * -1.0f);
         int ty = cy - (int)((r - 6) * sinf(theta));
-        t.drawLine(x, y, tx, ty, Theme::PURPLE);
+        Paint::line(t, x, y, tx, ty, Theme::PURPLE);
         px = x;
         py = y;
     }
@@ -111,8 +112,8 @@ static void drawGauge(TFT_eSPI& t, int cx, int cy, int r, float frac, uint16_t n
     float needleTheta = PI * frac;
     int nx = cx + (int)((r - 10) * cosf(needleTheta) * -1.0f);
     int ny = cy - (int)((r - 10) * sinf(needleTheta));
-    t.drawLine(cx, cy, nx, ny, needleColor);
-    t.drawLine(cx + 1, cy, nx + 1, ny, needleColor);
+    Paint::line(t, cx, cy, nx, ny, needleColor);
+    Paint::line(t, cx + 1, cy, nx + 1, ny, needleColor);
     t.fillCircle(cx, cy, 4, needleColor);
 }
 
@@ -123,7 +124,7 @@ void uiHuntTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool adva
 
     Theme::ButtonBarGeom bar = Theme::computeButtonBar(w, h);
     int bodyTop = 16, bodyBottom = bar.y - 4;
-    t.fillRect(0, bodyTop, w, bodyBottom - bodyTop, Theme::BG);
+    Paint::rect(t, 0, bodyTop, w, bodyBottom - bodyTop, Theme::BG);
 
     // Mini Squachy cameo, same reduced-header-strip reuse ui_rawscan.cpp
     // and ui_watchalert.cpp already use -- his normal idle tick, just
@@ -144,8 +145,7 @@ void uiHuntTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool adva
     const char* label = Privacy::name(eng.huntLabel(), pv, sizeof pv);
     int lw = t.textWidth(label);
     int maxLw = colW - 16;
-    t.setCursor(colX + (colW - (lw < maxLw ? lw : maxLw)) / 2, labelY);
-    t.print(label);
+    Paint::text(t, colX + (colW - (lw < maxLw ? lw : maxLw)) / 2, labelY, label);
 
     uint8_t rssiN = eng.huntRssiCount();
 
@@ -249,18 +249,14 @@ void uiHuntTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool adva
         t.setTextSize(2);
         const int cw2 = t.textWidth("CAUGHT!") + 16, ch2 = t.fontHeight() + 4;
         const int cx2 = colX + (colW - cw2) / 2, cy2 = readY - 2;
-        t.fillRect(cx2, cy2, cw2, ch2, Theme::GREEN);
-        t.setTextColor(Theme::BLACK, Theme::GREEN);
-        t.setCursor(cx2 + 8, cy2 + 2);
-        t.print("CAUGHT!");
+        Paint::rect(t, cx2, cy2, cw2, ch2, Theme::GREEN);
+        Paint::label(t, Theme::BLACK, Theme::GREEN, cx2 + 8, cy2 + 2, "CAUGHT!");
         trend = rbuf;
         trendColor = Theme::GREEN;
     }
     Theme::bodyFontOn(t);
     int tw = t.textWidth(trend);
-    t.setTextColor(trendColor, Theme::BG);
-    t.setCursor(colX + (colW - tw) / 2, readY + readoutH + (tiny ? 1 : 2));
-    t.print(trend);
+    Paint::label(t, trendColor, Theme::BG, colX + (colW - tw) / 2, readY + readoutH + (tiny ? 1 : 2), trend);
     Theme::bodyFontOff(t);
 
     int bx, by, bw, bh;
@@ -272,17 +268,13 @@ void uiHuntTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool adva
 
 
 void uiHuntOffer(TFT_eSPI& t, const HuntHandoff::Offer& offer) {
-    t.fillRect(0, 0, t.width(), t.height(), Theme::BG);
+    Paint::rect(t, 0, 0, t.width(), t.height(), Theme::BG);
     Theme::drawTitleBar(t, "HUNT");
-    t.setTextFont(1);
-    t.setTextSize(2);
-    t.setTextColor(Theme::AMBER, Theme::BG);
-    t.setCursor(12, 34);
-    t.print("Possible new address");
+    Paint::font(t, 1, 2);
+    Paint::label(t, Theme::AMBER, Theme::BG, 12, 34, "Possible new address");
     t.setTextColor(Theme::CYAN, Theme::BG);
     t.setTextSize(1);
-    t.setCursor(12, 60);
-    t.print("Similar advert and signal. Identity uncertain.");
+    Paint::text(t, 12, 60, "Similar advert and signal. Identity uncertain.");
     char mac[24];
     Privacy::mac(mac, sizeof mac, offer.mac);
     t.setCursor(12, 80);

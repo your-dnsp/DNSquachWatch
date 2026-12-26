@@ -1,3 +1,4 @@
+#include "paint.h"
 // SquachWatch-CYD — OUTFIT UNLOCKED celebration popup implementation
 #include "ui_outfit_unlock.h"
 #include "theme.h"
@@ -22,7 +23,7 @@ static const uint32_t TEXT_MS = 700;   // headline letters land, one by one
 
 static void openCard(TFT_eSPI& t) {
     s_openedAt = millis();
-    t.fillRect(0, 0, t.width(), t.height(), Theme::BG);
+    Paint::rect(t, 0, 0, t.width(), t.height(), Theme::BG);
     // Open loud: the same shared burst every glitch-aware draw call
     // reads from, at the top intensity, so the popup arrives with a
     // tear rather than fading politely in.
@@ -177,7 +178,7 @@ void uiOutfitUnlockTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng) {
         const int plateW = (stacked
                             ? Theme::bangersTextWidth("UNLOCKED", Theme::BangersSize::MD)
                             : oneLineW) + 18;
-        t.fillRect((w - plateW) / 2, headTop - 6, plateW, plateH, Theme::BG);
+        Paint::rect(t, (w - plateW) / 2, headTop - 6, plateW, plateH, Theme::BG);
         t.drawRect((w - plateW) / 2, headTop - 6, plateW, plateH,
                    Theme::blend(Theme::BG, Theme::VAPOR_PURPLE, 140));
     }
@@ -257,8 +258,7 @@ void uiOutfitUnlockTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng) {
     t.setTextSize(2);
     t.setTextColor(Theme::VAPOR_YELLOW);
     int nw = t.textWidth(name);
-    t.setCursor((w - nw) / 2, footerTop + 2);
-    t.print(name);
+    Paint::text(t, (w - nw) / 2, footerTop + 2, name);
 
     // Blinks, so it reads as a prompt rather than a label.
     if (((now / 500) % 2) == 0) {
@@ -266,8 +266,7 @@ void uiOutfitUnlockTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng) {
         Theme::bodyFontOn(t);
         t.setTextColor(Theme::CYAN);
         int hw = t.textWidth(hint);
-        t.setCursor((w - hw) / 2, footerTop + 22);
-        t.print(hint);
+        Paint::text(t, (w - hw) / 2, footerTop + 22, hint);
         Theme::bodyFontOff(t);
     }
 

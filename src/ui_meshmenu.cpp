@@ -1,3 +1,4 @@
+#include "paint.h"
 // SquachWatch-CYD — the SquachMesh menu. See include/ui_meshmenu.h.
 #include "ui_meshmenu.h"
 
@@ -61,13 +62,11 @@ void row(TFT_eSPI& t, int w, int y, int hgt, const char* label,
     // bottom edge; centred on the panel (drawListRowPanel's inset) they clear.
     const int ty = Theme::large() ? y + 1 + (hgt - 4 - t.fontHeight()) / 2
                                   : y + (hgt - t.fontHeight()) / 2;
-    t.setCursor(8, ty);
-    t.print(label);
+    Paint::text(t, 8, ty, label);
     if (value) {
         t.setTextColor(valueCol, Theme::BG);
         const int vw = t.textWidth(value);
-        t.setCursor(w - 8 - vw, ty);
-        t.print(value);
+        Paint::text(t, w - 8 - vw, ty, value);
     }
     t.setTextFont(1);
 }
@@ -77,7 +76,7 @@ void row(TFT_eSPI& t, int w, int y, int hgt, const char* label,
 void uiMeshMenuScroll(int delta) { g_scroll += delta; if (g_scroll < 0) g_scroll = 0; }
 
 void uiMeshMenuInit(TFT_eSPI& t) {
-    t.fillRect(0, 0, t.width(), t.height(), Theme::BG);
+    Paint::rect(t, 0, 0, t.width(), t.height(), Theme::BG);
 }
 
 void uiMeshMenuTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool advance) {
@@ -153,8 +152,7 @@ void uiMeshMenuTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool 
     // about messages if there is one, else what the two switches mean.
     const bool below = top + vis * rowH + 6 + 2 * t.fontHeight() + 3 <= h - Theme::pinnedBackH(t.width()) - 2;
     if (below) {
-        t.setCursor(8, top + vis * rowH + 6);
-        t.print(note);
+        Paint::text(t, 8, top + vis * rowH + 6, note);
     }
 
     // And one for messages, which need both halves: DETECT to hear one,
@@ -167,15 +165,13 @@ void uiMeshMenuTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool 
       : !Settings::meshTransmit()    ? "Messages: you can read, not reply."
                                      : "Messages: reading and replying.";
     if (below && mnote) {
-        t.setCursor(8, top + vis * rowH + 6 + t.fontHeight() + 3);
-        t.print(mnote);
+        Paint::text(t, 8, top + vis * rowH + 6 + t.fontHeight() + 3, mnote);
     }
     if (!below) {
         const bool warn = mnote && strcmp(mnote, "Messages: reading and replying.") != 0;
         const char* one = warn ? mnote : note;
         t.setTextColor(warn ? Theme::AMBER : Theme::W95_LIGHT, Theme::BG);
-        t.setCursor(w - 8 - t.textWidth(one), Theme::listHeadingY(t));
-        t.print(one);
+        Paint::text(t, w - 8 - t.textWidth(one), Theme::listHeadingY(t), one);
     }
     Theme::bodyFontOff(t);
     Theme::drawPinnedBack(t, "[ BACK ]");

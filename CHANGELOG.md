@@ -1,5 +1,11 @@
 # DNSquachWatch changelog
 
+## v2.2.2
+
+- Verify the companion artwork sequentially at startup and spread readable-history checks across frames. Skip idle refreshes when nothing changed.
+- Recover from saved copy positions beyond the end of a log while retaining existing text. Manual backups and refreshes still check the card.
+- Include the v2.2.1 rendering optimizations. The complete image leaves 39,392 bytes per app slot, up from 3,792 in v2.2.0. Keep the v2.0 microSD files.
+
 ## v2.2.0
 
 - Count marked test events in Lab Mode, check a board before gifting and review unmarked events in Field Journal.

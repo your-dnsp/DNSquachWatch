@@ -1,3 +1,4 @@
+#include "paint.h"
 // SquachWatch-CYD -- WIFI NETWORKS. See include/ui_wifinets.h.
 #include "ui_wifinets.h"
 #include "ota_wifi.h"
@@ -61,14 +62,14 @@ void paragraph(TFT_eSPI& t, int y, uint16_t c, const char* s) {
         char trial[72];
         snprintf(trial, sizeof trial, "%s%s%s", line, line[0] ? " " : "", word);
         if (line[0] && t.textWidth(trial) > maxW) {
-            t.setCursor(8, y); t.print(line); y += t.fontHeight() + 3;
+            Paint::text(t, 8, y, line); y += t.fontHeight() + 3;
             snprintf(line, sizeof line, "%s", word);
         } else {
             snprintf(line, sizeof line, "%s", trial);
         }
         s = e;
     }
-    if (line[0]) { t.setCursor(8, y); t.print(line); }
+    if (line[0]) { Paint::text(t, 8, y, line); }
 }
 
 const char* resultWords(OtaWifi::SavedResult r) {
@@ -94,7 +95,7 @@ void signalBars(TFT_eSPI& t, int x, int yBottom, int8_t rssi) {
     const int bars = rssi >= -55 ? 4 : rssi >= -65 ? 3 : rssi >= -75 ? 2 : 1;
     for (int i = 0; i < 4; i++) {
         const int bh = 3 + i * 3;
-        t.fillRect(x + i * 4, yBottom - bh, 3, bh, i < bars ? Theme::CYAN : Theme::W95_SHADOW);
+        Paint::rect(t, x + i * 4, yBottom - bh, 3, bh, i < bars ? Theme::CYAN : Theme::W95_SHADOW);
     }
 }
 
@@ -104,14 +105,14 @@ void signalBars(TFT_eSPI& t, int x, int yBottom, int8_t rssi) {
 
 void uiWifiNetsInit(TFT_eSPI& t) {
     s_selected = OtaWifi::savedCount() ? (int)OtaWifi::savedUse() : -1;
-    t.fillRect(0, 0, t.width(), t.height(), Theme::BG);
+    Paint::rect(t, 0, 0, t.width(), t.height(), Theme::BG);
 }
 
 void uiWifiNetsSelect(int row) { s_selected = row; }
 int  uiWifiNetsSelected()      { return s_selected; }
 
 void uiWifiNetsTick(TFT_eSPI& t, uint32_t now) {
-    t.fillRect(0, 0, t.width(), t.height(), Theme::BG);
+    Paint::rect(t, 0, 0, t.width(), t.height(), Theme::BG);
     Theme::drawTitleBar(t, ">> WIFI NETWORKS <<");
     Theme::bodyFontOn(t);
     t.setTextWrap(false);
@@ -128,7 +129,7 @@ void uiWifiNetsTick(TFT_eSPI& t, uint32_t now) {
         const int y = ROW_Y0 + i * (rowH() + ROW_GAP);
         const bool sel = i == s_selected;
         const bool use = i == OtaWifi::savedUse();
-        t.fillRect(8, y, w - 16, rowH(), Theme::TASKBAR);
+        Paint::rect(t, 8, y, w - 16, rowH(), Theme::TASKBAR);
         t.drawRect(8, y, w - 16, rowH(), sel ? Theme::VAPOR_PINK : Theme::VAPOR_PURPLE);
         const char* tag  = use ? "USE" : "";
         const int   tagW = tag[0] ? t.textWidth(tag) + 6 : 0;
@@ -136,13 +137,9 @@ void uiWifiNetsTick(TFT_eSPI& t, uint32_t now) {
         char name[40];
         char pv[40];
         snprintf(name, sizeof name, "%.*s", maxChars > 32 ? 32 : maxChars, Privacy::name(OtaWifi::savedSsidAt((uint8_t)i), pv, sizeof pv));
-        t.setTextColor(Theme::WHITE, Theme::TASKBAR);
-        t.setCursor(14, y + 4);
-        t.print(name);
+        Paint::label(t, Theme::WHITE, Theme::TASKBAR, 14, y + 4, name);
         if (tag[0]) {
-            t.setTextColor(Theme::CYAN, Theme::TASKBAR);
-            t.setCursor(w - 16 - tagW, y + 4);
-            t.print(tag);
+            Paint::label(t, Theme::CYAN, Theme::TASKBAR, w - 16 - tagW, y + 4, tag);
         }
         const OtaWifi::SavedResult r = OtaWifi::savedResult((uint8_t)i);
         t.setTextColor(resultColour(r), Theme::TASKBAR);
@@ -179,11 +176,11 @@ WifiNetsHit uiWifiNetsHit(TFT_eSPI& t, int x, int y, int* row) {
 // ---- adding one: the scan -----------------------------------------------------
 
 void uiWifiAddInit(TFT_eSPI& t) {
-    t.fillRect(0, 0, t.width(), t.height(), Theme::BG);
+    Paint::rect(t, 0, 0, t.width(), t.height(), Theme::BG);
 }
 
 void uiWifiAddTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng) {
-    t.fillRect(0, 0, t.width(), t.height(), Theme::BG);
+    Paint::rect(t, 0, 0, t.width(), t.height(), Theme::BG);
     Theme::drawTitleBar(t, ">> ADD A NETWORK <<");
     Theme::bodyFontOn(t);
     t.setTextWrap(false);
@@ -204,7 +201,7 @@ void uiWifiAddTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng) {
         const char* ssid = eng.rawWifiSsid((uint8_t)i);
         const bool saved = OtaWifi::savedIndexOf(ssid) >= 0;
         const bool open  = eng.rawWifiOpen((uint8_t)i);
-        t.fillRect(8, y, w - 16, rowH(), Theme::TASKBAR);
+        Paint::rect(t, 8, y, w - 16, rowH(), Theme::TASKBAR);
         t.drawRect(8, y, w - 16, rowH(), Theme::VAPOR_PURPLE);
         const char* tag  = saved ? "SAVED" : (open ? "OPEN" : "");
         const int   tagW = tag[0] ? t.textWidth(tag) + 6 : 0;
@@ -213,12 +210,10 @@ void uiWifiAddTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng) {
         char pv[40];
         snprintf(name, sizeof name, "%.*s", maxChars > 32 ? 32 : maxChars, ssid[0] ? Privacy::name(ssid, pv, sizeof pv) : "(hidden)");
         t.setTextColor(Theme::WHITE, Theme::TASKBAR);
-        t.setCursor(14, y + (rowH() - t.fontHeight()) / 2);
-        t.print(name);
+        Paint::text(t, 14, y + (rowH() - t.fontHeight()) / 2, name);
         if (tag[0]) {
             t.setTextColor(saved ? Theme::CYAN : Theme::AMBER, Theme::TASKBAR);
-            t.setCursor(w - 16 - 20 - tagW, y + (rowH() - t.fontHeight()) / 2);
-            t.print(tag);
+            Paint::text(t, w - 16 - 20 - tagW, y + (rowH() - t.fontHeight()) / 2, tag);
         }
         signalBars(t, w - 16 - 16, y + rowH() - 5, eng.rawWifiRssi((uint8_t)i));
     }

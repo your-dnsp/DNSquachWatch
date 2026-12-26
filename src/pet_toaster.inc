@@ -9,7 +9,7 @@
 // crumbs), and a hard landing leaves him on his back for a moment.
 //
 // Lines are three balloon lines of 24 characters at most, 72 in all.
-static const char* const TOAST_TIPS[] = {
+static constexpr ExtendedText::SpeechToken TOAST_TIPS[] = {
     ExtendedText::Ref<0x01E3>::text,
     ExtendedText::Ref<0x01E4>::text,
     ExtendedText::Ref<0x01E5>::text,
@@ -22,21 +22,21 @@ static const char* const TOAST_TIPS[] = {
     ExtendedText::Ref<0x01EC>::text,
 };
 static const uint8_t TOAST_TIPS_N = sizeof(TOAST_TIPS) / sizeof(TOAST_TIPS[0]);
-static const char* const TOAST_NIGHT[] = {
+static constexpr ExtendedText::SpeechToken TOAST_NIGHT[] = {
     ExtendedText::Ref<0x01ED>::text,
     ExtendedText::Ref<0x01EE>::text,
 };
-static const char* const TOAST_SQUAD[] = {
+static constexpr ExtendedText::SpeechToken TOAST_SQUAD[] = {
     ExtendedText::Ref<0x01EF>::text,
     ExtendedText::Ref<0x01F0>::text,
 };
-static const char* const TOAST_POKE[] = {
+static constexpr ExtendedText::SpeechToken TOAST_POKE[] = {
     ExtendedText::Ref<0x01F1>::text,
     ExtendedText::Ref<0x01F2>::text,
     ExtendedText::Ref<0x01F3>::text,
 };
 // People will throw him. A lot. So there is a dozen of these.
-static const char* const TOAST_THROWN[] = {
+static constexpr ExtendedText::SpeechToken TOAST_THROWN[] = {
     ExtendedText::Ref<0x01F4>::text,
     ExtendedText::Ref<0x01F5>::text,
     ExtendedText::Ref<0x01F6>::text,
@@ -52,7 +52,7 @@ static const char* const TOAST_THROWN[] = {
     ExtendedText::Ref<0x0200>::text,
 };
 static const uint8_t TOAST_THROWN_N = sizeof(TOAST_THROWN) / sizeof(TOAST_THROWN[0]);
-static const char* const TOAST_FLIPPED[] = {
+static constexpr ExtendedText::SpeechToken TOAST_FLIPPED[] = {
     ExtendedText::Ref<0x0201>::text,
     ExtendedText::Ref<0x0202>::text,
     ExtendedText::Ref<0x0203>::text,
@@ -85,13 +85,13 @@ static const char* toastStreakLine(uint32_t now) {
     return s_tStreakLine;
 }
 // When it is Squachy who gets thrown past.
-static const char* const TOAST_SQTHROWN[] = {
+static constexpr ExtendedText::SpeechToken TOAST_SQTHROWN[] = {
     ExtendedText::Ref<0x0207>::text,
     ExtendedText::Ref<0x0208>::text,
     ExtendedText::Ref<0x0209>::text,
 };
 // What Squachy says back, in his own bubble, after a tip has had its turn.
-static const char* const TOAST_BACK[] = {
+static constexpr ExtendedText::SpeechToken TOAST_BACK[] = {
     ExtendedText::Ref<0x0294>::text, ExtendedText::Ref<0x0295>::text, ExtendedText::Ref<0x0296>::text,
     ExtendedText::Ref<0x0297>::text,
 };

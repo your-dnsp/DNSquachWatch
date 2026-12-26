@@ -1,3 +1,4 @@
+#include "paint.h"
 // SquachWatch-CYD — per-type detection filter screen implementation
 #include "ui_detfilter.h"
 #include "ui_scroll.h"
@@ -28,7 +29,7 @@ static void computeGeom(TFT_eSPI& t, int screenH, int& top, int& bodyBottom, int
 
 void uiDetFilterInit(TFT_eSPI& t, bool keepScroll) {
     if (!keepScroll) g_scroll = 0;
-    t.fillRect(0, 0, t.width(), t.height(), Theme::BG);
+    Paint::rect(t, 0, 0, t.width(), t.height(), Theme::BG);
 }
 
 void uiDetFilterScroll(int delta) {
@@ -47,8 +48,7 @@ static void drawRow(TFT_eSPI& t, int w, int y, int hgt, DetectionType type) {
     const char* value = on ? "ON" : "OFF";
     t.setTextColor(on ? Theme::WHITE : Theme::RED, Theme::BG);
     int vw = t.textWidth(value);
-    t.setCursor(w - 18 - vw, y + (hgt - t.fontHeight()) / 2);
-    t.print(value);
+    Paint::text(t, w - 18 - vw, y + (hgt - t.fontHeight()) / 2, value);
     t.setTextFont(1);
 }
 

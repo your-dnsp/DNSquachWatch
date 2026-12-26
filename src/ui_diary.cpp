@@ -1,3 +1,4 @@
+#include "paint.h"
 // SquachWatch-CYD — Squachy's diary screen implementation
 #include "ui_diary.h"
 #include "theme.h"
@@ -14,7 +15,7 @@ void uiDiaryInit(TFT_eSPI& t) {
     // fillScreen() relies on TFT_eSPI's base-class width/height, which
     // TFT_eSprite::createSprite() never updates — it leaves stale
     // remnants of whatever screen was drawn before when t is a sprite.
-    t.fillRect(0, 0, t.width(), t.height(), Theme::BG);
+    Paint::rect(t, 0, 0, t.width(), t.height(), Theme::BG);
 }
 
 static void formatDuration(uint32_t ms, char* buf, size_t n) {
@@ -30,15 +31,12 @@ static void formatDuration(uint32_t ms, char* buf, size_t n) {
 
 static void drawStat(TFT_eSPI& t, int w, int y, int h, const char* label, const char* value) {
     Theme::bodyFontOn(t);
-    t.setTextColor(Theme::CYAN, Theme::BG);
-    t.setCursor(8, y + (h - t.fontHeight()) / 2);
-    t.print(label);
+    Paint::label(t, Theme::CYAN, Theme::BG, 8, y + (h - t.fontHeight()) / 2, label);
     t.setTextColor(Theme::WHITE, Theme::BG);
     int vw = t.textWidth(value);
-    t.setCursor(w - 8 - vw, y + (h - t.fontHeight()) / 2);
-    t.print(value);
+    Paint::text(t, w - 8 - vw, y + (h - t.fontHeight()) / 2, value);
     Theme::bodyFontOff(t);
-    t.drawFastHLine(4, y + h - 1, w - 8, Theme::PURPLE);
+    Paint::horizontal(t, 4, y + h - 1, w - 8, Theme::PURPLE);
 }
 
 void uiDiaryTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng) {
@@ -111,8 +109,7 @@ void uiDiaryTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng) {
     t.setTextColor(col, Theme::BG);
     const char* hint = "tap anywhere to go back";
     int hw = t.textWidth(hint);
-    t.setCursor((w - hw) / 2, top + 9 * rowH + (Theme::large() ? 4 : 8));
-    t.print(hint);
+    Paint::text(t, (w - hw) / 2, top + 9 * rowH + (Theme::large() ? 4 : 8), hint);
     Theme::bodyFontOff(t);
 }
 

@@ -1,3 +1,4 @@
+#include "paint.h"
 #include "simulation.h"
 #include "ui_labels.h"
 #include "theme.h"
@@ -24,9 +25,9 @@ static const char* const SUBTAGS[]={"NO SUBTAG","CAMERA","SENSOR","GUNSHOT DETEC
 constexpr uint8_t TYPE_N=sizeof(TYPES)/sizeof(TYPES[0]);
 constexpr uint8_t SUB_N=sizeof(SUBTAGS)/sizeof(SUBTAGS[0]);
 
-void title(TFT_eSPI& t,const char* s){Theme::drawTitleBar(t,"USER DEVICE LABEL");t.setTextFont(1);t.setTextSize(1);t.setTextColor(Theme::CYAN,Theme::BG);t.setCursor(10,18);t.print(s);}
+void title(TFT_eSPI& t,const char* s){Theme::drawTitleBar(t,"USER DEVICE LABEL");Paint::font(t, 1, 1);Paint::label(t, Theme::CYAN,Theme::BG, 10,18, s);}
 void footer(TFT_eSPI& t,const char* left,const char* right){const int w=t.width(),h=t.height();if(left&&left[0])Theme::drawButton(t,8,h-40,right&&right[0]?w/2-12:w-16,32,left,false);if(right&&right[0])Theme::drawButton(t,w/2+4,h-40,w/2-12,32,right,false);}
-void prose(TFT_eSPI& t,const char* s,int y,int maxH){t.setTextSize(1);t.setTextColor(Theme::WHITE,Theme::BG);char lines[12][48];uint8_t n=Theme::wrapText(t,s,t.width()-20,lines,12);for(uint8_t i=0;i<n&&i*11<maxH;i++){t.setCursor(10,y+i*11);t.print(lines[i]);}}
+void prose(TFT_eSPI& t,const char* s,int y,int maxH){t.setTextSize(1);t.setTextColor(Theme::WHITE,Theme::BG);char lines[12][48];uint8_t n=Theme::wrapText(t,s,t.width()-20,lines,12);for(uint8_t i=0;i<n&&i*11<maxH;i++){Paint::text(t, 10,y+i*11, lines[i]);}}
 void row(TFT_eSPI& t,int i,const char* text){Theme::drawButton(t,10,42+i*36,t.width()-20,31,text,false);}
 void startType(){stage=Stage::TYPE;typePage=0;}
 void startSubtag(){stage=Stage::SUBTAG;subPage=label.type==UserLabels::OTHER_TAG?2:0;label.subtag[0]=0;}
@@ -44,7 +45,7 @@ bool active(){return on;}
 void close(){on=false;}
 
 void draw(TFT_eSPI& t){
-    const int w=t.width(),h=t.height();t.fillRect(0,0,w,h,Theme::BG);t.setTextWrap(false);
+    const int w=t.width(),h=t.height();Paint::rect(t, 0,0,w,h,Theme::BG);t.setTextWrap(false);
     if(stage==Stage::CHOICE){
         title(t,hadLabel?"EDIT USER LABEL":"CONFIRM OR EDIT ASSUMPTION");
         char b[96];snprintf(b,sizeof b,"Detected: %s\nCurrent user label: %s%s%s\n%s",detectionTypeName(target.original),hadLabel?UserLabels::typeName(label.type):"not set",hadLabel&&label.subtag[0]?" / ":"",hadLabel?label.subtag:"",Simulation::marked(target.mac)?"SIMULATED":"");prose(t,b,40,55);

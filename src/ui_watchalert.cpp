@@ -1,3 +1,4 @@
+#include "paint.h"
 // SquachWatch-CYD — watched-target alert screen implementation
 #include "ui_watchalert.h"
 #include "theme.h"
@@ -108,8 +109,7 @@ void fitPrint(TFT_eSPI& t, int x, int y, const char* s, int w, uint8_t size, uin
     }
     t.setTextColor(col);
     const int tw = t.textWidth(buf);
-    t.setCursor(centre ? x + (w - tw) / 2 : x, y);
-    t.print(buf);
+    Paint::text(t, centre ? x + (w - tw) / 2 : x, y, buf);
 }
 
 // Ten blocks, cold on the left and hot on the right: how close, at a glance.
@@ -121,12 +121,11 @@ void trendLine(TFT_eSPI& t, int x, int y, const WatchView& v, uint16_t col, bool
     t.setTextColor(col);
     const int tw = t.textWidth(buf) + 10;
     const int x0 = centreIn ? x + (w - tw) / 2 : x;
-    t.setCursor(x0 + 10, y);
-    t.print(buf);
+    Paint::text(t, x0 + 10, y, buf);
     const uint16_t ac = v.trend > 0 ? (uint16_t)0xF920 : v.trend < 0 ? (uint16_t)0x06C0 : col;
     if (v.trend > 0)      t.fillTriangle(x0, y + 7, x0 + 6, y + 7, x0 + 3, y, ac);
     else if (v.trend < 0) t.fillTriangle(x0, y, x0 + 6, y, x0 + 3, y + 7, ac);
-    else                  t.fillRect(x0, y + 3, 7, 2, ac);
+    else                  Paint::rect(t, x0, y + 3, 7, 2, ac);
 }
 
 void headline(TFT_eSPI& t, int cx, int y, const char* msg, uint16_t col) {
@@ -166,9 +165,9 @@ void scope(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, const WatchVie
     }
     for (int k = 1; k <= 3; k++) t.drawCircle(rcx, rcy, R * k / 3, g2);
     t.drawCircle(rcx, rcy, R + 1, g3);
-    t.drawFastHLine(rcx - R, rcy, 2 * R, g1);
-    t.drawFastVLine(rcx, rcy - R, 2 * R, g1);
-    t.drawLine(rcx, rcy, rcx + (int)(cosf(a) * R), rcy + (int)(sinf(a) * R), g3);
+    Paint::horizontal(t, rcx - R, rcy, 2 * R, g1);
+    Paint::vertical(t, rcx, rcy - R, 2 * R, g1);
+    Paint::line(t, rcx, rcy, rcx + (int)(cosf(a) * R), rcy + (int)(sinf(a) * R), g3);
 
     const float b = labelAngle(v.label);
     auto radius = [&](float f) { return (float)R * (0.12f + 0.78f * (1.0f - f)); };
@@ -189,8 +188,8 @@ void scope(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, const WatchVie
     for (int sx = -1; sx <= 1; sx += 2)
         for (int sy = -1; sy <= 1; sy += 2) {
             const int cx = bx + sx * s, cy = by + sy * s;
-            t.drawFastHLine(sx < 0 ? cx : cx - 4, cy, 5, lc);
-            t.drawFastVLine(cx, sy < 0 ? cy : cy - 4, 5, lc);
+            Paint::horizontal(t, sx < 0 ? cx : cx - 4, cy, 5, lc);
+            Paint::vertical(t, cx, sy < 0 ? cy : cy - 4, 5, lc);
         }
     // A tag on a leader line: what it is, pinned to where it is.
     if (tag && v.type != DetectionType::UNKNOWN) {
@@ -199,13 +198,12 @@ void scope(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, const WatchVie
         const int lw = t.textWidth(nm) + 6;
         const int dir = (cosf(b) > 0) ? -1 : 1;              // point the tag back toward the middle
         const int lx = bx + dir * (s + 10), ly = by - s - 10;
-        t.drawLine(bx + dir * s, by - s, lx, ly + 5, lc);
+        Paint::line(t, bx + dir * s, by - s, lx, ly + 5, lc);
         const int rx = dir > 0 ? lx : lx - lw;
-        t.fillRect(rx, ly, lw, 11, Theme::BLACK);
+        Paint::rect(t, rx, ly, lw, 11, Theme::BLACK);
         t.drawRect(rx, ly, lw, 11, g3);
         t.setTextColor(g3);
-        t.setCursor(rx + 3, ly + 2);
-        t.print(nm);
+        Paint::text(t, rx + 3, ly + 2, nm);
     }
 }
 
@@ -217,9 +215,9 @@ void drawOperator(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, int hin
     const int w = t.width(), h = t.height();
     const WatchView v = gather(eng);
     const uint16_t g0 = (uint16_t)0x0120, g1 = (uint16_t)0x0240, g3 = (uint16_t)0x07E0;
-    t.fillRect(0, 0, w, h, g0);
-    for (int x = 0; x < w; x += 20) t.drawFastVLine(x, 0, h, g1);
-    for (int y = 0; y < h; y += 20) t.drawFastHLine(0, y, w, g1);
+    Paint::rect(t, 0, 0, w, h, g0);
+    for (int x = 0; x < w; x += 20) Paint::vertical(t, x, 0, h, g1);
+    for (int y = 0; y < h; y += 20) Paint::horizontal(t, 0, y, w, g1);
     if (Theme::compact()) {
         // 240x135: the scope on the left, the words in a column beside it,
         // and Squachy small under them without his bubble.
@@ -230,8 +228,7 @@ void drawOperator(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, int hin
         const int x0 = rcx + R + 8, cw = w - x0 - 4;
         t.setTextSize(2);
         t.setTextColor(g3);
-        t.setCursor(x0, 6);
-        t.print("LOCKED ON");
+        Paint::text(t, x0, 6, "LOCKED ON");
         fitPrint(t, x0, 28, v.label, cw, 1, (uint16_t)0xB7F5, false);
         if (v.haveRssi) trendLine(t, x0, 40, v, g3, false, cw);
         (void)advance; (void)hintY;
@@ -286,11 +283,10 @@ void drawOperator(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, int hin
         const int ay = bandBot + 8 + t.fontHeight();
         if (v.trend > 0)      t.fillTriangle(nx, ay + 7, nx + 6, ay + 7, nx + 3, ay, ac);
         else if (v.trend < 0) t.fillTriangle(nx, ay, nx + 6, ay, nx + 3, ay + 7, ac);
-        else                  t.fillRect(nx, ay + 3, 7, 2, ac);
+        else                  Paint::rect(t, nx, ay + 3, 7, 2, ac);
         t.setTextSize(1);
         t.setTextColor(g3);
-        t.setCursor(nx + 10, ay);
-        t.print(word);
+        Paint::text(t, nx + 10, ay, word);
     }
     Theme::bodyFontOff(t);
 }
@@ -298,7 +294,7 @@ void drawOperator(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, int hin
 }  // namespace
 
 void uiWatchAlertInit(TFT_eSPI& t) {
-    t.fillRect(0, 0, t.width(), t.height(), Theme::BLACK);
+    Paint::rect(t, 0, 0, t.width(), t.height(), Theme::BLACK);
     s_lineStep = 0;
     s_lineFirst = true;
 }
@@ -341,8 +337,7 @@ void uiWatchAlertTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, boo
     const char* tapMsg = "tap anywhere to dismiss";
     Theme::bodyFontOn(t);
     t.setTextColor(Theme::WHITE);
-    t.setCursor((w - t.textWidth(tapMsg)) / 2, hintY);
-    t.print(tapMsg);
+    Paint::text(t, (w - t.textWidth(tapMsg)) / 2, hintY, tapMsg);
     Theme::bodyFontOff(t);
     int bx, by, bw, bh;
     removeRect(t, bx, by, bw, bh);

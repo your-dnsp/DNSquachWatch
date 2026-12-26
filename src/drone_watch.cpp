@@ -1,3 +1,4 @@
+#include "readable_logs.h"
 #include "simulation.h"
 #include "drone_watch.h"
 #include "location_label.h"
@@ -30,6 +31,7 @@ struct Guard { std::lock_guard<std::mutex> lock{mux}; };
 const char *path="/dnsp-rid-capture.jsonl";
 bool storage(const char *line,bool begin) {
 #if defined(ARDUINO_ARCH_ESP32)
+    ReadableLogs::sourceChanged();
     if(begin && SD.exists(path)) {
         const char *old="/dnsp-rid-capture.previous.jsonl";
         if(SD.exists(old) && !SD.remove(old)) return false;
@@ -181,6 +183,7 @@ void tick(uint32_t now){
 void wipe(){
     {Guard g;current=Stats{};head=count=0;focus=false;candidateChannel=0;holdUntil=0;memset(queue,0,sizeof queue);}
 #if defined(ARDUINO_ARCH_ESP32)
+    ReadableLogs::sourceChanged();
     SD.remove(path);SD.remove("/dnsp-rid-capture.previous.jsonl");
 #endif
 }

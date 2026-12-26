@@ -1524,8 +1524,7 @@ static void drawScriptFx(TFT_eSPI& t, uint32_t now, int hx, int gx, int headTop,
         t.setTextColor(Theme::VAPOR_YELLOW);
         t.setTextSize(2);
         // Up there, the right-hand side is the visitor's bubble: go left.
-        t.setCursor(roomy ? midX + scaled_U_gs[2] /* U(12) */ : midX - scaled_U_gs[2] /* U(12) */ - 24, y - 7);
-        t.print("?!");
+        Paint::text(t, roomy ? midX + scaled_U_gs[2] /* U(12) */ : midX - scaled_U_gs[2] /* U(12) */ - 24, y - 7, "?!");
         t.setTextSize(1);
         break;
     }
@@ -1651,8 +1650,7 @@ static void drawScriptFx(TFT_eSPI& t, uint32_t now, int hx, int gx, int headTop,
             t.setTextColor(Theme::blend(Theme::BG, Theme::VAPOR_YELLOW, (uint16_t)(255 * (1.0f - p))));
             // Off the side of his head away from the other one, rising --
             // above it they ran into his bubble.
-            t.setCursor(cx - dir * (scaled_U_gs[22] /* U(24) */ + i * scaled_U_gs[8] /* U(5) */) - 6, headTop + scaled_U_gs[16] /* U(16) */ - (int)(p * scaled_U_gs[9] /* U(18) */));
-            t.print("HA");
+            Paint::text(t, cx - dir * (scaled_U_gs[22] /* U(24) */ + i * scaled_U_gs[8] /* U(5) */) - 6, headTop + scaled_U_gs[16] /* U(16) */ - (int)(p * scaled_U_gs[9] /* U(18) */), "HA");
         }
         break;
     case Fx::BONK:
@@ -1864,14 +1862,11 @@ static void drawRedBubble(TFT_eSPI& t, int cx, int headTop, const char* from, co
     if (tx < bx + 6) tx = bx + 6;
     if (tx > bx + bw - 7) tx = bx + bw - 7;
     t.fillTriangle(tx - 4, by + bh - 1, tx + 4, by + bh - 1, tx, by + bh + 4, Theme::RED);
-    t.setTextColor(Theme::W95_LIGHT, Theme::RED);
-    t.setCursor(bx + 6, by + 3);
-    t.print(from);
+    Paint::label(t, Theme::W95_LIGHT, Theme::RED, bx + 6, by + 3, from);
     Theme::bubbleFontOn(t);
     t.setTextColor(Theme::WHITE, Theme::RED);
     for (uint8_t i = 0; i < n; i++) {
-        t.setCursor(bx + 6, by + 13 + i * lineH + Theme::bubbleAscent());
-        t.print(rows[i]);
+        Paint::text(t, bx + 6, by + 13 + i * lineH + Theme::bubbleAscent(), rows[i]);
     }
     Theme::bubbleFontOff(t);
 }
@@ -1900,9 +1895,7 @@ static void drawMessageIcon(TFT_eSPI& t, int x, int y, bool unread, bool sending
     t.fillTriangle(x + 4, y + ih - 1, x + 12, y + ih - 1, x + 4, y + ih + 5, edge);
     if (unread) {
         t.setTextSize(2);
-        t.setTextColor(mark, fill);
-        t.setCursor(x + (iw - 12) / 2 + 1, y + (ih - 16) / 2 + 1);
-        t.print("!");
+        Paint::label(t, mark, fill, x + (iw - 12) / 2 + 1, y + (ih - 16) / 2 + 1, "!");
         t.setTextSize(1);
     } else {
         for (int i = 0; i < 3; i++) {
@@ -1952,9 +1945,7 @@ static void drawSquadBadge(TFT_eSPI& t, int rightX, int bottomY, uint8_t count) 
     t.fillCircle(x + 12, y + 13, 6, head);
     Paint::rect(t, x + 5, y + 4, 4, 4, head);
     Paint::rect(t, x + 15, y + 4, 4, 4, head);
-    t.setTextColor(num, Theme::PURPLE);
-    t.setCursor(x + 24, y + (bh - 14) / 2);
-    t.print(b);
+    Paint::label(t, num, Theme::PURPLE, x + 24, y + (bh - 14) / 2, b);
     t.setTextSize(1);
     // A finger-sized target around it.
     s_badX = (int16_t)(x - 6); s_badY = (int16_t)(y - 8);
@@ -2200,9 +2191,7 @@ static int16_t drawCornerClock(TFT_eSPI& t, int w) {
     const int tw = t.textWidth(tm) - 2;   // no spacing column after the last glyph
     const int x = right - tw;
     Paint::rect(t, x - 3, 0, tw + 6, 20, TFT_BLACK);
-    t.setTextColor(Theme::CYAN, TFT_BLACK);
-    t.setCursor(x, 3);
-    t.print(tm);
+    Paint::label(t, Theme::CYAN, TFT_BLACK, x, 3, tm);
     return (int16_t)(x - 3 - 4);
 }
 #endif
@@ -2224,9 +2213,7 @@ static int16_t drawGpsLabel(TFT_eSPI& t, int w) {
     const int x = right - GPS_LABEL_W;
     t.setTextSize(1);
     Paint::rect(t, x, 0, GPS_LABEL_W, 20, TFT_BLACK);
-    t.setTextColor(col, TFT_BLACK);
-    t.setCursor(x + (GPS_LABEL_W - (t.textWidth("GPS") - 1)) / 2, 6);
-    t.print("GPS");
+    Paint::label(t, col, TFT_BLACK, x + (GPS_LABEL_W - (t.textWidth("GPS") - 1)) / 2, 6, "GPS");
     return (int16_t)(x - 4);
 }
 #endif
@@ -2258,9 +2245,7 @@ static void drawWatchPill(TFT_eSPI& t, int screenW, bool watching, bool hunting,
     t.drawCircle(x + 9, y + bh / 2, 4, accent);
     t.fillCircle(x + 9, y + bh / 2, 1, accent);
     if (hunting) Paint::horizontal(t, x + 3, y + bh / 2, 12, accent);
-    t.setTextColor(accent, Theme::BG);
-    t.setCursor(x + 16, y + (bh - 8) / 2);
-    t.print(txt);
+    Paint::label(t, accent, Theme::BG, x + 16, y + (bh - 8) / 2, txt);
     // A finger-sized target: the bar is only 20px tall, so grow downward.
     s_wpX = (int16_t)(x - 4); s_wpY = (int16_t)0;
     s_wpW = (int16_t)(bw + 8); s_wpH = (int16_t)(bh + 14);
@@ -3328,8 +3313,7 @@ static void drawCounterLine(TFT_eSPI& t, int w, int y, const DetectionEngine& en
     // background is doing behind them.
     const int PAD_X = 4, PAD_Y = 2;
     Paint::rect(t, x - PAD_X, y - PAD_Y, tw + 2 * PAD_X, t.fontHeight() + 2 * PAD_Y, Theme::BG);
-    t.setCursor(x, y);
-    t.print(buf);
+    Paint::text(t, x, y, buf);
 }
 
 // The same folds, asked the other way round: which column a device lands in.
@@ -3547,16 +3531,13 @@ static void drawGoblin(TFT_eSPI& t, int cx, int bottom, float u, uint32_t now,
     char plate[24];
     if (g.name[0]) snprintf(plate, sizeof plate, "%s LV%u", g.name, (unsigned)g.level);
     else           snprintf(plate, sizeof plate, "GOBLIN LV%u", (unsigned)g.level);
-    t.setTextFont(1);
-    t.setTextSize(1);
+    Paint::font(t, 1, 1);
     const int pw = t.textWidth(plate);
     int px = cx - pw / 2;
     if (px + pw > t.width() - 2) px = t.width() - 2 - pw;
     if (px < 2) px = 2;
     const int py = top - 11;
-    t.setTextColor(skin, Theme::BG);
-    t.setCursor(px, py);
-    t.print(plate);
+    Paint::label(t, skin, Theme::BG, px, py, plate);
     if (line) Squachy::drawGuestBubble(t, cx, py - 2, line, now, cx);
 }
 
@@ -3994,10 +3975,10 @@ void drawD20(TFT_eSPI& t, float cx, float cy, int r, float angDeg, uint8_t num, 
     if (num) {
         char b[4]; snprintf(b, sizeof b, "%u", (unsigned)num);
         const uint8_t callerFont = t.textfont;          // the counters are drawn after this, in theirs
-        t.setTextFont(2); t.setTextSize(u); t.setTextColor(INK);
+        Paint::font(t, 2, u); t.setTextColor(INK);
         const int x = (int)cx - t.textWidth(b) / 2, y = (int)cy - 6 * u;
-        t.setCursor(x, y); t.print(b);
-        t.setCursor(x + 1, y); t.print(b);
+        Paint::text(t, x, y, b);
+        Paint::text(t, x + 1, y, b);
         t.setTextSize(1); t.setTextFont(callerFont);
     }
 }
@@ -4076,14 +4057,14 @@ void drawRolled(TFT_eSPI& t, int x, int y, uint8_t num, int u, uint32_t now) {
     if (num == 20) snprintf(b, sizeof b, "NATURAL 20!");
     else           snprintf(b, sizeof b, "ROLLED %u", (unsigned)num);
     const uint8_t callerFont = t.textfont;
-    t.setTextFont(2); t.setTextSize(u);
+    Paint::font(t, 2, u);
     const int bw = t.textWidth(b) + 10 * u, bh = 22 * u;
     if (x + bw > t.width() - 2) x = t.width() - 2 - bw;
     const bool flash = num == 20 && ((now / 110) & 1);
     t.fillRoundRect(x, y, bw, bh, 3 * u, Theme::BG);
     t.drawRoundRect(x, y, bw, bh, 3 * u, num == 20 ? (uint16_t)0xFFE0 : Theme::VAPOR_PINK);
     t.setTextColor(num == 1 ? Theme::RED : flash ? Theme::WHITE : Theme::AMBER);
-    t.setCursor(x + 5 * u, y + 3 * u); t.print(b);
+    Paint::text(t, x + 5 * u, y + 3 * u, b);
     t.setTextSize(1); t.setTextFont(callerFont);
 }
 
@@ -4609,8 +4590,7 @@ void polaroid(TFT_eSPI& t, int x, int y, int u, uint32_t now) {
     t.setTextFont(1); t.setTextSize(u > 1 ? 2 : 1);
     t.setTextColor(0x3186, 0xF79E);
     const char* cap = "THE ELDER";
-    t.setCursor(x + (W - t.textWidth(cap)) / 2, y + 50 * u);
-    t.print(cap);
+    Paint::text(t, x + (W - t.textWidth(cap)) / 2, y + 50 * u, cap);
     t.setTextSize(1);
 }
 }  // namespace
@@ -4920,7 +4900,7 @@ static bool encounterPlay(TFT_eSPI& t, uint32_t now, int w, int h, int bandTop, 
                 if (ms >= 1700 && ms < 9500) { s_encHitX = x; s_encHitY = floorY - 20 * u; s_encHitR = 26 * u; }
                 if (ms >= 3500 && ms < 9500 && (ms / 400) % 2) {
                     t.setTextFont(1); t.setTextSize(u + 1); t.setTextColor(Theme::AMBER);
-                    t.setCursor(x + 14 * u, floorY - 48 * u); t.print("?"); t.setTextSize(1);
+                    Paint::text(t, x + 14 * u, floorY - 48 * u, "?"); t.setTextSize(1);
                 }
                 say(3, 9600, now, "Bye, little signal.");
                 if (ms > 12500) encEnd();
@@ -4931,7 +4911,7 @@ static bool encounterPlay(TFT_eSPI& t, uint32_t now, int w, int h, int bandTop, 
                 if (since > 1600) { x -= (int)((since - 1600) * 0.09f * u); walking = true; }
                 if (since > 1000 && since < 2600) {
                     t.setTextFont(1); t.setTextSize(u + 1); t.setTextColor(Theme::GREEN);
-                    t.setCursor(x - 12 * u, floorY - 48 * u - (int)(since - 1000) / 80); t.print("HOME!"); t.setTextSize(1);
+                    Paint::text(t, x - 12 * u, floorY - 48 * u - (int)(since - 1000) / 80, "HOME!"); t.setTextSize(1);
                 }
                 laugh(1, tap + 1200, now);
                 if (since > 4200) encEnd();
@@ -5514,12 +5494,9 @@ void uiClearTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool adv
             int sx = (w - sw) / 2, sy = counterTextTop - HEADLINE_PAD - t.fontHeight(2);
             t.setTextColor(Theme::BLACK, Theme::BG);
             for (uint8_t i = 0; i < 24; i++) {
-                t.setCursor(sx + OUTLINE_OFS[i][0], sy + OUTLINE_OFS[i][1]);
-                t.print(msg);
+                Paint::text(t, sx + OUTLINE_OFS[i][0], sy + OUTLINE_OFS[i][1], msg);
             }
-            t.setTextColor(col, Theme::BG);
-            t.setCursor(sx, sy);
-            t.print(msg);
+            Paint::label(t, col, Theme::BG, sx, sy, msg);
             s_nbX = (int16_t)(sx - 16); s_nbY = (int16_t)(sy - 10);
             s_nbW = (int16_t)(sw + 32); s_nbH = (int16_t)(t.fontHeight() + 20);
             s_nearbyOn = true;

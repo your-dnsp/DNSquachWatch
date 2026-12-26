@@ -1,3 +1,4 @@
+#include "paint.h"
 // SquachWatch-CYD — ignored-devices screen implementation
 #include "ui_ignorelist.h"
 #include "ui_scroll.h"
@@ -25,7 +26,7 @@ static void computeGeom(TFT_eSPI& t, int screenH, int& top, int& bodyBottom, int
 
 void uiIgnoreListInit(TFT_eSPI& t) {
     g_scroll = 0;
-    t.fillRect(0, 0, t.width(), t.height(), Theme::BG);
+    Paint::rect(t, 0, 0, t.width(), t.height(), Theme::BG);
 }
 
 void uiIgnoreListScroll(int delta) {
@@ -54,9 +55,7 @@ static void drawRow(TFT_eSPI& t, int w, int y, int hgt, uint8_t idx) {
     Privacy::mac(buf, sizeof buf, mac);
     const int macY = y + 5 + t.fontHeight();   // under the type, whatever its size
     Theme::bodyFontOn(t);
-    t.setTextColor(Theme::WHITE, Theme::BG);
-    t.setCursor(6, macY);
-    t.print(buf);
+    Paint::label(t, Theme::WHITE, Theme::BG, 6, macY, buf);
     Theme::bodyFontOff(t);
 
     // REMOVE, drawn as a real button so it reads as the one thing on the
@@ -64,7 +63,7 @@ static void drawRow(TFT_eSPI& t, int w, int y, int hgt, uint8_t idx) {
     const int bw = REMOVE_W - 12, bh = 20;
     Theme::drawButton(t, w - REMOVE_W + 4, y + (hgt - bh) / 2, bw, bh, "REMOVE", false);
 
-    t.drawFastHLine(4, y + hgt - 1, w - 8, Theme::PURPLE);
+    Paint::horizontal(t, 4, y + hgt - 1, w - 8, Theme::PURPLE);
 }
 
 void uiIgnoreListTick(TFT_eSPI& t, uint32_t now) {
@@ -74,7 +73,7 @@ void uiIgnoreListTick(TFT_eSPI& t, uint32_t now) {
     int top, bodyBottom, rowH;
     computeGeom(t, h, top, bodyBottom, rowH);
 
-    t.fillRect(0, 0, w, h, Theme::BG);
+    Paint::rect(t, 0, 0, w, h, Theme::BG);
     Theme::drawTitleBar(t, ">> IGNORED <<");
     Theme::drawListHeading(t, "IGNORED", Theme::AMBER);
     Theme::drawPinnedBack(t, "[ BACK ]");
@@ -86,16 +85,13 @@ void uiIgnoreListTick(TFT_eSPI& t, uint32_t now) {
         t.setTextSize(Theme::uiMenuTextSize(t));
         t.setTextColor(Theme::WHITE, Theme::BG);
         const char* m1 = "NOTHING MUTED";
-        t.setCursor((w - t.textWidth(m1)) / 2, h / 2 - 26);
-        t.print(m1);
+        Paint::text(t, (w - t.textWidth(m1)) / 2, h / 2 - 26, m1);
         Theme::bodyFontOn(t);
         t.setTextColor(Theme::CYAN, Theme::BG);
         const char* m2 = "Tap IGNORE on an alert to mute";
         const char* m3 = "a device you own.";
-        t.setCursor((w - t.textWidth(m2)) / 2, h / 2 + 2);
-        t.print(m2);
-        t.setCursor((w - t.textWidth(m3)) / 2, h / 2 + 6 + t.fontHeight());
-        t.print(m3);
+        Paint::text(t, (w - t.textWidth(m2)) / 2, h / 2 + 2, m2);
+        Paint::text(t, (w - t.textWidth(m3)) / 2, h / 2 + 6 + t.fontHeight(), m3);
         Theme::bodyFontOff(t);
         return;
     }
@@ -113,8 +109,7 @@ void uiIgnoreListTick(TFT_eSPI& t, uint32_t now) {
     snprintf(cnt, sizeof(cnt), "%u / %u", (unsigned)n, (unsigned)IgnoreList::MAX);
     Theme::bodyFontOn(t);
     t.setTextColor(Theme::VAPOR_PURPLE, Theme::BG);
-    t.setCursor(w - t.textWidth(cnt) - 8, Theme::listHeadingY(t));
-    t.print(cnt);
+    Paint::text(t, w - t.textWidth(cnt) - 8, Theme::listHeadingY(t), cnt);
     Theme::bodyFontOff(t);
 
     if ((int)n > (bodyBottom - top) / rowH) {

@@ -1,3 +1,4 @@
+#include "paint.h"
 // SquachWatch-CYD — the SquachMesh consent gate. See include/ui_meshwarn.h.
 #include "ui_meshwarn.h"
 
@@ -64,11 +65,8 @@ void drawAsWindow(TFT_eSPI& t) {
     const int tx = wx + 12, tw = ww - 24;
     t.setTextWrap(false);
 
-    t.setTextFont(1);
-    t.setTextSize(2);
-    t.setTextColor(WARN_RED, Theme::W95_FACE);
-    t.setCursor(tx, y);
-    t.print("THIS MAKES YOU TRACKABLE");
+    Paint::font(t, 1, 2);
+    Paint::label(t, WARN_RED, Theme::W95_FACE, tx, y, "THIS MAKES YOU TRACKABLE");
     y += t.fontHeight() + 8;
 
     Theme::bodyFontOn(t);
@@ -80,8 +78,7 @@ void drawAsWindow(TFT_eSPI& t) {
         char lines[8][80];
         const uint8_t n = Theme::wrapText(t, PARAS[p], maxW, lines, 8);
         for (uint8_t i = 0; i < n; i++) {
-            t.setCursor(tx, y);
-            t.print(lines[i]);
+            Paint::text(t, tx, y, lines[i]);
             y += lineH;
         }
         y += 5;
@@ -93,9 +90,9 @@ void drawAsWindow(TFT_eSPI& t) {
     // pixel apart.
     const char* q = "Turn on SquachMesh?";
     const int qx = (w - t.textWidth(q)) / 2, qy = by - t.fontHeight() - 8;
-    t.setCursor(qx, qy);     t.print(q);
+    Paint::text(t, qx, qy, q);
     t.setTextColor(Theme::BLACK);   // transparent: the second pass only thickens
-    t.setCursor(qx + 1, qy); t.print(q);
+    Paint::text(t, qx + 1, qy, q);
     Theme::bodyFontOff(t);
 
     Theme::drawWin95Button(t, yesX, by, btnW(), btnH(), "YES", false);
@@ -105,7 +102,7 @@ void drawAsWindow(TFT_eSPI& t) {
 } // namespace
 
 void uiMeshWarnInit(TFT_eSPI& t) {
-    t.fillRect(0, 0, t.width(), t.height(), Theme::BG);
+    Paint::rect(t, 0, 0, t.width(), t.height(), Theme::BG);
 }
 
 void uiMeshWarnTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool advance) {
@@ -122,14 +119,10 @@ void uiMeshWarnTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool 
 
     t.setTextWrap(false);
     t.setTextSize(2);
-    t.setTextColor(Theme::VAPOR_PINK, Theme::BG);
-    t.setCursor(8, 6);
-    t.print("SQUACHMESH");
+    Paint::label(t, Theme::VAPOR_PINK, Theme::BG, 8, 6, "SQUACHMESH");
 
     t.setTextSize(1);
-    t.setTextColor(Theme::AMBER, Theme::BG);
-    t.setCursor(8, 26);
-    t.print("THIS MAKES YOU TRACKABLE");
+    Paint::label(t, Theme::AMBER, Theme::BG, 8, 26, "THIS MAKES YOU TRACKABLE");
 
     // Theme::wrapText fills fixed 48-char rows, so the wrap width is capped
     // at what 47 characters occupy regardless of how wide the panel is. At
@@ -146,8 +139,7 @@ void uiMeshWarnTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool 
         char lines[8][48];
         const uint8_t n = Theme::wrapText(t, PARAS[p], maxW, lines, 8);
         for (uint8_t i = 0; i < n; i++) {
-            t.setCursor(8, y);
-            t.print(lines[i]);
+            Paint::text(t, 8, y, lines[i]);
             y += lineH;
         }
         y += 4;                      // a gap between paragraphs, not a line
@@ -160,8 +152,7 @@ void uiMeshWarnTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool 
     // is being answered is the last thing read before answering it.
     t.setTextColor(Theme::CYAN, Theme::BG);
     const char* q = "Turn on SquachMesh?";
-    t.setCursor((w - t.textWidth(q)) / 2, by - 14);
-    t.print(q);
+    Paint::text(t, (w - t.textWidth(q)) / 2, by - 14, q);
 
     // NO is not the quiet one. A consent dialog whose decline is styled as
     // the lesser option is doing the opposite of what it is for, so both are

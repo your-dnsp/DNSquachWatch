@@ -1,3 +1,4 @@
+#include "paint.h"
 #include "firmware_version.h"
 #include "frame_config.h"
 #include "alert_snooze.h"
@@ -307,24 +308,24 @@ static void drawCrashCard(TFT_eSPI& t) {
                  (unsigned long)g_lastCrash.heapFree, (unsigned long)g_lastCrash.heapBlock);
     else
         snprintf(line, sizeof line, "LAST RESET: %s", resetReasonName());
-    t.setCursor(10, y); t.print(line); y += 11;
+    Paint::text(t, 10, y, line); y += 11;
     if (g_lastCrash.haveDump) {
         snprintf(line, sizeof line, "IN: %s @ %08lX%s", g_lastCrash.task, (unsigned long)g_lastCrash.pc,
                  g_lastCrash.dumpOlder ? " (old fw)" : "");
-        t.setCursor(10, y); t.print(line); y += 11;
+        Paint::text(t, 10, y, line); y += 11;
         size_t o = snprintf(line, sizeof line, "BT:");
         for (uint8_t i = 0; i < g_lastCrash.btN && i < 4; i++)
             o += snprintf(line + o, sizeof line - o, " %08lX", (unsigned long)g_lastCrash.bt[i]);
-        t.setCursor(10, y); t.print(line); y += 11;
+        Paint::text(t, 10, y, line); y += 11;
     } else if (g_lastCrash.valid) {
         snprintf(line, sizeof line, "ON: screen %u, %lu detections", (unsigned)g_lastCrash.screen,
                  (unsigned long)g_lastCrash.lifetime);
-        t.setCursor(10, y); t.print(line); y += 11;
+        Paint::text(t, 10, y, line); y += 11;
     }
     if (shortLine) {
         snprintf(line, sizeof line, "%u BOOTS IN A ROW UNDER 90 S%s", (unsigned)g_shortBoots,
                  (g_resetReason == ESP_RST_POWERON || g_resetReason == ESP_RST_BROWNOUT) ? ": CHECK THE POWER" : "");
-        t.setCursor(10, y); t.print(line); y += 11;
+        Paint::text(t, 10, y, line); y += 11;
     }
     if (power) {
         // IGNORE: off the splash for ten minutes, and on with the boot now.
@@ -3820,7 +3821,7 @@ void loop() {
             }
         }else{
             drawTwoBand([&](TFT_eSPI& t,bool){
-                t.fillRect(0,0,t.width(),t.height(),Theme::BG);Theme::drawTitleBar(t,"SAFE MODE");
+                Paint::rect(t, 0,0,t.width(),t.height(),Theme::BG);Theme::drawTitleBar(t,"SAFE MODE");
                 if(s_safeUsbInfo){
                     Lang::draw(t,"Radios, mesh and automatic microSD mounting are off. If touch is unusable, connect USB and perform a full erase/reflash. A normal reflash does not clear Pixel Tide.",10,30,t.width()-20,102,Theme::WHITE);
                     Lang::button(t,10,t.height()-48,t.width()-20,36,"BACK");
@@ -3864,7 +3865,7 @@ void loop() {
         if(s_shutdownRedraw || (!s_shutdownDone && now-s_shutdownAt>=250)){
             if(!s_shutdownDone)s_shutdownAt=now;
         drawTwoBand([&](TFT_eSPI& t,bool){
-            t.fillRect(0,0,t.width(),t.height(),Theme::BG);
+            Paint::rect(t, 0,0,t.width(),t.height(),Theme::BG);
             const char* msg=!s_shutdownDone?((now/500)%2?"Saving to microSD... Keep power connected.":"Saving to microSD. Please wait."):s_shutdownFailed?"Stopped. Some writes could not be confirmed. The card is unmounted.":"microSD unmounted. Safe to power off.";
             Lang::draw(t,msg,12,40,t.width()-24,t.height()-110,Theme::WHITE);
             if(s_shutdownDone)Lang::button(t,12,t.height()-52,t.width()-24,38,"REBOOT");
@@ -6346,7 +6347,7 @@ void loop() {
             break;
         }
         case AppState::PHONE: {
-            drawTwoBand([&](TFT_eSPI& t, bool advance) { uiPhoneTick(t, now, engine, advance); if(Backup::busy()){ char progress[48];snprintf(progress,sizeof progress,"Backup saving: %u%% | PIN to access",Backup::percent());t.setTextSize(1);t.setTextColor(Theme::WHITE,Theme::BG);t.setCursor(8,18);t.print(progress);} });
+            drawTwoBand([&](TFT_eSPI& t, bool advance) { uiPhoneTick(t, now, engine, advance); if(Backup::busy()){ char progress[48];snprintf(progress,sizeof progress,"Backup saving: %u%% | PIN to access",Backup::percent());t.setTextSize(1);Paint::label(t, Theme::WHITE,Theme::BG, 8,18, progress);} });
             // All three edges of a touch, not just the press. The payphone
             // keypad still acts on the press and ignores the rest; the
             // QWERTY board previews on the press, follows the finger, and
@@ -6491,10 +6492,9 @@ void loop() {
             static uint32_t gestureDownMs = 0;
             if(s_wipe10Notice){
                 drawTwoBand([&](TFT_eSPI& t,bool){
-                    t.fillRect(0,0,t.width(),t.height(),Theme::BG);
+                    Paint::rect(t, 0,0,t.width(),t.height(),Theme::BG);
                     Lang::draw(t,"WIPE AFTER 10 means ten wrong PIN attempts. The count survives reboot. At ten, protected data is erased; this cannot be undone.",12,12,t.width()-24,t.height()-65,Theme::WHITE);
-                    t.setTextSize(1);t.setTextColor(Theme::AMBER,Theme::BG);
-                    t.setCursor(18,t.height()-30);t.print("CANCEL");t.setCursor(t.width()-70,t.height()-30);t.print("ENABLE");
+                    t.setTextSize(1);Paint::label(t, Theme::AMBER,Theme::BG, 18,t.height()-30, "CANCEL");Paint::text(t, t.width()-70,t.height()-30, "ENABLE");
                 });
                 if(touchJustDown){gestureStartX=tp.x;gestureStartY=tp.y;gestureActive=true;}
                 if(touchJustUp && gestureActive){
@@ -6509,10 +6509,9 @@ void loop() {
             }
             if(s_duressNotice){
                 drawTwoBand([&](TFT_eSPI& t,bool){
-                    t.fillRect(0,0,t.width(),t.height(),Theme::BG);
+                    Paint::rect(t, 0,0,t.width(),t.height(),Theme::BG);
                     Lang::draw(t,"DURESS PIN: lock screen only. Erases settings, history and app files on microSD, including backups. Then stays in PIXEL TIDE. Recovery needs a USB reflash. Partial quick wipe: deleted SD data may be recoverable.",12,12,t.width()-24,t.height()-65,Theme::WHITE);
-                    t.setTextSize(1);t.setTextColor(Theme::AMBER,Theme::BG);
-                    t.setCursor(18,t.height()-30);t.print("CANCEL");t.setCursor(t.width()-82,t.height()-30);t.print("CONTINUE");
+                    t.setTextSize(1);Paint::label(t, Theme::AMBER,Theme::BG, 18,t.height()-30, "CANCEL");Paint::text(t, t.width()-82,t.height()-30, "CONTINUE");
                 });
                 if(touchJustDown){gestureStartX=tp.x;gestureStartY=tp.y;gestureActive=true;}
                 if(touchJustUp && gestureActive){
@@ -6587,7 +6586,7 @@ void loop() {
             break;
         }
         case AppState::PIN_ENTRY: {
-            drawTwoBand([&](TFT_eSPI& t, bool advance) { uiPhoneTick(t, now, engine, advance); if(Backup::busy()){ char progress[48];snprintf(progress,sizeof progress,"Backup saving: %u%% | PIN to access",Backup::percent());t.setTextSize(1);t.setTextColor(Theme::WHITE,Theme::BG);t.setCursor(8,18);t.print(progress);} });
+            drawTwoBand([&](TFT_eSPI& t, bool advance) { uiPhoneTick(t, now, engine, advance); if(Backup::busy()){ char progress[48];snprintf(progress,sizeof progress,"Backup saving: %u%% | PIN to access",Backup::percent());t.setTextSize(1);Paint::label(t, Theme::WHITE,Theme::BG, 8,18, progress);} });
             if (touchJustDown) uiPhoneTouch(tp.x, tp.y, now, PhoneTouch::DOWN);
             if (!uiPhoneDone()) break;
             if (!uiPhonePinReady()) { memset(s_pinFirst, 0, sizeof s_pinFirst); enterSecurity(); break; }   // BACK
@@ -6673,7 +6672,7 @@ void loop() {
 #if SQUACH_MESH
             uiPhonePinPrompt(MeshTalk::inbox().unread ? "LOCKED - NEW MESSAGE" : "LOCKED");
 #endif
-            drawTwoBand([&](TFT_eSPI& t, bool advance) { uiPhoneTick(t, now, engine, advance); if(Backup::busy()){ char progress[48];snprintf(progress,sizeof progress,"Backup saving: %u%% | PIN to access",Backup::percent());t.setTextSize(1);t.setTextColor(Theme::WHITE,Theme::BG);t.setCursor(8,18);t.print(progress);} });
+            drawTwoBand([&](TFT_eSPI& t, bool advance) { uiPhoneTick(t, now, engine, advance); if(Backup::busy()){ char progress[48];snprintf(progress,sizeof progress,"Backup saving: %u%% | PIN to access",Backup::percent());t.setTextSize(1);Paint::label(t, Theme::WHITE,Theme::BG, 8,18, progress);} });
             if (touchJustDown) uiPhoneTouch(tp.x, tp.y, now, PhoneTouch::DOWN);
             if (uiPhonePinForgot()) {
                 // A forgotten PIN: every secret goes, and the PIN with it, and
@@ -6922,7 +6921,7 @@ void loop() {
         }
         case AppState::POWER_CONTROL: {
             drawTwoBand([&](TFT_eSPI& t,bool){
-                t.fillRect(0,0,t.width(),t.height(),Theme::BG);
+                Paint::rect(t, 0,0,t.width(),t.height(),Theme::BG);
                 Lang::draw(t,"Stop recording and finish microSD writes before unplugging. This board cannot switch off its own power.",12,20,t.width()-24,t.height()-156,Theme::WHITE);
                 Lang::button(t,12,t.height()-126,t.width()-24,36,"SAFE SHUTDOWN");
                 Lang::button(t,12,t.height()-84,t.width()-24,36,"REBOOT");
@@ -6969,16 +6968,15 @@ void loop() {
             const auto& guide=s_infoText.guide;
             drawTwoBand([&](TFT_eSPI& t, bool) {
                 const int w = t.width(), h = t.height();
-                t.fillRect(0, 0, w, h, Theme::BG);
+                Paint::rect(t, 0, 0, w, h, Theme::BG);
                 Theme::drawTitleBar(t, s_dnspStorage ? "MICROSD STATUS" : "DNSP WALKTHROUGH");
                 t.setTextFont(1);t.setTextWrap(false);
                 if (s_dnspStorage) {
-                    t.setTextSize(1); t.setTextColor(Theme::CYAN, Theme::BG);
-                    t.setCursor(12, 18); t.print("MICROSD STATUS");
+                    t.setTextSize(1); Paint::label(t, Theme::CYAN, Theme::BG, 12, 18, "MICROSD STATUS");
                     t.setTextColor(Theme::WHITE, Theme::BG);
                     char lines[16][48];
                     uint8_t n = Theme::wrapText(t, s_infoText.description, w - 24, lines, 16);
-                    for (uint8_t i = 0; i < n; ++i) { t.setCursor(12, 36 + i * 11); t.print(lines[i]); }
+                    for (uint8_t i = 0; i < n; ++i) { Paint::text(t, 12, 36 + i * 11, lines[i]); }
                 } else {
                     
                     t.setTextSize(2); t.setTextColor(Theme::CYAN, Theme::BG);
@@ -6988,9 +6986,9 @@ void loop() {
                     const int lineStep=t.fontHeight()+2;
                     uint8_t maxLines=(uint8_t)((h-44-62)/lineStep);if(maxLines>8)maxLines=8;
                     uint8_t n=Theme::wrapText(t,guide.body,w-24,lines,maxLines);
-                    for(uint8_t i=0;i<n;++i){t.setCursor(12,44+i*lineStep);t.print(lines[i]);}
+                    for(uint8_t i=0;i<n;++i){Paint::text(t, 12,44+i*lineStep, lines[i]);}
                     char page[20]; snprintf(page, sizeof page, "%u / %u", s_dnspPage + 1,(unsigned)DNSP_GUIDE_COUNT);
-                    t.setTextSize(2);t.setTextColor(Theme::WHITE,Theme::BG);t.setCursor(12,h-62);t.print(page);
+                    t.setTextSize(2);Paint::label(t, Theme::WHITE,Theme::BG, 12,h-62, page);
                     Theme::drawButton(t, w / 2 + 4, h - 40, w / 2 - 16, 30,
                                       s_dnspPage + 1 == DNSP_GUIDE_COUNT ? "DONE" : "NEXT", false);
                 }
@@ -7405,12 +7403,21 @@ void loop() {
     }
     // Service automatic history only after touch and the display have had their turn.
     const uint32_t historyStartUs=micros();
+#ifdef ARDUINO_ARCH_ESP32
+    const bool wasAuto=ReadableLogs::automatic()&&ReadableLogs::busy();
+#endif
     ReadableLogs::automaticTick(now,engine.sd().ready() && OtaWifi::state()==OtaWifi::State::OFF && OtaBle::state()==OtaBle::State::OFF && !Research::active() && Research::settled() && DroneWatch::settled() && !DroneWatch::focused() && !Backup::busy() && !BackupMaintenance::busy() && state!=AppState::CARE && state!=AppState::FIELD_TOOLS, !tp.valid && now-lastTouch>=250u && state!=AppState::ALERT && state!=AppState::WATCH_ALERT && state!=AppState::RULE_ALERT);
 #ifdef ARDUINO_ARCH_ESP32
     // A slow physical card can still block a single filesystem operation.
     // Report that separately: it is now outside the pre-drawing profiler lap.
     static uint32_t historySlowAt=0;
     const uint32_t historyUs=micros()-historyStartUs;
+    static uint32_t peakStepUs=0;
+    if(!wasAuto)peakStepUs=0;
+    if(wasAuto || (ReadableLogs::automatic()&&ReadableLogs::busy())){
+        if(historyUs>peakStepUs)peakStepUs=historyUs;
+        if(!ReadableLogs::busy())Serial.printf("[storage] refresh %s peak %lu ms\n",ReadableLogs::succeeded()?"complete":ReadableLogs::status(),(unsigned long)(peakStepUs/1000u));
+    }
     if(historyUs>=50000u && now-historySlowAt>=5000u){historySlowAt=now;Serial.printf("[storage] history %lu ms step %s slowest %s %lu ms\n",(unsigned long)(historyUs/1000u),ReadableLogs::step(),ReadableLogs::operation(),(unsigned long)(ReadableLogs::operationMicros()/1000u));}
 #else
     (void)historyStartUs;

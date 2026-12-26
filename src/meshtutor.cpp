@@ -1,3 +1,4 @@
+#include "paint.h"
 // SquachWatch-CYD — the messages tutorial. See include/meshtutor.h.
 #include "meshtutor.h"
 
@@ -103,19 +104,15 @@ void drawCard(TFT_eSPI& t, bool atTop) {
     const int ch = 16 + n * lh + (hn ? lh + 2 : 0) + 4;
     const int cx = 4, cy = atTop ? 2 : h - ch - 2;
 
-    t.fillRect(cx, cy, cw, ch, Theme::BG);
+    Paint::rect(t, cx, cy, cw, ch, Theme::BG);
     t.drawRect(cx, cy, cw, ch, Theme::VAPOR_PINK);
     t.drawRect(cx + 1, cy + 1, cw - 2, ch - 2, Theme::PURPLE);
 
     char hd[20];
     snprintf(hd, sizeof hd, "MESSAGES %u/%u", (unsigned)s_step, (unsigned)STEPS);
-    t.setTextColor(Theme::VAPOR_PINK, Theme::BG);
-    t.setCursor(cx + 6, cy + 5);
-    t.print(hd);
+    Paint::label(t, Theme::VAPOR_PINK, Theme::BG, cx + 6, cy + 5, hd);
     const int kw = t.textWidth("SKIP");
-    t.setTextColor(Theme::W95_LIGHT, Theme::BG);
-    t.setCursor(cx + cw - 6 - kw, cy + 5);
-    t.print("SKIP");
+    Paint::label(t, Theme::W95_LIGHT, Theme::BG, cx + cw - 6 - kw, cy + 5, "SKIP");
     // A finger-sized corner rather than the four letters.
     s_kx = (int16_t)(cx + cw - kw - 22);
     s_ky = (int16_t)cy;
@@ -125,14 +122,11 @@ void drawCard(TFT_eSPI& t, bool atTop) {
     int y = cy + 16;
     t.setTextColor(Theme::WHITE, Theme::BG);
     for (uint8_t i = 0; i < n; i++) {
-        t.setCursor(cx + 6, y);
-        t.print(lines[i]);
+        Paint::text(t, cx + 6, y, lines[i]);
         y += lh;
     }
     if (hn) {
-        t.setTextColor(Theme::CYAN, Theme::BG);
-        t.setCursor(cx + cw - 6 - t.textWidth(hn), y + 2);
-        t.print(hn);
+        Paint::label(t, Theme::CYAN, Theme::BG, cx + cw - 6 - t.textWidth(hn), y + 2, hn);
     }
     s_cx = (int16_t)cx; s_cy = (int16_t)cy; s_cw = (int16_t)cw; s_ch = (int16_t)ch;
     s_cardOn = true;
@@ -164,8 +158,8 @@ void drawArrow(TFT_eSPI& t, uint32_t now, int x, int y, Dir d) {
     const int ex = bx - ux * STEM, ey = by - uy * STEM;
     const int rx = imin(bx, ex) - iabs(px) * 3, ry = imin(by, ey) - iabs(py) * 3;
     const int rw = iabs(ex - bx) + iabs(px) * 6 + 1, rh = iabs(ey - by) + iabs(py) * 6 + 1;
-    t.fillRect(rx - 1, ry - 1, rw + 2, rh + 2, Theme::BG);
-    t.fillRect(rx, ry, rw, rh, Theme::VAPOR_YELLOW);
+    Paint::rect(t, rx - 1, ry - 1, rw + 2, rh + 2, Theme::BG);
+    Paint::rect(t, rx, ry, rw, rh, Theme::VAPOR_YELLOW);
     const int ax = bx + px * HALF, ay = by + py * HALF;
     const int cx = bx - px * HALF, cy = by - py * HALF;
     t.fillTriangle(tipX, tipY, ax, ay, cx, cy, Theme::VAPOR_YELLOW);

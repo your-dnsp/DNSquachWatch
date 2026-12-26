@@ -1,3 +1,4 @@
+#include "paint.h"
 // SquachWatch-CYD — UPDATE SQUAD screen. See ui_squadupdate.h.
 #if SQUACH_MESH
 #include "ui_squadupdate.h"
@@ -49,9 +50,7 @@ bool in(int x, int y, int bx, int by, int bw, int bh) {
 }
 
 void line(TFT_eSPI& t, int y, uint16_t c, const char* s) {
-    t.setTextColor(c, Theme::BG);
-    t.setCursor(8, y);
-    t.print(s);
+    Paint::label(t, c, Theme::BG, 8, y, s);
 }
 } // namespace
 
@@ -65,7 +64,7 @@ void uiSquadUpdateInit(TFT_eSPI& t) {
     s_shareSet = false;
     s_shareIdx = -1;
     s_scanDone = false;
-    t.fillRect(0, 0, t.width(), t.height(), Theme::BG);
+    Paint::rect(t, 0, 0, t.width(), t.height(), Theme::BG);
 }
 
 bool uiSquadUpdateShareWifi() { return s_share && s_shareIdx >= 0; }
@@ -116,7 +115,7 @@ void uiSquadUpdateTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng) {
     if (s_shareIdx < 0)        s_share = false;   // nothing to share: the row cannot be on
     else if (!s_shareSet)      s_share = true;    // the scan found one: on, until said otherwise
     const int w = t.width(), h = t.height();
-    t.fillRect(0, 0, w, h, Theme::BG);
+    Paint::rect(t, 0, 0, w, h, Theme::BG);
     Theme::drawListHeading(t, "UPDATE SQUAD", Theme::VAPOR_PINK);
     const Geom g = geom(t);
     Theme::bodyFontOn(t);
@@ -136,12 +135,10 @@ void uiSquadUpdateTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng) {
         t.setTextFont(1); t.setTextSize(Theme::upSize(2));
         const bool can = s_shareIdx >= 0;
         t.setTextColor(can ? Theme::VAPOR_PINK : Theme::blend(Theme::BG, Theme::VAPOR_PINK, 110), Theme::BG);
-        t.setCursor(8, g.shareY + (g.shareH - t.fontHeight()) / 2);
-        t.print("SHARE WIFI");
+        Paint::text(t, 8, g.shareY + (g.shareH - t.fontHeight()) / 2, "SHARE WIFI");
         const char* v = can ? (s_share ? "ON" : "OFF") : "--";
         t.setTextColor(can ? Theme::WHITE : Theme::blend(Theme::BG, Theme::WHITE, 110), Theme::BG);
-        t.setCursor(w - 18 - t.textWidth(v), g.shareY + (g.shareH - t.fontHeight()) / 2);
-        t.print(v);
+        Paint::text(t, w - 18 - t.textWidth(v), g.shareY + (g.shareH - t.fontHeight()) / 2, v);
         Theme::bodyFontOn(t);
         y = g.shareY + g.shareH + 4;
         if (can)
@@ -182,9 +179,7 @@ void uiSquadUpdateTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng) {
             for (uint8_t i = 0; i < s_tallyN; i++) {
                 const int cx = 8 + (i % 2) * colW, cy = y + (i / 2) * (t.fontHeight() + 4);
                 if (cy + t.fontHeight() > h - Theme::pinnedBackH(t.width()) - 4) break;
-                t.setTextColor(Theme::GREEN, Theme::BG);
-                t.setCursor(cx, cy);
-                t.print(s_tally[i]);
+                Paint::label(t, Theme::GREEN, Theme::BG, cx, cy, s_tally[i]);
             }
             Theme::bodyFontOn(t);
         }

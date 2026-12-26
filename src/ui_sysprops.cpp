@@ -115,9 +115,7 @@ void sunken(TFT_eSPI& t, int x, int y, int w, int h) {
 }
 
 void text(TFT_eSPI& t, int x, int y, const char* s, uint16_t c = Theme::W95_DKSHADOW) {
-    t.setTextColor(c, Theme::W95_FACE);
-    t.setCursor(x, y);
-    t.print(s);
+    Paint::label(t, c, Theme::W95_FACE, x, y, s);
 }
 
 // Font 2 has no bold cut, so bold is the word drawn twice a pixel apart.
@@ -130,8 +128,8 @@ void text(TFT_eSPI& t, int x, int y, const char* s, uint16_t c = Theme::W95_DKSH
 // one did not fit in portrait at all, and this one fits both rotations.
 void bold(TFT_eSPI& t, int x, int y, const char* s, uint16_t c = Theme::W95_DKSHADOW) {
     t.setTextColor(c);
-    t.setCursor(x, y);     t.print(s);
-    t.setCursor(x + 1, y); t.print(s);
+    Paint::text(t, x, y, s);
+    Paint::text(t, x + 1, y, s);
 }
 
 // How wide `s` is when drawn by bold(): the doubling adds a pixel.
@@ -333,9 +331,7 @@ void uiSysPropsTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool 
 
     // Title bar, with the close box at its right end.
     Paint::rect(t, g.x + 3, g.y + 3, g.w - 6, TITLE_H, NAVY);
-    t.setTextColor(Theme::WHITE, NAVY);
-    t.setCursor(g.x + 8, g.y + 3 + (TITLE_H - 16) / 2);
-    t.print("System Properties");
+    Paint::label(t, Theme::WHITE, NAVY, g.x + 8, g.y + 3 + (TITLE_H - 16) / 2, "System Properties");
     const int cx = g.x + g.w - 6 - 16;
     Theme::bubbleFontOff(t);                        // the box holds no word
     Theme::drawWin95Button(t, cx, g.y + 5, 16, TITLE_H - 4, "", false);

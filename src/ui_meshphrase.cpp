@@ -1,3 +1,4 @@
+#include "paint.h"
 // SquachWatch-CYD — the SquachMesh phrase screen. See include/ui_meshphrase.h.
 #include "ui_meshphrase.h"
 
@@ -109,9 +110,7 @@ int window(TFT_eSPI& t, const char* name) {
 void title(TFT_eSPI& t, const char* s) {
     t.setTextWrap(false);
     t.setTextSize(2);
-    t.setTextColor(Theme::VAPOR_PINK, Theme::BG);
-    t.setCursor(8, 6);
-    t.print(s);
+    Paint::label(t, Theme::VAPOR_PINK, Theme::BG, 8, 6, s);
 }
 
 int para(TFT_eSPI& t, int y, const char* text, uint16_t col) {
@@ -124,8 +123,7 @@ int para(TFT_eSPI& t, int y, const char* text, uint16_t col) {
     char lines[6][48];
     const uint8_t n = Theme::wrapText(t, text, maxW, lines, 6);
     for (uint8_t i = 0; i < n; i++) {
-        t.setCursor(textX(), y);
-        t.print(lines[i]);
+        Paint::text(t, textX(), y, lines[i]);
         y += t.fontHeight() + 1;
     }
     Theme::bodyFontOff(t);
@@ -140,11 +138,9 @@ int bigWords(TFT_eSPI& t, int y, const char* const words[MeshMsg::PHRASE_WORDS],
         char nb[4];
         snprintf(nb, sizeof nb, "%d", i + 1);
         t.setTextColor(Theme::W95_SHADOW, ground());
-        t.setCursor(textX(), y);
-        t.print(nb);
+        Paint::text(t, textX(), y, nb);
         t.setTextColor(ink(col), ground());
-        t.setCursor(textX() + 26, y);
-        t.print(words[i]);
+        Paint::text(t, textX() + 26, y, words[i]);
         y += 20;
     }
     return y;
@@ -154,8 +150,7 @@ void status(TFT_eSPI& t) {
     if (!s_status) return;
     Theme::bodyFontOn(t);
     t.setTextColor(ink(s_statusCol), ground());
-    t.setCursor(textX(), t.height() - btnH() - (s_win ? WIN_M + 10 : 6) - t.fontHeight() - 4);
-    t.print(s_status);
+    Paint::text(t, textX(), t.height() - btnH() - (s_win ? WIN_M + 10 : 6) - t.fontHeight() - 4, s_status);
     Theme::bodyFontOff(t);
 }
 
@@ -194,20 +189,15 @@ void drawShow(TFT_eSPI& t) {
             s_showRow = { 3, (int16_t)(y + 4), (int16_t)(t.width() - 10), rh };
             Theme::drawListRowPanel(t, t.width(), s_showRow.y, rh + 2);
             t.setTextSize(1);
-            t.setTextColor(Theme::VAPOR_PINK, Theme::BG);
-            t.setCursor(10, s_showRow.y + (rh - t.fontHeight()) / 2);
-            t.print("SHOW PHRASE");
+            Paint::label(t, Theme::VAPOR_PINK, Theme::BG, 10, s_showRow.y + (rh - t.fontHeight()) / 2, "SHOW PHRASE");
             const char* v = shown ? "ON" : "OFF";
-            t.setTextColor(Theme::WHITE, Theme::BG);
-            t.setCursor(t.width() - 16 - t.textWidth(v), s_showRow.y + (rh - t.fontHeight()) / 2);
-            t.print(v);
+            Paint::label(t, Theme::WHITE, Theme::BG, t.width() - 16 - t.textWidth(v), s_showRow.y + (rh - t.fontHeight()) / 2, v);
         }
     } else {
         s_showRow = { 0, 0, 0, 0 };
         t.setTextSize(2);
         t.setTextColor(ink(Theme::WHITE), ground());
-        t.setCursor(textX(), y);
-        t.print("No phrase yet.");
+        Paint::text(t, textX(), y, "No phrase yet.");
         y = para(t, y + 24, "A phrase is five words you share with a friend. ROLL makes "
                             "a new one to read out; ENTER takes theirs.", Theme::W95_LIGHT);
         if (!MeshTalk::selfTestOk())
@@ -249,16 +239,14 @@ void progress(TFT_eSPI& t, int y) {
     // One dark strip under the whole line. Each piece prints with the ground
     // colour behind it, and over a bright background those separate little
     // boxes read as blocks rather than as dashes.
-    t.fillRect(4, y - 2, t.width() - 8, t.fontHeight() + 4, Theme::BG);
+    Paint::rect(t, 4, y - 2, t.width() - 8, t.fontHeight() + 4, Theme::BG);
     int x = 8;
     for (int i = 0; i < MeshMsg::PHRASE_WORDS; i++) {
         char cur[3] = { s_letter ? s_letter : '_', s_letter ? '_' : '\0', '\0' };
         const char* s = i < s_pickN ? MeshMsg::WORDS[s_picked[i]]
                       : i == s_pickN ? cur : "-";
-        t.setTextColor(i < s_pickN ? Theme::CYAN : i == s_pickN ? Theme::VAPOR_PINK
-                                                                : Theme::W95_SHADOW, Theme::BG);
-        t.setCursor(x, y);
-        t.print(s);
+        Paint::label(t, i < s_pickN ? Theme::CYAN : i == s_pickN ? Theme::VAPOR_PINK
+                                                                : Theme::W95_SHADOW, Theme::BG, x, y, s);
         x += t.textWidth(s) + 6;
     }
 }
@@ -298,12 +286,10 @@ void drawPick(TFT_eSPI& t) {
             // A letter no word starts with is drawn, so the alphabet still
             // reads as one, but cannot be pressed.
             s_letterOn[i] = s_letterWords[i] > 0;
-            t.fillRect(x, y, lw, lh, Theme::BG);
+            Paint::rect(t, x, y, lw, lh, Theme::BG);
             t.drawRect(x, y, lw, lh, s_letterOn[i] ? Theme::CYAN : Theme::W95_SHADOW);
             const char s[2] = { (char)('A' + i), '\0' };
-            t.setTextColor(s_letterOn[i] ? Theme::WHITE : Theme::W95_SHADOW, Theme::BG);
-            t.setCursor(x + (lw - t.textWidth(s)) / 2, y + (lh - t.fontHeight()) / 2);
-            t.print(s);
+            Paint::label(t, s_letterOn[i] ? Theme::WHITE : Theme::W95_SHADOW, Theme::BG, x + (lw - t.textWidth(s)) / 2, y + (lh - t.fontHeight()) / 2, s);
         }
         return;
     }
@@ -322,16 +308,14 @@ void drawPick(TFT_eSPI& t) {
     for (uint8_t i = 0; i < s_wordN; i++) {
         const int x = M + (i % cols) * (gw + G), y = top + (i / cols) * (gh + G);
         s_wordRect[i] = { (int16_t)x, (int16_t)y, (int16_t)gw, (int16_t)gh };
-        t.fillRect(x, y, gw, gh, Theme::BG);
+        Paint::rect(t, x, y, gw, gh, Theme::BG);
         t.drawRect(x, y, gw, gh, Theme::CYAN);
         const char* wd = MeshMsg::WORDS[s_wordIdx[i]];
         // Eight letters at size 2 is 96 pixels, and the narrowest key is 101.
         // Size 1 is only the fallback in case a longer word is ever added.
         t.setTextSize(2);
         if (t.textWidth(wd) > gw - 4) t.setTextSize(1);
-        t.setTextColor(Theme::WHITE, Theme::BG);
-        t.setCursor(x + (gw - t.textWidth(wd)) / 2, y + (gh - t.fontHeight()) / 2);
-        t.print(wd);
+        Paint::label(t, Theme::WHITE, Theme::BG, x + (gw - t.textWidth(wd)) / 2, y + (gh - t.fontHeight()) / 2, wd);
     }
 }
 
@@ -373,7 +357,7 @@ uint16_t wordIndex(const char* w) {
 } // namespace
 
 void uiMeshPhraseInit(TFT_eSPI& t) {
-    t.fillRect(0, 0, t.width(), t.height(), Theme::BG);
+    Paint::rect(t, 0, 0, t.width(), t.height(), Theme::BG);
     s_mode   = Mode::SHOW;
     s_done   = false;
     s_status = nullptr;

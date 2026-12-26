@@ -1,3 +1,4 @@
+#include "paint.h"
 // SquachWatch-CYD — STATUS LIGHT screen implementation. A close copy of the
 // POWER SAVER screen: same geometry, same drag-to-scroll, same greyed rows
 // under a master switch.
@@ -26,7 +27,7 @@ static void computeGeom(TFT_eSPI& t, int screenH, int& top, int& bodyBottom, int
 
 void uiLightInit(TFT_eSPI& t) {
     g_scroll = 0;
-    t.fillRect(0, 0, t.width(), t.height(), Theme::BG);
+    Paint::rect(t, 0, 0, t.width(), t.height(), Theme::BG);
 }
 
 void uiLightScroll(int delta) {
@@ -83,16 +84,13 @@ static void drawRow(TFT_eSPI& t, int w, int y, int hgt, LightRow r, bool compact
 
     Theme::subListTextSize(t, compact, label, value, w);   // FONTS > MENUS
     const uint16_t lab = dimmed ? Theme::blend(Theme::BG, Theme::CYAN, 110) : Theme::CYAN;
-    t.setTextColor(lab, Theme::BG);
-    t.setCursor(8, y + (hgt - t.fontHeight()) / 2);
-    t.print(label);
+    Paint::label(t, lab, Theme::BG, 8, y + (hgt - t.fontHeight()) / 2, label);
 
     if (value) {
         t.setTextColor(dimmed ? Theme::blend(Theme::BG, Theme::WHITE, 110) : Theme::WHITE,
                        Theme::BG);
         int vw = t.textWidth(value);
-        t.setCursor(w - 18 - vw, y + (hgt - t.fontHeight()) / 2);
-        t.print(value);
+        Paint::text(t, w - 18 - vw, y + (hgt - t.fontHeight()) / 2, value);
     }
     t.setTextFont(1);
 }
@@ -133,11 +131,9 @@ void uiLightTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng) {
         const char* note = "No LED known on this board yet.";
         t.setTextColor(Theme::blend(Theme::BG, Theme::WHITE, 150), Theme::BG);
         if (y + t.fontHeight() + 4 <= bodyBottom) {
-            t.setCursor(8, y + 4);
-            t.print(note);
+            Paint::text(t, 8, y + 4, note);
         } else if (Theme::large()) {
-            t.setCursor(w - 8 - t.textWidth(note), Theme::listHeadingY(t));
-            t.print(note);
+            Paint::text(t, w - 8 - t.textWidth(note), Theme::listHeadingY(t), note);
         }
     }
     Theme::bodyFontOff(t);

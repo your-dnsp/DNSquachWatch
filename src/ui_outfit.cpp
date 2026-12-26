@@ -1,3 +1,4 @@
+#include "paint.h"
 // SquachWatch-CYD — outfit picker screen implementation
 #include "ui_outfit.h"
 #include "theme.h"
@@ -13,7 +14,7 @@ static const int FOOTER_H    = 44;
 static const int ARROW_ZONE_W = 50;
 
 void uiOutfitInit(TFT_eSPI& t) {
-    t.fillRect(0, 0, t.width(), t.height(), Theme::BG);
+    Paint::rect(t, 0, 0, t.width(), t.height(), Theme::BG);
 }
 
 void uiOutfitTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool advance) {
@@ -27,7 +28,7 @@ void uiOutfitTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool ad
     // footer is opaque and drawn after, so the band stops at footerTop --
     // and the floor is published so anything that stands on the ground
     // (Mowin' Man) uses that rather than the bottom of the screen.
-    t.fillRect(0, footerTop, w, h - footerTop, Theme::BG);
+    Paint::rect(t, 0, footerTop, w, h - footerTop, Theme::BG);
     Theme::setBackgroundFloor(footerTop);
     // The background starts at the TOP OF THE SCREEN, not at the body's own
     // top. Those first sixteen rows used to be the title bar's; nothing owns
@@ -57,8 +58,7 @@ void uiOutfitTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool ad
     t.setTextSize(2);
     t.setTextColor(Theme::WHITE, Theme::BG);
     int nw = t.textWidth(name);
-    t.setCursor((w - nw) / 2, footerTop + 2);
-    t.print(name);
+    Paint::text(t, (w - nw) / 2, footerTop + 2, name);
 
     char buf[24];
     snprintf(buf, sizeof(buf), "%u / %u unlocked",
@@ -66,8 +66,7 @@ void uiOutfitTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool ad
     Theme::bodyFontOn(t);
     t.setTextColor(Theme::CYAN, Theme::BG);
     int bw = t.textWidth(buf);
-    t.setCursor((w - bw) / 2, footerTop + 22);
-    t.print(buf);
+    Paint::text(t, (w - bw) / 2, footerTop + 22, buf);
     Theme::bodyFontOff(t);
 
     int ay = footerTop + 12;

@@ -67,9 +67,9 @@ static const char* const T3_LINES[] = {
 };
 static const uint8_t T3_LINES_N = sizeof(T3_LINES) / sizeof(T3_LINES[0]);
 static const char* const T3_DODGE_LINES[] = { "Too slow.", "Missed me.", "Whoa.", "Not today." };
-static const char* const T3_RED_LINES[]   = { ExtendedText::Ref<0x02BF>::text,
+static constexpr ExtendedText::SpeechToken T3_RED_LINES[]   = { ExtendedText::Ref<0x02BF>::text,
                                               ExtendedText::Ref<0x02C0>::text };
-static const char* const T3_BLUE_LINES[]  = { ExtendedText::Ref<0x02C1>::text,
+static constexpr ExtendedText::SpeechToken T3_BLUE_LINES[]  = { ExtendedText::Ref<0x02C1>::text,
                                               ExtendedText::Ref<0x02C2>::text };
 
 // Where his lenses were drawn last, for the pill taps.

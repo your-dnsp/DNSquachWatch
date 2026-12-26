@@ -1,3 +1,4 @@
+#include "paint.h"
 // SquachWatch-CYD — the alert card's skins (see alert_skin.h).
 //
 // Ported from the alert card lab's skins (2026-11-20): every coordinate here is
@@ -96,11 +97,11 @@ struct SC {
     float dw() const { return pw / k; }
     float dh() const { return ph / k; }
 
-    void fillRect(float x, float y, float w, float h, uint16_t c) { const int x0 = X(x), y0 = Y(y), x1 = X(x + w), y1 = Y(y + h); if (x1 > x0 && y1 > y0) t.fillRect(x0, y0, x1 - x0, y1 - y0, c); }
+    void fillRect(float x, float y, float w, float h, uint16_t c) { const int x0 = X(x), y0 = Y(y), x1 = X(x + w), y1 = Y(y + h); if (x1 > x0 && y1 > y0) Paint::rect(t, x0, y0, x1 - x0, y1 - y0, c); }
     void drawRect(float x, float y, float w, float h, uint16_t c) { const int x0 = X(x), y0 = Y(y); int ww = X(x + w) - x0, hh = Y(y + h) - y0; if (ww < 1) ww = 1; if (hh < 1) hh = 1; t.drawRect(x0, y0, ww, hh, c); }
-    void hline(float x, float y, float w, uint16_t c) { const int x0 = X(x); int ww = X(x + w) - x0; if (ww > 0) t.drawFastHLine(x0, Y(y), ww, c); }
-    void vline(float x, float y, float h, uint16_t c) { const int y0 = Y(y); int hh = Y(y + h) - y0; if (hh > 0) t.drawFastVLine(X(x), y0, hh, c); }
-    void line(float x0, float y0, float x1, float y1, uint16_t c) { t.drawLine(X(x0), Y(y0), X(x1), Y(y1), c); }
+    void hline(float x, float y, float w, uint16_t c) { const int x0 = X(x); int ww = X(x + w) - x0; if (ww > 0) Paint::horizontal(t, x0, Y(y), ww, c); }
+    void vline(float x, float y, float h, uint16_t c) { const int y0 = Y(y); int hh = Y(y + h) - y0; if (hh > 0) Paint::vertical(t, X(x), y0, hh, c); }
+    void line(float x0, float y0, float x1, float y1, uint16_t c) { Paint::line(t, X(x0), Y(y0), X(x1), Y(y1), c); }
     void fillCircle(float cx, float cy, float r, uint16_t c) { t.fillCircle(X(cx), Y(cy), (int)lroundf(r * k), c); }
     void drawCircle(float cx, float cy, float r, uint16_t c) { t.drawCircle(X(cx), Y(cy), (int)lroundf(r * k), c); }
     void fillTri(float x0, float y0, float x1, float y1, float x2, float y2, uint16_t c) { t.fillTriangle(X(x0), Y(y0), X(x1), Y(y1), X(x2), Y(y2), c); }
@@ -119,8 +120,8 @@ struct SC {
     // the 5x7 font: design widths, drawn at ts
     float textW(const char* s) const { return strlen(s) * 6.0f * ts / k; }
     float text(float x, float y, const char* s, uint16_t c) {
-        t.setTextFont(1); t.setTextSize(ts); t.setTextWrap(false); t.setTextColor(c);
-        t.setCursor(X(x), Y(y) + (int)((8 * k - 8 * ts) / 2)); t.print(s);
+        Paint::font(t, 1, ts); t.setTextWrap(false); t.setTextColor(c);
+        Paint::text(t, X(x), Y(y) + (int)((8 * k - 8 * ts) / 2), s);
         return x + textW(s);
     }
     void textC(float cx, float y, const char* s, uint16_t c) { text(cx - textW(s) / 2, y, s, c); }

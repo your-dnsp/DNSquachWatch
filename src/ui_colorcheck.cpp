@@ -1,3 +1,4 @@
+#include "paint.h"
 // SquachWatch-CYD — first-boot color-order sanity check implementation
 #include "ui_colorcheck.h"
 #include "theme.h"
@@ -52,12 +53,12 @@ static void computeGeom(int w, int h,
 }
 
 void uiColorCheckInit(TFT_eSPI& t) {
-    t.fillRect(0, 0, t.width(), t.height(), Theme::BG);
+    Paint::rect(t, 0, 0, t.width(), t.height(), Theme::BG);
 }
 
 void uiColorCheckTick(TFT_eSPI& t, uint32_t now) {
     int w = t.width(), h = t.height();
-    t.fillRect(0, 0, w, h, Theme::BG);
+    Paint::rect(t, 0, 0, w, h, Theme::BG);
 
     int squachyBaseY, captionTop, captionMaxW, wordsTop, wordRowH;
     float squachyScale;
@@ -82,8 +83,7 @@ void uiColorCheckTick(TFT_eSPI& t, uint32_t now) {
     int cy = captionTop;
     for (uint8_t i = 0; i < capN; i++) {
         int lw = t.textWidth(capLines[i]);
-        t.setCursor((w - lw) / 2, cy);
-        t.print(capLines[i]);
+        Paint::text(t, (w - lw) / 2, cy, capLines[i]);
         cy += t.fontHeight() + 2;
     }
     Theme::bodyFontOff(t);
@@ -95,8 +95,7 @@ void uiColorCheckTick(TFT_eSPI& t, uint32_t now) {
     for (int i = 0; i < 3; i++) {
         t.setTextColor(cols[i], Theme::BG);
         int tw = t.textWidth(words[i]);
-        t.setCursor((w - tw) / 2, y);
-        t.print(words[i]);
+        Paint::text(t, (w - tw) / 2, y, words[i]);
         y += wordRowH;
     }
 

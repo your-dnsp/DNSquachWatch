@@ -1,3 +1,4 @@
+#include "paint.h"
 // SquachWatch-CYD — LORA CHATS. See include/ui_lorachat.h.
 //
 // The message ring lives in the sniffer, behind its lock, 256 deep and both
@@ -103,8 +104,7 @@ int wrap(TFT_eSPI& t, const char* text, int x, int y, int maxW, int lineH, int y
         if (!len) len = 1;
         line[len] = '\0';
         if (draw && y + lines * lineH + lineH <= yMax) {
-            t.setCursor(x, y + lines * lineH + Theme::bubbleAscent());
-            t.print(line);
+            Paint::text(t, x, y + lines * lineH + Theme::bubbleAscent(), line);
         }
         lines++;
         p += len;
@@ -127,7 +127,7 @@ void uiLoraChatInit(TFT_eSPI& t) {
     s_scroll = 0;
     s_sig = 0xFFFFFFFFu;
     s_seenTotal = ringTotal();
-    t.fillRect(0, 0, t.width(), t.height(), Theme::BG);
+    Paint::rect(t, 0, 0, t.width(), t.height(), Theme::BG);
 }
 
 void uiLoraChatSelect(uint8_t tab) {
@@ -151,7 +151,7 @@ void uiLoraChatTick(TFT_eSPI& t, uint32_t now) {
     s_seenTotal = ringTotal();   // looking at it is reading it
     const int w = t.width(), h = t.height();
     const int bodyBottom = h - Theme::pinnedBackH(w) - 2;
-    t.fillRect(0, 0, w, bodyBottom, Theme::BG);
+    Paint::rect(t, 0, 0, w, bodyBottom, Theme::BG);
 
     // The two tabs, the open one filled.
     const int tabY = Theme::LIST_TOP;
@@ -165,9 +165,7 @@ void uiLoraChatTick(TFT_eSPI& t, uint32_t now) {
         else    t.drawRoundRect(x0, tabY, x1 - x0, TAB_H, 4, col);
         char lab[20];
         snprintf(lab, sizeof lab, "%s %u", names[i], (unsigned)s_count[i]);
-        t.setTextColor(on ? Theme::BG : col, on ? col : Theme::BG);
-        t.setCursor(x0 + ((x1 - x0) - t.textWidth(lab)) / 2, tabY + (TAB_H - t.fontHeight()) / 2);
-        t.print(lab);
+        Paint::label(t, on ? Theme::BG : col, on ? col : Theme::BG, x0 + ((x1 - x0) - t.textWidth(lab)) / 2, tabY + (TAB_H - t.fontHeight()) / 2, lab);
     }
 
     int y = tabY + TAB_H + 4;
@@ -204,8 +202,7 @@ void uiLoraChatTick(TFT_eSPI& t, uint32_t now) {
         t.setTextColor(Theme::blend(Theme::BG, Theme::WHITE, 120), Theme::BG);
         t.print("  ");
         t.print(r.chan);
-        t.setCursor(w - 8 - t.textWidth(ago), y);
-        t.print(ago);
+        Paint::text(t, w - 8 - t.textWidth(ago), y, ago);
         y += t.fontHeight() + 2;
         // What they said.
         Theme::bubbleFontOn(t);
@@ -213,7 +210,7 @@ void uiLoraChatTick(TFT_eSPI& t, uint32_t now) {
         const int n = wrap(t, r.text, 10, y, w - 20, lineH, bodyBottom, true);
         Theme::bubbleFontOff(t);
         y += n * lineH + 6;
-        if (y < bodyBottom) t.drawFastHLine(6, y - 3, w - 12, Theme::blend(Theme::BG, accent, 60));
+        if (y < bodyBottom) Paint::horizontal(t, 6, y - 3, w - 12, Theme::blend(Theme::BG, accent, 60));
     }
     Theme::drawPinnedBack(t, "[ BACK ]");
 }

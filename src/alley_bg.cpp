@@ -15,6 +15,8 @@
 
 #if defined(ARDUINO_ARCH_ESP32)
 #include <fcntl.h>
+#include "ff.h"
+#include <esp_heap_caps.h>
 #include <unistd.h>
 #include "frame_push.h"
 // g_frameSprite: the screen buffer, so a draw can tell it was handed that and
@@ -53,6 +55,34 @@ uint8_t  s_key = 0xE3;
 // frame, so the pack never holds one of the card's two file slots.
 char s_path[80] = {0};
 int  s_fd = -1;
+// Keep a sequential reader only during idle validation. A dedicated FatFs
+// handle leaves both Arduino file slots available to the logger and backups.
+FIL* checkFile = nullptr;
+uint8_t checkDrive = 255;
+void closeCheck() {
+    if (checkFile) { f_close(checkFile); free(checkFile); checkFile=nullptr; }
+}
+bool checkRead(uint8_t* bytes, size_t n) {
+    if (!checkFile && checkDrive < 10 &&
+        heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) >= sizeof(FIL)+12288) {
+        char path[84];
+        snprintf(path,sizeof path,"%u:%s",unsigned(checkDrive),s_path+3); // strip /sd
+        FIL* f = (FIL*)calloc(1,sizeof(FIL));
+        if (f) {
+            if (f_open(f,path,FA_READ)==FR_OK) {
+                checkFile=f;
+                if (f_size(f)!=s_checkEnd || f_lseek(f,s_checkAt)!=FR_OK || f_tell(f)!=s_checkAt) {
+                    closeCheck();return false;
+                }
+            } else free(f);
+        }
+    }
+    if (checkFile) {
+        UINT got=0;
+        return f_read(checkFile,bytes,n,&got)==FR_OK && got==n;
+    }
+    return false;
+}
 bool srcOpen() {
     if (s_fd >= 0) return true;
     s_fd = ::open(s_path, O_RDONLY);
@@ -411,8 +441,10 @@ bool draw(TFT_eSPI& t, uint32_t, int yTop, int yBottom) {
     return ok;
 }
 
-void cardMounted() {
+void cardMounted(uint8_t drive) {
 #if defined(ARDUINO_ARCH_ESP32)
+    closeCheck();
+    checkDrive=drive;
     static const char* const PATHS[] = { "/sd/DNSP Content/v2.0/packs/ALLEYCAT.PAK" };
     s_ready = false;
     s_boxKnown = 0;
@@ -438,13 +470,22 @@ void cardMounted() {
 
 void tick(bool storageIdle) {
 #if defined(ARDUINO_ARCH_ESP32)
-    if(!s_checkPending || !storageIdle)return;
+    if(!s_checkPending)return;
+    if(!storageIdle){closeCheck();return;}
     uint8_t bytes[512];
-    size_t n=s_checkEnd-s_checkAt;if(n>sizeof bytes)n=sizeof bytes;
-    bool ok=srcOpen() && srcRead(s_checkAt,bytes,n);srcClose();
+    // End the first transfer on a sector boundary. Keep the CRC over exactly
+    // the original payload, including its short first and final sectors.
+    size_t n=sizeof bytes-(s_checkAt%sizeof bytes);
+    if(n>s_checkEnd-s_checkAt)n=s_checkEnd-s_checkAt;
+    bool ok=checkRead(bytes,n);
+    if(!checkFile) {
+        // No allocation headroom: the original bounded reader still works.
+        ok=srcOpen() && srcRead(s_checkAt,bytes,n);srcClose();
+    }
     if(!ok){cardGone();Serial.println("[pack] read failed; companion unavailable");return;}
     s_checkCRC=crc32(s_checkCRC,bytes,n);s_checkAt+=n;
     if(s_checkAt==s_checkEnd){
+        closeCheck();
         s_checkPending=false;s_ready=s_checkCRC==s_expectedCRC;Settings::setArtPackReady(s_ready);
         Serial.println(s_ready?"[pack] ALLEY CAT verified; art by Alley Cat":"[pack] checksum failed; companion unavailable");
     }
@@ -456,6 +497,7 @@ void tick(bool storageIdle) {
 void cardGone() {
     s_checkPending=false;
 #if defined(ARDUINO_ARCH_ESP32)
+    closeCheck();
     srcClose();
 #endif
     s_ready = false;
@@ -505,7 +547,7 @@ struct SimCard {
 #else  // no card pack on this board
 
 namespace AlleyBg {
-void cardMounted() {}
+void cardMounted(uint8_t) {}
 void cardGone() {}
 bool ready() { return false; }
 bool draw(TFT_eSPI&, uint32_t, int, int) { return false; }

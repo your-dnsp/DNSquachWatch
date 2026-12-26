@@ -1,3 +1,4 @@
+#include "paint.h"
 #include "simulation.h"
 #include "ui_field.h"
 #include "ui_scratch.h"
@@ -183,7 +184,7 @@ void draw(TFT_eSPI &t, uint32_t now, const DetectionEngine &eng) {
     renders++;
 #endif
     int w = t.width(), h = t.height();
-    t.fillRect(0, 0, w, h, Theme::BG);
+    Paint::rect(t, 0, 0, w, h, Theme::BG);
     t.setTextWrap(false);
     Theme::drawTitleBar(t, (page==RULES||(page>=RULE_EVIDENCE&&page<=RULE_ABOUT))?"RULES":page==ALERT_HISTORY_SCAN||page==ALERT_HISTORY_SYSTEM||page==SCAN_PROFILES||page==SCAN_CUSTOM||page==SCAN_COMPARE?"ALERTS & DETECTION":page==ACCESS||page==LANGUAGE?"ACCESSIBILITY & LANGUAGE":page==TELEMETRY||page==SENSORS||page==DISCOVER||page==RADIO_ACTIVITY?"RESEARCH & DATA":page==HELP||page>=SCREEN_LIGHT?"DNSP'S TOOLS":"FPV & DRONES");
     const char *titles[] = {"", "", "FPV PIT BOARD", "DRONE READINGS",
@@ -198,11 +199,11 @@ void draw(TFT_eSPI &t, uint32_t now, const DetectionEngine &eng) {
         uint16_t c=Theme::WHITE;uint32_t el=now-lightAt;
         if(lightMode==1)c=Theme::AMBER;
         else if(lightMode==2){
-            for(int i=0;i<12;i++){uint8_t phase=(uint8_t)(i*21+now/18);uint8_t r=phase<85?255-phase*3:phase<170?0:(phase-170)*3;uint8_t g=phase<85?phase*3:phase<170?255-(phase-85)*3:0;uint8_t bl=phase<85?0:phase<170?(phase-85)*3:255-(phase-170)*3;t.fillRect(i*w/12,0,w/12+1,h,t.color565(r,g,bl));}
+            for(int i=0;i<12;i++){uint8_t phase=(uint8_t)(i*21+now/18);uint8_t r=phase<85?255-phase*3:phase<170?0:(phase-170)*3;uint8_t g=phase<85?phase*3:phase<170?255-(phase-85)*3:0;uint8_t bl=phase<85?0:phase<170?(phase-85)*3:255-(phase-170)*3;Paint::rect(t, i*w/12,0,w/12+1,h,t.color565(r,g,bl));}
         }else if(lightMode==3){uint16_t q=(uint16_t)((el%1800)<900?(el%900)*256/900:(900-el%900)*256/900);c=Theme::blend(Theme::BG,Theme::AMBER,q);}
         else if(lightMode>=4)c=morseOn(el)?Theme::WHITE:Theme::BG;
-        if(lightMode!=2)t.fillRect(0,0,w,h,c);
-        t.fillRect(0,h-28,w,28,Theme::BG);t.setTextFont(1);t.setTextSize(1);t.setTextColor(Theme::WHITE,Theme::BG);t.setCursor(8,h-20);t.print("DOUBLE-TAP ANYWHERE TO STOP");
+        if(lightMode!=2)Paint::rect(t, 0,0,w,h,c);
+        Paint::rect(t, 0,h-28,w,28,Theme::BG);Paint::font(t, 1, 1);Paint::label(t, Theme::WHITE,Theme::BG, 8,h-20, "DOUBLE-TAP ANYWHERE TO STOP");
         return;
     }
     if (page == PIT) {
@@ -241,8 +242,8 @@ void draw(TFT_eSPI &t, uint32_t now, const DetectionEngine &eng) {
         row(t,1,"RECEPTION DIAGNOSTICS");row(t,2,"CAPTURE TO microSD");row(t,3,"LIMITS / MORE INFO");
     } else if (page == DRONE_DIAG || page == DRONE_CAPTURE) {
         const auto s=DroneWatch::stats();
-        t.setTextFont(1);t.setTextSize(1);t.setTextColor(Theme::WHITE,Theme::BG);
-        auto small=[&](int y,const char *text){t.setCursor(8,y);t.print(text);};
+        Paint::font(t, 1, 1);t.setTextColor(Theme::WHITE,Theme::BG);
+        auto small=[&](int y,const char *text){Paint::text(t, 8,y, text);};
         if(page==DRONE_DIAG){
             snprintf(b,sizeof b,"%s | channel %u",DroneWatch::focused()?(DroneWatch::wifiPhase(now)?"FOCUS: WiFi":"FOCUS: BLE"):"NORMAL",s.channel);small(42,b);
             snprintf(b,sizeof b,"Received WiFi %lu / BLE %lu",(unsigned long)s.wifi,(unsigned long)s.ble);small(58,b);
@@ -364,8 +365,8 @@ void draw(TFT_eSPI &t, uint32_t now, const DetectionEngine &eng) {
     } else if(page==SCAN_CUSTOM){
         snprintf(b,sizeof b,"WIFI SWEEP: %.1f SEC",ScanProfile::customWifiMs()/1000.0);row(t,0,b);
         snprintf(b,sizeof b,"BLUETOOTH SHARE: %u%%",(unsigned)ScanProfile::customBleShare());row(t,1,b);
-        {int x0=12,x1=w-12,y0=rowY(h,0)+rowH(h)-8;int fill=(x1-x0-4)*(ScanProfile::customWifiMs()-2000)/6000;t.drawRect(x0,y0,x1-x0,6,Theme::CYAN);t.fillRect(x0+2,y0+2,fill,2,Theme::AMBER);}
-        {int x0=12,x1=w-12,y0=rowY(h,1)+rowH(h)-8;int fill=(x1-x0-4)*(ScanProfile::customBleShare()-40)/45;t.drawRect(x0,y0,x1-x0,6,Theme::CYAN);t.fillRect(x0+2,y0+2,fill,2,Theme::AMBER);}
+        {int x0=12,x1=w-12,y0=rowY(h,0)+rowH(h)-8;int fill=(x1-x0-4)*(ScanProfile::customWifiMs()-2000)/6000;t.drawRect(x0,y0,x1-x0,6,Theme::CYAN);Paint::rect(t, x0+2,y0+2,fill,2,Theme::AMBER);}
+        {int x0=12,x1=w-12,y0=rowY(h,1)+rowH(h)-8;int fill=(x1-x0-4)*(ScanProfile::customBleShare()-40)/45;t.drawRect(x0,y0,x1-x0,6,Theme::CYAN);Paint::rect(t, x0+2,y0+2,fill,2,Theme::AMBER);}
         snprintf(b,sizeof b,"MAXIMUM: %s",ScanProfile::maximumMinutes()==255?"UNTIL CHANGED":ScanProfile::maximumMinutes()==60?"60 MIN":ScanProfile::maximumMinutes()==30?"30 MIN":"10 MIN");row(t,2,b);
         paragraph(t,"Tap left/right to change. WiFi and Bluetooth share one radio.",rowY(h,3),h-rowY(h,3)-46);
     } else if(page==SCAN_COMPARE){
@@ -405,7 +406,7 @@ void draw(TFT_eSPI &t, uint32_t now, const DetectionEngine &eng) {
             float degrees=(float)(randomValue%360);
             if(randomAnimating){const float remaining=1.f-(float)elapsed/(float)RANDOM_ANIMATION_MS;degrees+=1080.f*remaining*remaining;}
             const float a=degrees*3.14159265f/180.f;int cx=w/2,cy=104,len=(h<280?54:78);int ex=cx+(int)(cosf(a)*len),ey=cy+(int)(sinf(a)*len);
-            t.drawLine(cx,cy,ex,ey,Theme::CYAN);t.drawLine(cx+1,cy,ex+1,ey,Theme::CYAN);t.fillCircle(ex,ey,5,Theme::AMBER);
+            Paint::line(t, cx,cy,ex,ey,Theme::CYAN);Paint::line(t, cx+1,cy,ex+1,ey,Theme::CYAN);t.fillCircle(ex,ey,5,Theme::AMBER);
             line(t,randomAnimating?"SPINNING...":"Random direction - not a compass",h-108,false);
         }
         Lang::button(t,8,h-84,w/2-12,36,"COIN FLIP");Lang::button(t,w/2+4,h-84,w/2-12,36,"DOWSING ROD");
@@ -417,7 +418,7 @@ void draw(TFT_eSPI &t, uint32_t now, const DetectionEngine &eng) {
         Lang::button(t,8,timerButtonsY,w/2-12,32,timerRunning?"PAUSE":"START");Lang::button(t,w/2+4,timerButtonsY,w/2-12,32,"RESET TIMER");
         snprintf(b,sizeof b,"COUNTER: %ld",(long)counter);Lang::draw(t,b,8,counterLabelY,w-16,28,Theme::WHITE,false,true);Lang::button(t,8,counterButtonsY,w/3-7,32,"-1");Lang::button(t,w/3+2,counterButtonsY,w/3-4,32,"RESET");Lang::button(t,2*w/3+2,counterButtonsY,w/3-10,32,"+1");
     } else if (page == POCKET_READER) {
-        if(readerRefresh){snprintf(b,sizeof b,"%s %u%%",ReadableLogs::phase(),ReadableLogs::percent());line(t,b,46,false);t.drawRect(12,70,w-24,12,Theme::CYAN);t.fillRect(14,72,(w-28)*ReadableLogs::percent()/100,8,Theme::CYAN);paragraph(t,"Refreshing readable files. Keep power on.",92,h-150);}
+        if(readerRefresh){snprintf(b,sizeof b,"%s %u%%",ReadableLogs::phase(),ReadableLogs::percent());line(t,b,46,false);t.drawRect(12,70,w-24,12,Theme::CYAN);Paint::rect(t, 14,72,(w-28)*ReadableLogs::percent()/100,8,Theme::CYAN);paragraph(t,"Refreshing readable files. Keep power on.",92,h-150);}
         else if(readerOpen){paragraph(t,UiScratch::storage.reader.text,40,h-86);line(t,"First 1 KiB; full identifiers may appear",h-54,false);}
         else if(!readerCount)paragraph(t,"No root-level .txt files found, or microSD is unavailable. Put short reference files in the card root.",42,h-96);
         else {for(uint8_t i=0;i<readerCount&&i<6;i++){snprintf(b,sizeof b,"%c %.32s",i==readerPick?'>':' ',UiScratch::storage.reader.names[i]);line(t,b,42+i*22,false);}}
@@ -427,7 +428,7 @@ void draw(TFT_eSPI &t, uint32_t now, const DetectionEngine &eng) {
                  (unsigned long)weather.frames,(unsigned long)weather.adverts);
         line(t,b,38,false);
         const int top=60, bottom=h-80, bw=(w-12)/13;
-        t.setTextFont(1); t.setTextSize(1); t.setTextColor(Theme::WHITE,Theme::BG);
+        Paint::font(t, 1, 1); t.setTextColor(Theme::WHITE,Theme::BG);
         uint8_t peak=0;
         if (weather.history) {
             const int rh=(h-60-top)/13, cw=(w-18)/RadioWeather::N;
@@ -438,7 +439,7 @@ void draw(TFT_eSPI &t, uint32_t now, const DetectionEngine &eng) {
                     const auto v=weather.sample(i,ch);
                     if (!v || v==255) continue;
                     if (ch==weather.channel && v>peak) peak=v;
-                    t.fillRect(w-2-(i+1)*cw,y,cw,rh-1,
+                    Paint::rect(t, w-2-(i+1)*cw,y,cw,rh-1,
                                Theme::blend(Theme::BG,v>=75?Theme::AMBER:Theme::CYAN,55+2*v));
                 }
             }
@@ -449,15 +450,14 @@ void draw(TFT_eSPI &t, uint32_t now, const DetectionEngine &eng) {
                 auto v=weather.sample(0,ch);
                 if (v==255) v=0;
                 const int bar=v*(bottom-top-10)/100;
-                if (bar) t.fillRect(6+ch*bw,bottom-10-bar,bw-2,bar,Theme::CYAN);
+                if (bar) Paint::rect(t, 6+ch*bw,bottom-10-bar,bw-2,bar,Theme::CYAN);
                 t.setCursor(6+ch*bw,bottom-9); t.printf("%u",ch+1);
                 if (v>peak) peak=v;
             }
             snprintf(b,sizeof b,"Radio weather: %s",peak>=75?"TOASTER STORM":peak>=40?"PACKET RAIN":peak?"DRIZZLE":"CLEAR");
         }
         if (weather.history) {
-            t.setCursor(8,h-55);
-            t.print(b);
+            Paint::text(t, 8,h-55, b);
         } else {
             line(t,b,h-78,false);
             line(t,weather.held?"Tap here to resume":"Tap here to freeze",h-60,false);
@@ -479,11 +479,8 @@ void draw(TFT_eSPI &t, uint32_t now, const DetectionEngine &eng) {
         char shortStatus[64];
         unsigned maxChars = (w - 16) / 6;
         snprintf(shortStatus, sizeof shortStatus, "%.*s", (int)maxChars, status);
-        t.setTextFont(1);
-        t.setTextSize(1);
-        t.setTextColor(Theme::AMBER, Theme::BG);
-        t.setCursor(8, h - 49);
-        t.print(shortStatus);
+        Paint::font(t, 1, 1);
+        Paint::label(t, Theme::AMBER, Theme::BG, 8, h - 49, shortStatus);
     }
     (void)eng;
 }

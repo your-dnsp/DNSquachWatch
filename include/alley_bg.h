@@ -37,7 +37,7 @@ class TFT_eSPI;
 namespace AlleyBg {
     // The card was mounted: look for the pack and check it end to end.
     // SdLog::begin() calls it; it says what it found on the console.
-    void cardMounted();
+    void cardMounted(uint8_t drive);
     // The card was let go (HUMAN SENSING borrows its memory) or is gone.
     void cardGone();
     // A good pack is on the card.

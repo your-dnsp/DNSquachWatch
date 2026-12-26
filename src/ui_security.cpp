@@ -1,3 +1,4 @@
+#include "paint.h"
 // SquachWatch-CYD — SECURITY submenu. See include/ui_security.h.
 #include "ui_security.h"
 #include "ui_scroll.h"
@@ -27,7 +28,7 @@ static void computeGeom(TFT_eSPI& t, int screenH, int& top, int& bodyBottom, int
 
 void uiSecurityInit(TFT_eSPI& t) {
     g_scroll = 0;
-    t.fillRect(0, 0, t.width(), t.height(), Theme::BG);
+    Paint::rect(t, 0, 0, t.width(), t.height(), Theme::BG);
 }
 
 void uiSecurityScroll(int delta) {
@@ -91,9 +92,7 @@ static void drawRow(TFT_eSPI& t, int w, int y, int hgt, SecurityRow r, bool comp
 
     Theme::subListTextSize(t, compact, label, value, w);   // FONTS > MENUS
     const uint16_t lab = dimmed ? Theme::blend(Theme::BG, Theme::VAPOR_PURPLE, 110) : Theme::VAPOR_PURPLE;
-    t.setTextColor(lab, Theme::BG);
-    t.setCursor(8, y + (hgt - t.fontHeight()) / 2);
-    t.print(label);
+    Paint::label(t, lab, Theme::BG, 8, y + (hgt - t.fontHeight()) / 2, label);
 
     if (value) {
         uint16_t vc = dimmed ? Theme::blend(Theme::BG, Theme::WHITE, 110) : Theme::WHITE;
@@ -105,10 +104,9 @@ static void drawRow(TFT_eSPI& t, int w, int y, int hgt, SecurityRow r, bool comp
             vc = Theme::RED;
         t.setTextColor(vc, Theme::BG);
         int vw = t.textWidth(value);
-        t.setCursor(w - 18 - vw, y + (hgt - t.fontHeight()) / 2);
-        t.print(value);
+        Paint::text(t, w - 18 - vw, y + (hgt - t.fontHeight()) / 2, value);
     }
-    t.drawFastHLine(4, y + hgt - 1, w - 8, Theme::PURPLE);
+    Paint::horizontal(t, 4, y + hgt - 1, w - 8, Theme::PURPLE);
     t.setTextFont(1);
 }
 

@@ -148,6 +148,7 @@ uint16_t bootsKept();
 struct RingSnapshot{uint32_t seq[32]{};int8_t head=-1;uint16_t used=0;};
 struct HistorySnapshot{RingSnapshot dets,boots;};
 void captureHistory(HistorySnapshot& out);
+bool historyCurrent(const HistorySnapshot&);
 bool historyIntact(const HistorySnapshot& snapshot); // false if a captured sector was overwritten
 // Cooperative snapshot reader: at most eight 64-byte flash reads per step.
 // Cursor stores physical position, never restarts a walk from the newest row.

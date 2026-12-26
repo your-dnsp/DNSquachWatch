@@ -1,3 +1,4 @@
+#include "paint.h"
 // SquachWatch-CYD — the SQUAD screen. See include/ui_squad.h.
 #include "ui_squad.h"
 
@@ -52,8 +53,7 @@ bool visiting(const uint8_t* mac) {
 }
 
 void centred(TFT_eSPI& t, const char* s, int cx, int y) {
-    t.setCursor(cx - t.textWidth(s) / 2, y);
-    t.print(s);
+    Paint::text(t, cx - t.textWidth(s) / 2, y, s);
 }
 
 void select(uint8_t i) {
@@ -98,7 +98,7 @@ uint8_t rosterList(uint32_t now) {
 bool uiSquadRosterMode() { return s_roster; }
 
 void uiSquadInit(TFT_eSPI& t, bool roster) {
-    t.fillRect(0, 0, t.width(), t.height(), Theme::BG);
+    Paint::rect(t, 0, 0, t.width(), t.height(), Theme::BG);
     s_roster   = roster;
     s_sureUntil = 0;
     s_haveSel = false;
@@ -132,9 +132,7 @@ void uiSquadTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool adv
 
     t.setTextWrap(false);
     t.setTextSize(2);
-    t.setTextColor(Theme::VAPOR_PINK, Theme::BG);
-    t.setCursor(8, 6);
-    t.print("SQUAD");
+    Paint::label(t, Theme::VAPOR_PINK, Theme::BG, 8, 6, "SQUAD");
     char cnt[24];
     if (s_roster) {
         uint8_t here = 0;
@@ -228,15 +226,13 @@ void uiSquadTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool adv
     const int iy = port ? baseY + 62 : 28;
     const int iw = port ? w - 8 : w - colW - 6;
     const int ih = (h - btnH() - 12) - iy;
-    t.fillRect(ix, iy, iw, ih, Theme::BG);
+    Paint::rect(t, ix, iy, iw, ih, Theme::BG);
     t.drawRect(ix, iy, iw, ih, Theme::PURPLE);
     // The inbox in the body font: 16-row lines on the large panels, the
     // system font's 8 everywhere else, and every step below follows fh.
     Theme::bodyFontOn(t);
     const int fh = t.fontHeight();
-    t.setTextColor(Theme::VAPOR_PINK, Theme::BG);
-    t.setCursor(ix + 4, iy + 3);
-    t.print("INBOX");
+    Paint::label(t, Theme::VAPOR_PINK, Theme::BG, ix + 4, iy + 3, "INBOX");
 
     const uint8_t have = MeshTalk::inboxCount();
     const int head = fh + 6;                      // 14 in the system font
@@ -245,15 +241,13 @@ void uiSquadTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool adv
     if (rows > ROWS_MAX) rows = ROWS_MAX;
     s_rowN = 0;
     if (!have) {
-        t.setTextColor(Theme::W95_SHADOW, Theme::BG);
-        t.setCursor(ix + 4, iy + fh + 10);
-        t.print("No messages yet.");
+        Paint::label(t, Theme::W95_SHADOW, Theme::BG, ix + 4, iy + fh + 10, "No messages yet.");
     }
     for (uint8_t i = 0; i < have && i < rows; i++) {
         const MeshTalk::Message& msg = MeshTalk::inboxAt(i);
         const int y = iy + head + i * rowH;
         s_rows[s_rowN++] = { (int16_t)ix, (int16_t)y, (int16_t)iw, (int16_t)(rowH - 2) };
-        if (i) t.drawFastHLine(ix + 3, y - 2, iw - 6, Theme::W95_SHADOW);
+        if (i) Paint::horizontal(t, ix + 3, y - 2, iw - 6, Theme::W95_SHADOW);
         // Who, and how long ago -- red, as every real message is drawn.
         const bool fresh = i < s_unreadAtOpen;
         t.setTextColor(fresh ? Theme::RED : Theme::W95_LIGHT, Theme::BG);
@@ -263,16 +257,14 @@ void uiSquadTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool adv
         const uint32_t mins = (now - msg.at) / 60000u;
         if (mins == 0) snprintf(ago, sizeof ago, "now");
         else           snprintf(ago, sizeof ago, "%lum", (unsigned long)(mins > 999 ? 999 : mins));
-        t.setCursor(ix + iw - 4 - t.textWidth(ago), y);
-        t.print(ago);
+        Paint::text(t, ix + iw - 4 - t.textWidth(ago), y, ago);
         char lines[2][48];
         int maxW = iw - 8;
         if (maxW > 47 * t.textWidth("M")) maxW = 47 * t.textWidth("M");
         const uint8_t n = Theme::wrapText(t, MeshTalk::lineText(msg), maxW, lines, 2);
         t.setTextColor(Theme::WHITE, Theme::BG);
         for (uint8_t k = 0; k < n; k++) {
-            t.setCursor(ix + 4, y + fh + 2 + k * (fh + 1));
-            t.print(lines[k]);
+            Paint::text(t, ix + 4, y + fh + 2 + k * (fh + 1), lines[k]);
         }
     }
     Theme::bodyFontOff(t);

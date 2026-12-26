@@ -1,3 +1,4 @@
+#include "paint.h"
 // SquachWatch-CYD — on-device diagnostics screen implementation
 #include "ui_diagnostics.h"
 #include "clock.h"
@@ -21,7 +22,7 @@ static void backButtonRect(int screenW, int screenH, int& x, int& y, int& w, int
 }
 
 void uiDiagnosticsInit(TFT_eSPI& t) {
-    t.fillRect(0, 0, t.width(), t.height(), Theme::BG);
+    Paint::rect(t, 0, 0, t.width(), t.height(), Theme::BG);
 }
 
 bool uiDiagnosticsHitBack(int x, int y, int screenW, int screenH) {
@@ -41,9 +42,7 @@ static int drawLine(TFT_eSPI& t, int y, uint16_t labelColor, const char* label, 
     const int sy = y - s_off;
     if (sy < s_clipTop || sy + fh > s_clipBottom) return y + fh + 2;
     y = sy;
-    t.setTextColor(labelColor, Theme::BG);
-    t.setCursor(6, y);
-    t.print(label);
+    Paint::label(t, labelColor, Theme::BG, 6, y, label);
 
     char buf[48];
     va_list args;
@@ -51,9 +50,7 @@ static int drawLine(TFT_eSPI& t, int y, uint16_t labelColor, const char* label, 
     vsnprintf(buf, sizeof(buf), fmt, args);
     va_end(args);
 
-    t.setTextColor(Theme::WHITE, Theme::BG);
-    t.setCursor(6 + t.textWidth(label) + 6, y);
-    t.print(buf);
+    Paint::label(t, Theme::WHITE, Theme::BG, 6 + t.textWidth(label) + 6, y, buf);
     return y + s_off + t.fontHeight() + 2;
 }
 
@@ -65,7 +62,7 @@ void uiDiagnosticsTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, co
 
     Theme::ButtonBarGeom bar = Theme::computeButtonBar(w, h);
     int bodyTop = 16, bodyBottom = bar.y - 4;
-    t.fillRect(0, bodyTop, w, bodyBottom - bodyTop, Theme::BG);
+    Paint::rect(t, 0, bodyTop, w, bodyBottom - bodyTop, Theme::BG);
 
     t.setTextSize(1);
     t.setTextWrap(false);
@@ -291,9 +288,7 @@ void uiDiagnosticsTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, co
         if (s_page >= s_pages) s_page = 0;
         char pg[12];
         snprintf(pg, sizeof pg, "%d/%d", s_page + 1, s_pages);
-        t.setTextColor(Theme::W95_SHADOW, Theme::BG);
-        t.setCursor(6, bar.y + (bar.h - t.fontHeight()) / 2);
-        t.print(pg);
+        Paint::label(t, Theme::W95_SHADOW, Theme::BG, 6, bar.y + (bar.h - t.fontHeight()) / 2, pg);
     }
     s_clipTop = 0; s_clipBottom = 32767; s_off = 0;
     int bx, by, bw, bh;

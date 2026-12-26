@@ -1,3 +1,4 @@
+#include "paint.h"
 // The December look. See december.h.
 //
 // Picked 2026-11-25 from the December Look lab: the "lean" version (snow,
@@ -47,7 +48,7 @@ void snow(TFT_eSPI& t, uint32_t now, int w, int h, uint32_t salt) {
         const float sway = sinf((float)now / (900.0f + (float)(hs % 700)) + (float)(hs % 628) / 100.0f);
         int fx = (int)((hs >> 12) % (uint32_t)w) + (int)(sway * (1.5f + (float)layer));
         if (fx < 0) fx += w; else if (fx >= w) fx -= w;
-        t.fillRect(fx, fy, layer + 1, layer + 1, FLAKE[layer]);
+        Paint::rect(t, fx, fy, layer + 1, layer + 1, FLAKE[layer]);
     }
 }
 
@@ -80,14 +81,14 @@ void lights(TFT_eSPI& t, uint32_t now, int w, int top) {
             const float u = (float)i / SEG;
             const int x = xs[s] + (int)((xs[s + 1] - xs[s]) * u);
             const int y = ys[s] + (int)((ys[s + 1] - ys[s]) * u + sag[s] * 4.0f * u * (1.0f - u));
-            t.drawLine(px, py, x, y, 0x1A45);
+            Paint::line(t, px, py, x, y, 0x1A45);
             if (i < SEG) {
                 const int k = s * SEG + i - s;               // 0..26 along all three
                 const bool flare = flaring && k == flareK;
                 const bool on = ((k + chase) % 3) != 0;
                 if (flare) t.drawCircle(x, y + 3, 4, 0xFFFF);
-                t.fillRect(x - 1, y, 3, 1, 0x2945);
-                t.fillRect(x - 1, y + 1, 3, 4, flare ? 0xFFFF : on ? pal[k % 6] : 0x3986);
+                Paint::rect(t, x - 1, y, 3, 1, 0x2945);
+                Paint::rect(t, x - 1, y + 1, 3, 4, flare ? 0xFFFF : on ? pal[k % 6] : 0x3986);
             }
             px = x; py = y;
         }
@@ -98,8 +99,8 @@ void lights(TFT_eSPI& t, uint32_t now, int w, int top) {
 void drift(TFT_eSPI& t, int w, int floorY) {
     for (int x = 0; x < w; x += 2) {
         const int hgt = (int)lroundf(4.0f + 2.0f * sinf(x * 0.05f) + 1.5f * sinf(x * 0.13f + 1.0f));
-        t.fillRect(x, floorY - hgt, 2, hgt, 0xF7BF);
-        t.fillRect(x, floorY - hgt, 2, 1, 0xFFFF);
+        Paint::rect(t, x, floorY - hgt, 2, hgt, 0xF7BF);
+        Paint::rect(t, x, floorY - hgt, 2, 1, 0xFFFF);
     }
 }
 
@@ -163,7 +164,7 @@ void hat(TFT_eSPI& t, int cx, int hy, uint32_t now, float scale) {
         t.fillRoundRect(cx - S(17) + ox, hy - S(2) + oy, S(34), S(7), br, c);
         t.fillCircle(tx + ox, ty + oy, br, c);
     }
-    t.fillRect(cx - S(16), hy + S(3), S(32), S(1) > 0 ? S(1) : 1, grey);
+    Paint::rect(t, cx - S(16), hy + S(3), S(32), S(1) > 0 ? S(1) : 1, grey);
 }
 
 // ---- the HOLIDAY MODE card -------------------------------------------------
@@ -208,26 +209,23 @@ void cardDraw(TFT_eSPI& t, uint32_t now) {
     for (int i = 0; i < n; i++) {
         const int bx = x + 8 + i * 16;
         const bool on = ((i + (int)(now / 250U)) % 3) != 0;
-        t.fillRect(bx, y - 2, 3, 1, 0x2945);
-        t.fillRect(bx, y - 1, 3, 4, on ? BULB[i % 4] : 0x3986);
+        Paint::rect(t, bx, y - 2, 3, 1, 0x2945);
+        Paint::rect(t, bx, y - 1, 3, 4, on ? BULB[i % 4] : 0x3986);
     }
     t.setTextWrap(false);
     t.setTextSize(Theme::upSize(2));
     const char* head = "HOLIDAY MODE!";
     t.setTextColor(Theme::WHITE, Theme::BG);
     int ly = y + 9;
-    t.setCursor(x + (cardW() - t.textWidth(head)) / 2, ly);
-    t.print(head);
+    Paint::text(t, x + (cardW() - t.textWidth(head)) / 2, ly, head);
     ly += t.fontHeight() + 5;
     Theme::bodyFontOn(t);
     const char* l1 = "Snow, lights and a Santa hat";
     const char* l2 = "until December 26.";
     t.setTextColor(Theme::VAPOR_YELLOW, Theme::BG);
-    t.setCursor(x + (cardW() - t.textWidth(l1)) / 2, ly);
-    t.print(l1);
+    Paint::text(t, x + (cardW() - t.textWidth(l1)) / 2, ly, l1);
     ly += t.fontHeight() + 1;
-    t.setCursor(x + (cardW() - t.textWidth(l2)) / 2, ly);
-    t.print(l2);
+    Paint::text(t, x + (cardW() - t.textWidth(l2)) / 2, ly, l2);
     Theme::bodyFontOff(t);
     int offX, keepX, bw, by;
     btnRects(x, y, offX, keepX, bw, by);

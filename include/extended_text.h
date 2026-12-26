@@ -17,6 +17,16 @@ template<unsigned Id> struct Ref {
     static constexpr char text[4] = {30, char(64 + Id / 64), char(64 + Id % 64), 0};
 };
 template<unsigned Id> constexpr char Ref<Id>::text[4];
+// Banks containing only references can store the four bytes inline instead
+// of a table of pointers plus a separate string per line. Keep the terminator
+// and a stable address for the whole bubble lifetime, even with no card.
+struct SpeechToken {
+    char bytes[4];
+    constexpr SpeechToken(const char (&ref)[4]) : bytes{ref[0], ref[1], ref[2], 0} {}
+    constexpr operator const char*() const & { return bytes; }
+    operator const char*() const && = delete;
+};
+static_assert(sizeof(SpeechToken) == 4, "Inline dialogue references must stay compact");
 // Only trusted optional dialogue banks use these compact references.
 uint16_t speechId(const char* text);
 const char* speech(const char* text, Slot purpose = Slot::SPEECH_HOST);

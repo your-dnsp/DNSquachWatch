@@ -1,3 +1,4 @@
+#include "paint.h"
 // SquachWatch-CYD — the SQUAD UPDATE prompt. See ui_nudge.h.
 #if SQUACH_MESH
 #include "ui_nudge.h"
@@ -33,9 +34,7 @@ bool in(int x, int y, int bx, int by, int bw, int bh) {
 }
 
 void centred(TFT_eSPI& t, int y, uint16_t c, const char* s) {
-    t.setTextColor(c, Theme::BG);
-    t.setCursor((t.width() - t.textWidth(s)) / 2, y);
-    t.print(s);
+    Paint::label(t, c, Theme::BG, (t.width() - t.textWidth(s)) / 2, y, s);
 }
 } // namespace
 
@@ -43,7 +42,7 @@ void uiNudgeInit(TFT_eSPI& t, const char* from, const uint8_t ver[3], uint16_t s
     snprintf(s_from, sizeof s_from, "%s", from && from[0] ? from : "SOMEONE");
     snprintf(s_ver, sizeof s_ver, "v%u.%u.%u", ver[0], ver[1], ver[2]);
     s_until = now + (uint32_t)seconds * 1000u;
-    t.fillRect(0, 0, t.width(), t.height(), Theme::BG);
+    Paint::rect(t, 0, 0, t.width(), t.height(), Theme::BG);
 }
 
 int uiNudgeSecondsLeft(uint32_t now) {
@@ -54,7 +53,7 @@ int uiNudgeSecondsLeft(uint32_t now) {
 void uiNudgeTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng) {
     (void)eng;
     const int w = t.width(), h = t.height();
-    t.fillRect(0, 0, w, h, Theme::BG);
+    Paint::rect(t, 0, 0, w, h, Theme::BG);
     Theme::drawListHeading(t, "SQUAD UPDATE", Theme::VAPOR_PINK);
 
     Theme::bodyFontOn(t);

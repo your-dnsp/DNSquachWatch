@@ -1,3 +1,4 @@
+#include "paint.h"
 // SquachWatch-CYD — manual raw BLE/WiFi scanner screen implementation
 #include "ui_rawscan.h"
 #include "ui_scroll.h"
@@ -40,7 +41,7 @@ void uiRawScanInit(TFT_eSPI& t, bool isBle) {
     g_scroll = 0;
     g_lastBleCount = 0;
     g_reportedDone = false;
-    t.fillRect(0, 0, t.width(), t.height(), Theme::BG);
+    Paint::rect(t, 0, 0, t.width(), t.height(), Theme::BG);
     Squachy::scanReaction(Squachy::ScanMoment::STARTED);
 }
 
@@ -123,15 +124,13 @@ static void drawConfirmPanel(TFT_eSPI& t, int w, int h, const char* label, bool 
     t.setTextColor(Theme::CYAN, Theme::BG);
     const char* q = "TRACK THIS TARGET?";
     int qw = t.textWidth(q);
-    t.setCursor(px + (pw - qw) / 2, py + 8);
-    t.print(q);
+    Paint::text(t, px + (pw - qw) / 2, py + 8, q);
 
     t.setTextColor(Theme::WHITE, Theme::BG);
     int lw = t.textWidth(label);
     int maxLw = pw - 16;
     int lx = px + (pw - (lw < maxLw ? lw : maxLw)) / 2;
-    t.setCursor(lx, py + 24);
-    t.print(label);
+    Paint::text(t, lx, py + 24, label);
 
     // Toggling, so the button names the next tap: "WATCH" on something
     // already being watched would be a lie, and pressed state is how every
@@ -173,9 +172,7 @@ static void rowLayout(TFT_eSPI& t, int w, int h, int& bodyTop, int& bodyBottom, 
 static void drawTargetFlags(TFT_eSPI& t, int x, int y,
                             bool watched, bool hunted, bool ignored) {
     auto flag = [&](const char* label, uint16_t color) {
-        t.setTextColor(color, Theme::BG);
-        t.setCursor(x, y);
-        t.print(label);
+        Paint::label(t, color, Theme::BG, x, y, label);
         x += t.textWidth(label) + 8;
     };
     if (watched) flag("WATCH",  Theme::CYAN);
@@ -248,8 +245,7 @@ void uiRawScanTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool i
         t.setTextColor(col, Theme::BG);
         const char* msg = "SCANNING...";
         int mw = t.textWidth(msg);
-        t.setCursor((w - mw) / 2, bodyTop + bodyH / 3);
-        t.print(msg);
+        Paint::text(t, (w - mw) / 2, bodyTop + bodyH / 3, msg);
 
         if (isBle) {
             char sub[24];
@@ -257,8 +253,7 @@ void uiRawScanTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool i
             Theme::bodyFontOn(t);
             t.setTextColor(Theme::CYAN, Theme::BG);
             int sw = t.textWidth(sub);
-            t.setCursor((w - sw) / 2, bodyTop + bodyH / 3 + 35);
-            t.print(sub);
+            Paint::text(t, (w - sw) / 2, bodyTop + bodyH / 3 + 35, sub);
             Theme::bodyFontOff(t);
         }
 
@@ -274,8 +269,7 @@ void uiRawScanTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool i
         t.setTextColor(Theme::VAPOR_PINK, Theme::BG);
         const char* msg = "NOTHING FOUND";
         int mw = t.textWidth(msg);
-        t.setCursor((w - mw) / 2, bodyTop + bodyH / 3);
-        t.print(msg);
+        Paint::text(t, (w - mw) / 2, bodyTop + bodyH / 3, msg);
 
         drawBottomBar(t, w, h, isBle);
         if (confirmPending) drawConfirmPanel(t, w, h, confirmLabel, confirmWatched, confirmHunted, confirmIgnored, confirmUserLabeled);
@@ -298,7 +292,7 @@ void uiRawScanTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool i
     int max = (bodyH / rowH);
 
     for (int i = 0; i < max && idx < count; i++, idx++) {
-        t.drawFastHLine(0, y + rowH - 1, w, Theme::PURPLE);
+        Paint::horizontal(t, 0, y + rowH - 1, w, Theme::PURPLE);
 
         if (isBle) {
             const RawBleResult* r = eng.rawBleAt(idx);
@@ -319,8 +313,7 @@ void uiRawScanTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool i
             t.setTextColor(Theme::WHITE, Theme::BG);
             char mac[24];
             Privacy::mac(mac, sizeof mac, r->mac);
-            t.setCursor(4, y + detailY);
-            t.print(mac);
+            Paint::text(t, 4, y + detailY, mac);
             drawTargetFlags(t, 4 + t.textWidth(mac) + 8, y + detailY,
                             eng.isWatched(r->mac, true),
                             eng.isHunted(r->mac, true),
@@ -330,8 +323,7 @@ void uiRawScanTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool i
             char rssi[12];
             snprintf(rssi, sizeof(rssi), "%ddBm", r->rssi);
             int rw = t.textWidth(rssi);
-            t.setCursor(w - rw - 14, y + topPad);
-            t.print(rssi);
+            Paint::text(t, w - rw - 14, y + topPad, rssi);
             // Closer or further since the last reading: an arrow beside the
             // number, green up for nearer, red down for further, nothing for
             // a wobble of under four dB, which is what a still device does.
@@ -364,8 +356,7 @@ void uiRawScanTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool i
 #endif
             snprintf(line, sizeof(line), "CH%u  %s", (unsigned)eng.rawWifiChannel(idx),
                      eng.rawWifiOpen(idx) ? "OPEN" : "LOCKED");
-            t.setCursor(4, y + detailY);
-            t.print(line);
+            Paint::text(t, 4, y + detailY, line);
             drawTargetFlags(t, 4 + t.textWidth(line) + 8, y + detailY,
                             bssid && eng.isWatched(bssid, false),
                             bssid && eng.isHunted(bssid, false),
@@ -375,8 +366,7 @@ void uiRawScanTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool i
             char rssi[12];
             snprintf(rssi, sizeof(rssi), "%ddBm", eng.rawWifiRssi(idx));
             int rw = t.textWidth(rssi);
-            t.setCursor(w - rw - 14, y + topPad);
-            t.print(rssi);
+            Paint::text(t, w - rw - 14, y + topPad, rssi);
         }
 
         y += rowH;

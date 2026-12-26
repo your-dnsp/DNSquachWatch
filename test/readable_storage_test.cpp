@@ -1,4 +1,5 @@
 #include "test_util.h"
+#include "care.h"
 #include "blackbox.h"
 #include "clock.h"
 #include "readable_logs.h"
@@ -61,7 +62,7 @@ int main(){char root[]="/tmp/dnsp-history-test-XXXXXX";ck("isolated card",mkdtem
  // rotation. Reopening must recover the cursor or the sole pending record.
  BlackBox::wipe();std::filesystem::remove_all(TestSD::root+"/DNSP Readable Logs");
  bool cutsSafe=true;
- for(unsigned cut=1;cut<=20;++cut){BlackBox::noteDetection(event(2000+cut),false);cutsSafe&=ReadableLogs::start(ReadableLogs::Mode::BACKUP_INTERNAL);for(unsigned pass=0;pass<cut&&ReadableLogs::busy();++pass)ReadableLogs::tick();ReadableLogs::cancel();cutsSafe&=ReadableLogs::start(ReadableLogs::Mode::BACKUP_INTERNAL)&&finish()&&lines(read("SCAN-HISTORY.txt"))==cut+1;}
+ for(unsigned cut=1;cut<=50;++cut){BlackBox::noteDetection(event(2000+cut),false);cutsSafe&=ReadableLogs::start(ReadableLogs::Mode::BACKUP_INTERNAL);for(unsigned pass=0;pass<cut&&ReadableLogs::busy();++pass)ReadableLogs::tick();ReadableLogs::cancel();cutsSafe&=ReadableLogs::start(ReadableLogs::Mode::BACKUP_INTERNAL)&&finish()&&lines(read("SCAN-HISTORY.txt"))==cut+1;}
  ck("interruption at each journal pass preserves exactly one record",cutsSafe);
  BlackBox::noteDetection(event(3000),false);
  ck("timing test refresh starts",ReadableLogs::start(ReadableLogs::Mode::BACKUP_INTERNAL));
@@ -71,4 +72,76 @@ int main(){char root[]="/tmp/dnsp-history-test-XXXXXX";ck("isolated card",mkdtem
  ck("slow flush identified across micros rollover",timedFlush);
  ck("operation timings reset between steps",resetBetweenSteps);
  ck("timed refresh completes",finish());
+ using namespace ReadableLogs;
+ ck("establish automatic history baseline",start(Mode::REFRESH)&&finish());
+ unsigned idleWrites=TestSD::writes;
+ automaticTick(120000,true,true);
+ ck("idle minute skips unmodified history",!busy()&&TestSD::writes==idleWrites&&!strcmp(step(),"unchanged"));
+ {std::ofstream f(TestSD::root+"/squachwatch-session-00000001.log",std::ios::app);f<<"extra row\n";}
+ sourceChanged();automaticTick(180000,true,true);
+ ck("new source schedules cooperative refresh",busy()&&automatic()&&TestSD::writes==idleWrites);
+ sourceChanged();
+ ck("delta is copied once",finish()&&read("SD-squachwatch-session-00000001.log.txt")==raw+"extra row\n");
+ beforeRenames=TestSD::renames;
+ automaticTick(240000,true,true);
+ ck("mutation during refresh forces rescan without rotating idle cursors",busy()&&finish()&&TestSD::renames==beforeRenames);
+ BlackBox::noteDetection(event(3001),false);automaticTick(300000,true,true);
+ ck("new flash history triggers refresh",busy()&&finish());
+ automaticTick(360000,true,true);ck("second idle minute skipped",!busy());
+ ck("manual refresh always runs",start(Mode::REFRESH)&&busy()&&finish());
+ sourceChanged();automaticTick(420000,true,true);
+ ck("remount invalidates idle state",busy());
+ automaticTick(420250,false,true);ck("card unavailable cancels work",!busy()&&!succeeded());
+ automaticTick(480000,true,true);ck("cancelled work retries",busy()&&finish());
+ // Interrupt each part of the cursor transaction just after a raw append.
+ bool rawSafe=true;
+ std::string expected=raw+"extra row\n";
+ for(unsigned stop=0;stop<=7;++stop){
+  std::string delta="journal cut "+std::to_string(stop)+"\n";expected+=delta;
+  {std::ofstream f(TestSD::root+"/squachwatch-session-00000001.log",std::ios::app);f<<delta;}
+  rawSafe&=start(Mode::REFRESH);
+  for(unsigned i=0;busy()&&i<500&&read("SD-squachwatch-session-00000001.log.txt")!=expected;++i)tick();
+  rawSafe&=busy()&&read("SD-squachwatch-session-00000001.log.txt")==expected;
+  for(unsigned i=0;i<stop;++i)tick();
+  cancel();rawSafe&=TestSD::openHandles==0;
+  rawSafe&=start(Mode::REFRESH)&&finish()&&read("SD-squachwatch-session-00000001.log.txt")==expected;
+ }
+ ck("raw copy and cursor interruptions preserve exact bytes",rawSafe);
+ const char* copy="SD-squachwatch-session-00000001.log.txt";
+ std::string file=TestSD::root+"/DNSP Readable Logs/Current/"+copy;
+ {std::ofstream f(TestSD::root+"/squachwatch-session-00000001.log");f<<"new generation\n";}
+ ck("rotated raw file can be refreshed",start(Mode::REFRESH)&&finish());
+ auto rotated=read(copy);
+ ck("previous generation retained and new one delimited",rotated.find(expected)==0&&rotated.find("log size changed")!=std::string::npos&&rotated.substr(rotated.size()-15)=="new generation\n");
+ ck("repeat refresh leaves both generations intact",start(Mode::REFRESH)&&finish()&&read(copy)==rotated);
+ std::filesystem::resize_file(file,9);
+ ck("partial destination retained while rebuilding copy",start(Mode::REFRESH)&&finish()&&read(copy).find(expected.substr(0,9))==0&&read(copy).find("new generation\n")!=std::string::npos);
+ std::filesystem::remove(file);
+ ck("missing destination rebuilt from source",start(Mode::REFRESH)&&finish()&&read(copy)=="new generation\n");
+ std::filesystem::create_directory(TestSD::root+"/squachwatch-folder");
+ for(unsigned i=0;i<40;++i){
+  std::ofstream f(TestSD::root+"/squachwatch-extra-"+std::to_string(i)+".log");f<<i<<"\n";
+ }
+ ck("directory with 41 raw logs completes twice",start(Mode::REFRESH)&&finish()&&start(Mode::REFRESH)&&finish());
+ ck("index across read boundaries has one entry per file",lines(read("MICROSD-FILE-INDEX.txt"))==41);
+ // A legacy journal can have a valid CRC over a bogus size read immediately
+ // after FILE_APPEND created a new file. Reproduce both on-board observations.
+ bool repaired=true;
+ for(unsigned len:{157u,0u}){
+  std::string base="squachwatch-legacy-"+std::to_string(len)+".log",src="/"+base;
+  std::string dst="SD-"+base+".txt",expectedBytes(len,'x');
+  std::string dir=TestSD::root+"/DNSP Readable Logs/Current/";
+  {std::ofstream f(TestSD::root+src);f<<expectedBytes;}
+  {std::ofstream f(dir+dst);}
+  uint32_t id=2166136261u;for(unsigned char c:src)id=(id^c)*16777619u;
+  char state[32];snprintf(state,sizeof state,".sd-%08x.state",id);
+  std::string header="DNSP_SD_COPY_V1\noffset=0\ndest="+std::to_string(len?808463726u:2018902132u)+"\n";
+  {std::ofstream f(dir+state);f<<header<<"crc="<<Care::crc(header.data(),header.size())<<"\n";}
+  repaired&=start(Mode::REFRESH)&&finish()&&read(dst.c_str())==expectedBytes;
+  auto size=std::to_string(len);
+  repaired&=read(state).find("offset="+size+"\ndest="+size+"\n")!=std::string::npos;
+  repaired&=start(Mode::REFRESH)&&finish()&&read(dst.c_str())==expectedBytes;
+ }
+ ck("recover both impossible saved lengths without duplicating bytes",repaired);
+ ck("no card files held after completion",!TestSD::openHandles);
  ck("at most two card handles",TestSD::peakHandles<=2);std::filesystem::remove_all(root);return report();}

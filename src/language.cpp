@@ -1,3 +1,4 @@
+#include "paint.h"
 #include "simulation.h"
 #include "detection_info.h"
 #include "glyph_decode.h"
@@ -251,7 +252,7 @@ int draw(TFT_eSPI &t, const char *input, int x, int y, int w, int h, uint16_t co
 }
 void button(TFT_eSPI &t, int x, int y, int w, int h, const char *label, bool on) {
     uint16_t bg = on ? Theme::PURPLE : Theme::BG, fg = on ? Theme::labelOn(bg) : Theme::WHITE;
-    t.fillRect(x, y, w, h, bg);
+    Paint::rect(t, x, y, w, h, bg);
     t.drawRect(x, y, w, h, Theme::CYAN);
     const char *s = lookup(label);
     if (width(s) <= w - 8)

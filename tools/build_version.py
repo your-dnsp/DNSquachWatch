@@ -100,6 +100,11 @@ if env['PIOENV'] in ('cyd', 'cyd-fast'):
         return env.File(str(destination))
     env.AddBuildMiddleware(runtime_touch, '*XPT2046_Touchscreen.cpp')
 
+# Keep the filename and line in core diagnostics without embedding the
+# developer's absolute Arduino package path at each call site (GCC 8+).
+_framework = env.PioPlatform().get_package_dir('framework-arduinoespressif32')
+env.Append(CCFLAGS=['-fmacro-prefix-map=' + str(_framework) + '=core'])
+
 # Emit compile-time stack estimates alongside objects for the resource audit.
 env.Append(CCFLAGS=["-fstack-usage"])
 
@@ -128,5 +133,19 @@ def source_lto(env,node):
     cxx=list(env['CXXFLAGS'])+['-flto','-ffat-lto-objects']
     if '/alley/' in name:
         cxx=[f for f in cxx if not f.startswith('-std=')]+['-std=gnu++17']
-    return env.Object(node,CCFLAGS=list(env['CCFLAGS'])+['-flto','-ffat-lto-objects'],CXXFLAGS=cxx)
+    # Allow compact value tables, never jump tables. Leave the IRAM receiver,
+    # core and libraries on the platform defaults. This targets application
+    # switch statements without reordering blocks for speed.
+    codeflags = list(env["CCFLAGS"])
+    src = Path(node.srcnode().get_abspath())
+    # Generated drivers can be compiled with a relative or absolute filename
+    # depending on whether the build directory is inside the project.
+    if src.parent.name == 'dnsp-runtime':
+        codeflags.append('-fmacro-prefix-map=' + str(src.parent) + '=drivers')
+        if _project in src.parents:
+            relative = src.parent.relative_to(_project)
+            codeflags.append('-fmacro-prefix-map=' + str(relative) + '=drivers')
+    if src.parent == _project / 'src' and src.name != "detection.cpp":
+        codeflags += ['-ftree-switch-conversion', '-fno-reorder-blocks']
+    return env.Object(node,CCFLAGS=codeflags+['-flto','-ffat-lto-objects'],CXXFLAGS=cxx)
 env.AddBuildMiddleware(source_lto,'*')

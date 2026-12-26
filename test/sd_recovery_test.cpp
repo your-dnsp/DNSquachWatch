@@ -11,7 +11,7 @@
 #include <unistd.h>
 TFT_eSPI tft;
 // This harness isolates storage; the art reader is tested separately.
-namespace AlleyBg {bool mounted=false;void cardMounted(){mounted=true;} void cardGone(){mounted=false;}}
+namespace AlleyBg {bool mounted=false;void cardMounted(uint8_t){mounted=true;} void cardGone(){mounted=false;}}
 namespace Research {void setSink(Sink){} void setReportSink(ReportSink){} bool storageSink(const char*,const char*,bool){return false;} bool storageReport(const Stats&){return false;} void storageWipe(){}}
 namespace BlackBox {uint16_t bootNumber(){return 1;}}
 namespace Clock {bool trusted(){return false;}uint32_t nowEpoch(){return 0;}}
