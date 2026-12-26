@@ -56,21 +56,21 @@ static inline int t3Bullet(uint32_t now) {
 }
 
 static const char* const T3_LINES[] = {
-    "\036D02B8",
-    "\036D02B9",
-    "\036D02BA",
-    "\036D02BB",
+    ExtendedText::Ref<0x02B8>::text,
+    ExtendedText::Ref<0x02B9>::text,
+    ExtendedText::Ref<0x02BA>::text,
+    ExtendedText::Ref<0x02BB>::text,
     "Whoa.",
-    "\036D02BC",
-    "\036D02BD",
-    "\036D02BE",
+    ExtendedText::Ref<0x02BC>::text,
+    ExtendedText::Ref<0x02BD>::text,
+    ExtendedText::Ref<0x02BE>::text,
 };
 static const uint8_t T3_LINES_N = sizeof(T3_LINES) / sizeof(T3_LINES[0]);
 static const char* const T3_DODGE_LINES[] = { "Too slow.", "Missed me.", "Whoa.", "Not today." };
-static const char* const T3_RED_LINES[]   = { "\036D02BF",
-                                              "\036D02C0" };
-static const char* const T3_BLUE_LINES[]  = { "\036D02C1",
-                                              "\036D02C2" };
+static const char* const T3_RED_LINES[]   = { ExtendedText::Ref<0x02BF>::text,
+                                              ExtendedText::Ref<0x02C0>::text };
+static const char* const T3_BLUE_LINES[]  = { ExtendedText::Ref<0x02C1>::text,
+                                              ExtendedText::Ref<0x02C2>::text };
 
 // Where his lenses were drawn last, for the pill taps.
 static int s_t3LensX[2] = { -9999, -9999 }, s_t3LensY = -9999, s_t3LensR = 0;

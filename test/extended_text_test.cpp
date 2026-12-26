@@ -7,12 +7,18 @@
 #include <filesystem>
 #include <unistd.h>
 int main(){
- assert(ExtendedText::authoredLength("abc")==3);assert(ExtendedText::authoredLength("\036D0001")>6);
+ assert(ExtendedText::authoredLength("abc")==3);assert(ExtendedText::authoredLength(ExtendedText::Ref<0x0001>::text)>6);
 
  TestSD::root="../microSD-content";TestSD::maxHandles=1;
  using namespace ExtendedText;
  assert(speechId("ordinary")==0xffff && speechId("\036DFFFF")==0xffff && speechId("\036D0088x")==0xffff);
- assert(speechId("\036D0088")==136);
+ assert(speechId(ExtendedText::Ref<0x0088>::text)==136);
+ assert(speechId("\036")==0xffff && speechId("\036@")==0xffff);
+ assert(speechId("\036@@x")==0xffff && speechId(Ref<4095>::text)==0xffff);
+ for (uint16_t id=0; id<recordCount; ++id) {
+     char ref[]={30,char(64+id/64),char(64+id%64),0};
+     assert(speechId(ref)==id);
+ }
  assert(!strcmp(speech("ordinary"),"ordinary"));
  const char* fallback="Concise help.";
  assert(!strcmp(get(1,Slot::DEVICE,fallback),fallback));
@@ -20,23 +26,23 @@ int main(){
  tick(true,false,200);assert(TestSD::peakHandles==0);
  tick(true,true,300);const char* first=get(1,Slot::DEVICE,fallback);
  assert(strstr(first,"Flipper Zero"));assert(verify());
- assert(!strcmp(speech("\036D0088"),"Still watching."));
- tick(true,true,350);assert(strcmp(speech("\036D0088"),"Still watching."));assert(TestSD::openHandles==0);
+ assert(!strcmp(speech(ExtendedText::Ref<0x0088>::text),"Still watching."));
+ tick(true,true,350);assert(strcmp(speech(ExtendedText::Ref<0x0088>::text),"Still watching."));assert(TestSD::openHandles==0);
  get(60,Slot::LORE,fallback);tick(true,true,400);
  assert(strstr(get(60,Slot::LORE,fallback),"plate-reading"));
  assert(strstr(first,"Flipper Zero")); // independent purpose owns its storage
  // Long type prose uses the larger DEVICE slot; other purposes stay bounded.
  get(403,Slot::DEVICE,fallback);tick(true,true,420);
  assert(strlen(get(403,Slot::DEVICE,fallback))>255);
- assert(!strcmp(speech("\036D01A1",Slot::SPEECH_PET),"Here with you."));
+ assert(!strcmp(speech(ExtendedText::Ref<0x01A1>::text,Slot::SPEECH_PET),"Here with you."));
  tick(true,true,430);
- const char* pet=speech("\036D01A1",Slot::SPEECH_PET);
+ const char* pet=speech(ExtendedText::Ref<0x01A1>::text,Slot::SPEECH_PET);
  assert(strcmp(pet,"Here with you."));
- assert(strcmp(speech("\036D0088"),"Still watching."));
+ assert(strcmp(speech(ExtendedText::Ref<0x0088>::text),"Still watching."));
  assert(strlen(get(403,Slot::DEVICE,fallback))>255);
  // Reopening another slot cannot replace the pet's held bubble.
  get(61,Slot::LORE,fallback);tick(true,true,440);
- assert(pet==speech("\036D01A1",Slot::SPEECH_PET)&&strcmp(pet,"Here with you."));
+ assert(pet==speech(ExtendedText::Ref<0x01A1>::text,Slot::SPEECH_PET)&&strcmp(pet,"Here with you."));
  assert(!strcmp(get(0xffff,Slot::DEVICE,fallback),fallback));
  char temp[]="/tmp/dnsp-extended-text-XXXXXX";assert(mkdtemp(temp));
  TestSD::root=temp;tick(false,true,500);tick(true,true,600);

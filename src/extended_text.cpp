@@ -51,9 +51,9 @@ const char* get(uint16_t id,Slot slot,const char* fallback){
  return cache&&cache->entry[s].valid&&cache->entry[s].id==id?buffer(s):fallback;
 }
 uint16_t speechId(const char* p){
- if(!p||p[0]!=30||p[1]!='D'||strlen(p)!=6)return NONE;
- uint16_t id=0;
- for(uint8_t i=2;i<6;++i){uint8_t v;char c=p[i];if(c>='0'&&c<='9')v=c-'0';else if(c>='A'&&c<='F')v=c-'A'+10;else return NONE;id=(id<<4)|v;}
+ static_assert(recordCount <= 4096, "catalog exceeds dialogue reference range");
+ if(!p || p[0]!=30 || uint8_t(p[1]-64)>=64 || uint8_t(p[2]-64)>=64 || p[3])return NONE;
+ const uint16_t id=(p[1]-64)*64+(p[2]-64);
  return id<recordCount?id:NONE;
 }
 uint16_t authoredLength(const char* text){uint16_t id=speechId(text);if(id==NONE)return text?strlen(text):0;if(recordLength[id])return recordLength[id];for(const auto& r:longLength)if(r.id==id)return r.length;return 0;}

@@ -10,55 +10,55 @@
 //
 // Lines are three balloon lines of 24 characters at most, 72 in all.
 static const char* const TOAST_TIPS[] = {
-    "\036D01E3",
-    "\036D01E4",
-    "\036D01E5",
-    "\036D01E6",
-    "\036D01E7",
-    "\036D01E8",
-    "\036D01E9",
-    "\036D01EA",
-    "\036D01EB",
-    "\036D01EC",
+    ExtendedText::Ref<0x01E3>::text,
+    ExtendedText::Ref<0x01E4>::text,
+    ExtendedText::Ref<0x01E5>::text,
+    ExtendedText::Ref<0x01E6>::text,
+    ExtendedText::Ref<0x01E7>::text,
+    ExtendedText::Ref<0x01E8>::text,
+    ExtendedText::Ref<0x01E9>::text,
+    ExtendedText::Ref<0x01EA>::text,
+    ExtendedText::Ref<0x01EB>::text,
+    ExtendedText::Ref<0x01EC>::text,
 };
 static const uint8_t TOAST_TIPS_N = sizeof(TOAST_TIPS) / sizeof(TOAST_TIPS[0]);
 static const char* const TOAST_NIGHT[] = {
-    "\036D01ED",
-    "\036D01EE",
+    ExtendedText::Ref<0x01ED>::text,
+    ExtendedText::Ref<0x01EE>::text,
 };
 static const char* const TOAST_SQUAD[] = {
-    "\036D01EF",
-    "\036D01F0",
+    ExtendedText::Ref<0x01EF>::text,
+    ExtendedText::Ref<0x01F0>::text,
 };
 static const char* const TOAST_POKE[] = {
-    "\036D01F1",
-    "\036D01F2",
-    "\036D01F3",
+    ExtendedText::Ref<0x01F1>::text,
+    ExtendedText::Ref<0x01F2>::text,
+    ExtendedText::Ref<0x01F3>::text,
 };
 // People will throw him. A lot. So there is a dozen of these.
 static const char* const TOAST_THROWN[] = {
-    "\036D01F4",
-    "\036D01F5",
-    "\036D01F6",
-    "\036D01F7",
-    "\036D01F8",
-    "\036D01F9",
-    "\036D01FA",
-    "\036D01FB",
-    "\036D01FC",
-    "\036D01FD",
-    "\036D01FE",
-    "\036D01FF",
-    "\036D0200",
+    ExtendedText::Ref<0x01F4>::text,
+    ExtendedText::Ref<0x01F5>::text,
+    ExtendedText::Ref<0x01F6>::text,
+    ExtendedText::Ref<0x01F7>::text,
+    ExtendedText::Ref<0x01F8>::text,
+    ExtendedText::Ref<0x01F9>::text,
+    ExtendedText::Ref<0x01FA>::text,
+    ExtendedText::Ref<0x01FB>::text,
+    ExtendedText::Ref<0x01FC>::text,
+    ExtendedText::Ref<0x01FD>::text,
+    ExtendedText::Ref<0x01FE>::text,
+    ExtendedText::Ref<0x01FF>::text,
+    ExtendedText::Ref<0x0200>::text,
 };
 static const uint8_t TOAST_THROWN_N = sizeof(TOAST_THROWN) / sizeof(TOAST_THROWN[0]);
 static const char* const TOAST_FLIPPED[] = {
-    "\036D0201",
-    "\036D0202",
-    "\036D0203",
-    "\036D0204",
-    "\036D0205",
-    "\036D0206",
+    ExtendedText::Ref<0x0201>::text,
+    ExtendedText::Ref<0x0202>::text,
+    ExtendedText::Ref<0x0203>::text,
+    ExtendedText::Ref<0x0204>::text,
+    ExtendedText::Ref<0x0205>::text,
+    ExtendedText::Ref<0x0206>::text,
 };
 static const uint8_t TOAST_FLIPPED_N = sizeof(TOAST_FLIPPED) / sizeof(TOAST_FLIPPED[0]);
 // Thrown again within a minute of the last one, and he starts counting.
@@ -86,14 +86,14 @@ static const char* toastStreakLine(uint32_t now) {
 }
 // When it is Squachy who gets thrown past.
 static const char* const TOAST_SQTHROWN[] = {
-    "\036D0207",
-    "\036D0208",
-    "\036D0209",
+    ExtendedText::Ref<0x0207>::text,
+    ExtendedText::Ref<0x0208>::text,
+    ExtendedText::Ref<0x0209>::text,
 };
 // What Squachy says back, in his own bubble, after a tip has had its turn.
 static const char* const TOAST_BACK[] = {
-    "\036D0294", "\036D0295", "\036D0296",
-    "\036D0297",
+    ExtendedText::Ref<0x0294>::text, ExtendedText::Ref<0x0295>::text, ExtendedText::Ref<0x0296>::text,
+    ExtendedText::Ref<0x0297>::text,
 };
 
 static const char* toastCatchLine(uint8_t type) {

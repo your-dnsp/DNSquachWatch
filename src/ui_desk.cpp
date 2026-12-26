@@ -1,3 +1,4 @@
+#include "paint.h"
 // SquachWatch-CYD — desk mode. See ui_desk.h.
 #include "ui_desk.h"
 #include "pet.h"
@@ -68,7 +69,7 @@ void forEachSegment(int x, int y, int w, int h, int th, Fn fn) {
 void drawDigit(TFT_eSPI& t, int x, int y, int w, int h, int th, int d, uint16_t on) {
     const uint8_t s = (d >= 0 && d <= 9) ? SEG[d] : 0;
     forEachSegment(x, y, w, h, th, [&](uint8_t bit, int sx, int sy, int sw, int sh) {
-        if (s & bit) t.fillRect(sx, sy, sw, sh, on);
+        if (s & bit) Paint::rect(t, sx, sy, sw, sh, on);
     });
 }
 
@@ -79,7 +80,7 @@ void drawDigit(TFT_eSPI& t, int x, int y, int w, int h, int th, int d, uint16_t 
 void drawDigitOutline(TFT_eSPI& t, int x, int y, int w, int h, int th, int d, int o, uint16_t col) {
     const uint8_t s = (d >= 0 && d <= 9) ? SEG[d] : 0;
     forEachSegment(x, y, w, h, th, [&](uint8_t bit, int sx, int sy, int sw, int sh) {
-        if (s & bit) t.fillRect(sx - o, sy - o, sw + 2 * o, sh + 2 * o, col);
+        if (s & bit) Paint::rect(t, sx - o, sy - o, sw + 2 * o, sh + 2 * o, col);
     });
 }
 
@@ -124,7 +125,7 @@ void drawGear(TFT_eSPI& t, int cx, int cy, int r, uint16_t col, uint16_t bg) {
         const float a = (float)k * 0.785398f;
         const int tx = cx + (int)lroundf(cosf(a) * (float)r);
         const int ty = cy + (int)lroundf(sinf(a) * (float)r);
-        t.fillRect(tx - 1, ty - 1, 3, 3, col);
+        Paint::rect(t, tx - 1, ty - 1, 3, 3, col);
     }
     t.fillCircle(cx, cy, r - 1, col);
     t.fillCircle(cx, cy, r / 3 + 1, bg);
@@ -141,7 +142,7 @@ void timerLabel(char* out, size_t n, uint32_t now) {
 }  // namespace
 
 void uiDeskInit(TFT_eSPI& t) {
-    t.fillRect(0, 0, t.width(), t.height(), Theme::BG);
+    Paint::rect(t, 0, 0, t.width(), t.height(), Theme::BG);
 }
 
 bool uiDeskChime(uint32_t now) { return s_chimeAt && now - s_chimeAt < CHIME_MS; }
@@ -251,13 +252,13 @@ static void drawMessageBox(TFT_eSPI& t, int restTop, float p, uint32_t now) {
     Theme::bubbleFontOff(t);
     t.fillRoundRect(bx, by, bw, bh, 4, XP_BLUE);
     // The title bar: two blues for the XP sheen, then MESSAGE and the button.
-    t.fillRect(bx + 1, by + 2, bw - 2, 3, XP_LIGHT);
+    Paint::rect(t, bx + 1, by + 2, bw - 2, 3, XP_LIGHT);
     t.setTextSize(1);
     t.setTextColor(Theme::WHITE, XP_BLUE);
     // A small envelope where XP puts the window icon.
-    t.fillRect(bx + 5, by + 5, 9, 6, Theme::WHITE);
-    t.drawLine(bx + 5, by + 5, bx + 9, by + 9, XP_BLUE);
-    t.drawLine(bx + 13, by + 5, bx + 9, by + 9, XP_BLUE);
+    Paint::rect(t, bx + 5, by + 5, 9, 6, Theme::WHITE);
+    Paint::line(t, bx + 5, by + 5, bx + 9, by + 9, XP_BLUE);
+    Paint::line(t, bx + 13, by + 5, bx + 9, by + 9, XP_BLUE);
     t.setCursor(bx + 18, by + 4);
     t.print("MESSAGE");
     t.fillRoundRect(bx + bw - 15, by + 2, 12, 11, 2, XP_CLOSE);
@@ -266,7 +267,7 @@ static void drawMessageBox(TFT_eSPI& t, int restTop, float p, uint32_t now) {
     t.print("x");
     // The body, and the message in it.
     const int cy0 = by + XP_TITLE;
-    t.fillRect(bx + 2, cy0, bw - 4, bh - XP_TITLE - 2, XP_BODY);
+    Paint::rect(t, bx + 2, cy0, bw - 4, bh - XP_TITLE - 2, XP_BODY);
     char stamp[24];
     if (Clock::trusted()) {
         char tm[8], date[20];
@@ -306,7 +307,7 @@ static void drawPolaroid(TFT_eSPI& t, int top, float p, uint32_t now) {
     fillTilted(t, fcx,     fcy,     fw, fh, -4.0f, Theme::WHITE);
     const int pw = 40, ph = 40;
     const int px = fcx - pw / 2, py = fcy - fh / 2 + 7;
-    t.fillRect(px, py, pw, ph, Theme::TASKBAR);
+    Paint::rect(t, px, py, pw, ph, Theme::TASKBAR);
     // The sender, in his own outfit, waving. His look comes from the last
     // advert we heard from that board; a stranger gets the default.
     {
@@ -454,7 +455,7 @@ void uiDeskTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool adva
     // and Squachy's usual chatter. A running block clears the scene so the
     // timer is the only thing moving.
     if (running) {
-        t.fillRect(0, 0, w, h, Theme::BG);
+        Paint::rect(t, 0, 0, w, h, Theme::BG);
     } else {
         // To the bottom edge, around and under the buttons, as on the main
         // screen. The floor stays above them: what stands on the ground
@@ -625,7 +626,7 @@ void uiDeskTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool adva
         if (backdrop) Theme::drawClockBackdrop(t, now, px + 2, plateTop + 2, pw - 4, plateH - 4, (uint8_t)backdrop);
         t.drawRoundRect(px, plateTop, pw, plateH, 5, Theme::VAPOR_PURPLE);
     }
-    if (running) t.fillRect(px, plateTop, pw, plateH, Theme::BG);   // over the box, on a plain ground
+    if (running) Paint::rect(t, px, plateTop, pw, plateH, Theme::BG);   // over the box, on a plain ground
     // Over a backdrop the date keeps a dark strip behind it; the digits get
     // an outline of their own below.
     // Again: the rain draws its glyphs at size 1 and leaves it there, which
@@ -672,12 +673,12 @@ void uiDeskTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool adva
             const int lean = bangers ? (int)(3.0f * k + 0.5f) : 0;
             const int cx0 = x + (colonW - dot) / 2;
             if (backdrop && blink) {
-                t.fillRect(cx0 + lean - 2, y + dh / 3 - dot / 2 - 2, dot + 4, dot + 4, Theme::BG);
-                t.fillRect(cx0 - 2, y + 2 * dh / 3 - dot / 2 - 2, dot + 4, dot + 4, Theme::BG);
+                Paint::rect(t, cx0 + lean - 2, y + dh / 3 - dot / 2 - 2, dot + 4, dot + 4, Theme::BG);
+                Paint::rect(t, cx0 - 2, y + 2 * dh / 3 - dot / 2 - 2, dot + 4, dot + 4, Theme::BG);
             }
             if (blink) {
-                t.fillRect(cx0 + lean, y + dh / 3 - dot / 2, dot, dot, on);
-                t.fillRect(cx0, y + 2 * dh / 3 - dot / 2, dot, dot, on);
+                Paint::rect(t, cx0 + lean, y + dh / 3 - dot / 2, dot, dot, on);
+                Paint::rect(t, cx0, y + 2 * dh / 3 - dot / 2, dot, dot, on);
             }
             x += colonW;
         }
@@ -712,7 +713,7 @@ void uiDeskTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool adva
         const int fill = (int)((uint64_t)bw * (total - left) / total);
         const uint16_t c = s_timer == Timer::FOCUS ? Theme::AMBER : Theme::GREEN;
         t.drawRect(20, y + dh + 6, bw, 5, c);
-        if (fill > 0) t.fillRect(21, y + dh + 7, fill > bw - 2 ? bw - 2 : fill, 3, c);
+        if (fill > 0) Paint::rect(t, 21, y + dh + 7, fill > bw - 2 ? bw - 2 : fill, 3, c);
     }
 
     // Squachy, in whatever is left. His bubble rises 16 px above topY

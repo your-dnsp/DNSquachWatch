@@ -1,3 +1,4 @@
+#include "paint.h"
 // SquachWatch-CYD — the SquachMesh message screen. See include/ui_meshcompose.h.
 #include "ui_meshcompose.h"
 
@@ -141,37 +142,37 @@ void drawEmoteIcon(TFT_eSPI& t, uint8_t e, int cx, int cy) {
     switch ((MeshMsg::Emote)e) {
     case MeshMsg::Emote::WAVE:                          // an open hand, and the motion
         t.fillRoundRect(cx - 5, cy - 1, 10, 8, 2, Y);
-        t.fillRect(cx - 5, cy - 5, 2, 5, Y);
-        t.fillRect(cx - 2, cy - 7, 2, 7, Y);
-        t.fillRect(cx + 1, cy - 7, 2, 7, Y);
-        t.fillRect(cx + 4, cy - 5, 2, 5, Y);
-        t.fillRect(cx - 8, cy + 1, 3, 2, Y);
-        t.drawFastVLine(cx + 8, cy - 6, 3, W);
-        t.drawFastVLine(cx + 10, cy - 3, 3, W);
+        Paint::rect(t, cx - 5, cy - 5, 2, 5, Y);
+        Paint::rect(t, cx - 2, cy - 7, 2, 7, Y);
+        Paint::rect(t, cx + 1, cy - 7, 2, 7, Y);
+        Paint::rect(t, cx + 4, cy - 5, 2, 5, Y);
+        Paint::rect(t, cx - 8, cy + 1, 3, 2, Y);
+        Paint::vertical(t, cx + 8, cy - 6, 3, W);
+        Paint::vertical(t, cx + 10, cy - 3, 3, W);
         break;
     case MeshMsg::Emote::HIGH_FIVE:                     // two hands meeting, and the spark
         t.fillRoundRect(cx - 10, cy - 1, 7, 7, 2, Y);
-        t.fillRect(cx - 10, cy - 5, 7, 4, Y);
+        Paint::rect(t, cx - 10, cy - 5, 7, 4, Y);
         t.fillRoundRect(cx + 3, cy - 1, 7, 7, 2, Y);
-        t.fillRect(cx + 3, cy - 5, 7, 4, Y);
-        t.drawFastVLine(cx, cy - 9, 5, W);
-        t.drawFastHLine(cx - 2, cy - 7, 5, W);
+        Paint::rect(t, cx + 3, cy - 5, 7, 4, Y);
+        Paint::vertical(t, cx, cy - 9, 5, W);
+        Paint::horizontal(t, cx - 2, cy - 7, 5, W);
         break;
     case MeshMsg::Emote::DANCE:                         // a note
         t.fillCircle(cx - 3, cy + 4, 3, P);
-        t.fillRect(cx - 1, cy - 7, 2, 11, P);
-        t.fillRect(cx + 1, cy - 7, 4, 2, P);
-        t.fillRect(cx + 3, cy - 5, 2, 3, P);
+        Paint::rect(t, cx - 1, cy - 7, 2, 11, P);
+        Paint::rect(t, cx + 1, cy - 7, 4, 2, P);
+        Paint::rect(t, cx + 3, cy - 5, 2, 3, P);
         break;
     case MeshMsg::Emote::RPS:                           // one of each
         t.fillCircle(cx - 7, cy + 2, 3, Theme::W95_LIGHT);
-        t.fillRect(cx - 2, cy - 4, 5, 8, W);
+        Paint::rect(t, cx - 2, cy - 4, 5, 8, W);
         for (int i = 0; i < 5; i++) {
             t.drawPixel(cx + 5 + i, cy - 4 + i, W);
             t.drawPixel(cx + 9 - i, cy - 4 + i, W);
         }
-        t.fillRect(cx + 4, cy + 1, 2, 2, P);
-        t.fillRect(cx + 9, cy + 1, 2, 2, P);
+        Paint::rect(t, cx + 4, cy + 1, 2, 2, P);
+        Paint::rect(t, cx + 9, cy + 1, 2, 2, P);
         break;
     case MeshMsg::Emote::SNOWBALL:
         t.fillCircle(cx, cy, 6, Theme::W95_SHADOW);
@@ -179,24 +180,24 @@ void drawEmoteIcon(TFT_eSPI& t, uint8_t e, int cx, int cy) {
         break;
     case MeshMsg::Emote::BOO:                           // a ghost
         t.fillCircle(cx, cy - 2, 6, W);
-        t.fillRect(cx - 6, cy - 2, 13, 8, W);
-        for (int i = 0; i < 3; i++) t.fillRect(cx - 4 + i * 4, cy + 5, 2, 1, K);
-        t.fillRect(cx - 3, cy - 4, 2, 3, K);
-        t.fillRect(cx + 2, cy - 4, 2, 3, K);
-        t.fillRect(cx - 1, cy + 1, 3, 2, K);
+        Paint::rect(t, cx - 6, cy - 2, 13, 8, W);
+        for (int i = 0; i < 3; i++) Paint::rect(t, cx - 4 + i * 4, cy + 5, 2, 1, K);
+        Paint::rect(t, cx - 3, cy - 4, 2, 3, K);
+        Paint::rect(t, cx + 2, cy - 4, 2, 3, K);
+        Paint::rect(t, cx - 1, cy + 1, 3, 2, K);
         break;
     case MeshMsg::Emote::FIST_BUMP:                     // two fists, meeting
         t.fillRoundRect(cx - 11, cy - 3, 8, 7, 2, Y);
         t.fillRoundRect(cx + 3, cy - 3, 8, 7, 2, Y);
-        t.drawFastVLine(cx, cy - 8, 4, W);
-        t.drawLine(cx - 4, cy - 7, cx - 2, cy - 5, W);
-        t.drawLine(cx + 4, cy - 7, cx + 2, cy - 5, W);
+        Paint::vertical(t, cx, cy - 8, 4, W);
+        Paint::line(t, cx - 4, cy - 7, cx - 2, cy - 5, W);
+        Paint::line(t, cx + 4, cy - 7, cx + 2, cy - 5, W);
         break;
     case MeshMsg::Emote::HANDSHAKE:                     // hands clasped, two cuffs
         t.fillRoundRect(cx - 8, cy - 3, 16, 7, 3, Y);
-        t.drawFastVLine(cx - 1, cy - 3, 7, K);
-        t.fillRect(cx - 12, cy - 4, 4, 9, Theme::CYAN);
-        t.fillRect(cx + 8, cy - 4, 4, 9, P);
+        Paint::vertical(t, cx - 1, cy - 3, 7, K);
+        Paint::rect(t, cx - 12, cy - 4, 4, 9, Theme::CYAN);
+        Paint::rect(t, cx + 8, cy - 4, 4, 9, P);
         break;
     case MeshMsg::Emote::SALUTE:                        // two chevrons
         for (int i = 0; i < 2; i++) {
@@ -205,9 +206,9 @@ void drawEmoteIcon(TFT_eSPI& t, uint8_t e, int cx, int cy) {
         }
         break;
     case MeshMsg::Emote::BOW:                           // a top hat, doffed
-        t.fillRect(cx - 7, cy + 3, 14, 2, P);
-        t.fillRect(cx - 4, cy - 6, 8, 9, P);
-        t.fillRect(cx - 4, cy, 8, 2, Y);
+        Paint::rect(t, cx - 7, cy + 3, 14, 2, P);
+        Paint::rect(t, cx - 4, cy - 6, 8, 9, P);
+        Paint::rect(t, cx - 4, cy, 8, 2, Y);
         break;
     case MeshMsg::Emote::HUG:                           // arms round a heart
         heart(t, cx, cy, 3, P);
@@ -226,7 +227,7 @@ void drawEmoteIcon(TFT_eSPI& t, uint8_t e, int cx, int cy) {
         t.fillCircle(cx + 4, cy + 4, 1, Theme::BLACK);
         break;
     case MeshMsg::Emote::ARM_WRESTLE:                   // a flexed arm
-        t.fillRect(cx - 9, cy + 1, 12, 5, Y);
+        Paint::rect(t, cx - 9, cy + 1, 12, 5, Y);
         t.fillCircle(cx + 3, cy - 2, 5, Y);
         t.fillCircle(cx + 4, cy - 7, 3, Y);
         break;
@@ -239,8 +240,8 @@ void drawEmoteIcon(TFT_eSPI& t, uint8_t e, int cx, int cy) {
         t.fillEllipse(cx, cy + 2, 8, 5, G);
         t.fillCircle(cx - 4, cy - 3, 3, G);
         t.fillCircle(cx + 4, cy - 3, 3, G);
-        t.fillRect(cx - 5, cy - 4, 2, 2, K);
-        t.fillRect(cx + 3, cy - 4, 2, 2, K);
+        Paint::rect(t, cx - 5, cy - 4, 2, 2, K);
+        Paint::rect(t, cx + 3, cy - 4, 2, 2, K);
         break;
     }
     case MeshMsg::Emote::PIE:
@@ -251,47 +252,47 @@ void drawEmoteIcon(TFT_eSPI& t, uint8_t e, int cx, int cy) {
     case MeshMsg::Emote::BALLOON:
         t.fillCircle(cx, cy - 2, 6, Theme::VAPOR_BLUE);
         t.fillCircle(cx - 2, cy - 4, 1, W);
-        t.drawLine(cx, cy + 4, cx + 2, cy + 8, W);
+        Paint::line(t, cx, cy + 4, cx + 2, cy + 8, W);
         break;
     case MeshMsg::Emote::PLANE:
         t.fillTriangle(cx + 9, cy - 4, cx - 8, cy - 1, cx - 3, cy + 5, W);
-        t.drawLine(cx + 9, cy - 4, cx - 3, cy + 1, Theme::W95_SHADOW);
+        Paint::line(t, cx + 9, cy - 4, cx - 3, cy + 1, Theme::W95_SHADOW);
         break;
     case MeshMsg::Emote::PILLOW:
         t.fillRoundRect(cx - 9, cy - 5, 18, 11, 4, W);
         t.drawRoundRect(cx - 9, cy - 5, 18, 11, 4, Theme::W95_SHADOW);
         break;
     case MeshMsg::Emote::GIFT:
-        t.fillRect(cx - 7, cy - 5, 14, 12, P);
-        t.fillRect(cx - 1, cy - 5, 2, 12, Y);
-        t.fillRect(cx - 7, cy, 14, 2, Y);
+        Paint::rect(t, cx - 7, cy - 5, 14, 12, P);
+        Paint::rect(t, cx - 1, cy - 5, 2, 12, Y);
+        Paint::rect(t, cx - 7, cy, 14, 2, Y);
         t.fillCircle(cx - 3, cy - 7, 2, Y);
         t.fillCircle(cx + 3, cy - 7, 2, Y);
         break;
     case MeshMsg::Emote::SNACK:                         // a slice
         t.fillTriangle(cx - 7, cy - 6, cx + 7, cy - 6, cx, cy + 8, Y);
-        t.fillRect(cx - 7, cy - 8, 14, 3, Theme::AMBER);
+        Paint::rect(t, cx - 7, cy - 8, 14, 3, Theme::AMBER);
         t.fillCircle(cx - 2, cy - 2, 1, Theme::RED);
         t.fillCircle(cx + 2, cy + 1, 1, Theme::RED);
         break;
     case MeshMsg::Emote::CHEERS:                        // two mugs
         for (int i = 0; i < 2; i++) {
             const int x = cx - 9 + i * 11;
-            t.fillRect(x, cy - 3, 7, 9, Theme::AMBER);
-            t.fillRect(x, cy - 5, 7, 3, W);
+            Paint::rect(t, x, cy - 3, 7, 9, Theme::AMBER);
+            Paint::rect(t, x, cy - 5, 7, 3, W);
         }
-        t.drawFastVLine(cx, cy - 9, 3, W);
+        Paint::vertical(t, cx, cy - 9, 3, W);
         break;
     case MeshMsg::Emote::CONFETTI: {
         const uint16_t c[4] = { P, Theme::CYAN, Y, Theme::GREEN };
         static const int8_t px[8] = { -8, -3, 3, 8, -6, 0, 6, -1 }, py[8] = { -6, -8, -5, -7, 1, -1, 2, 6 };
-        for (int i = 0; i < 8; i++) t.fillRect(cx + px[i], cy + py[i], 3, 2, c[i % 4]);
+        for (int i = 0; i < 8; i++) Paint::rect(t, cx + px[i], cy + py[i], 3, 2, c[i % 4]);
         break;
     }
     case MeshMsg::Emote::FIREWORKS:
         for (int i = 0; i < 8; i++) {
             const float a = (float)i * 0.785398f;
-            t.drawLine(cx + (int)(cosf(a) * 3), cy + (int)(sinf(a) * 3),
+            Paint::line(t, cx + (int)(cosf(a) * 3), cy + (int)(sinf(a) * 3),
                        cx + (int)(cosf(a) * 8), cy + (int)(sinf(a) * 8), (i & 1) ? P : Y);
         }
         break;
@@ -300,36 +301,36 @@ void drawEmoteIcon(TFT_eSPI& t, uint8_t e, int cx, int cy) {
         break;
     case MeshMsg::Emote::LAUGH:
         t.fillCircle(cx, cy, 7, Y);
-        t.drawLine(cx - 4, cy - 2, cx - 2, cy - 4, K);
-        t.drawLine(cx + 4, cy - 2, cx + 2, cy - 4, K);
+        Paint::line(t, cx - 4, cy - 2, cx - 2, cy - 4, K);
+        Paint::line(t, cx + 4, cy - 2, cx + 2, cy - 4, K);
         t.fillEllipse(cx, cy + 3, 4, 2, K);
         break;
     case MeshMsg::Emote::SAD:
         t.fillCircle(cx, cy, 7, Y);
-        t.fillRect(cx - 3, cy - 3, 2, 2, K);
-        t.fillRect(cx + 2, cy - 3, 2, 2, K);
-        t.drawLine(cx - 3, cy + 4, cx, cy + 2, K);
-        t.drawLine(cx, cy + 2, cx + 3, cy + 4, K);
+        Paint::rect(t, cx - 3, cy - 3, 2, 2, K);
+        Paint::rect(t, cx + 2, cy - 3, 2, 2, K);
+        Paint::line(t, cx - 3, cy + 4, cx, cy + 2, K);
+        Paint::line(t, cx, cy + 2, cx + 3, cy + 4, K);
         t.fillCircle(cx - 3, cy + 1, 1, Theme::CYAN);
         break;
     case MeshMsg::Emote::GRR:
         t.fillCircle(cx, cy, 7, Theme::RED);
         t.drawWideLine(cx - 5, cy - 4, cx - 1, cy - 2, 2, K);
         t.drawWideLine(cx + 5, cy - 4, cx + 1, cy - 2, 2, K);
-        t.fillRect(cx - 3, cy + 2, 7, 2, W);
+        Paint::rect(t, cx - 3, cy + 2, 7, 2, W);
         break;
     case MeshMsg::Emote::SLEEPY:                        // Zz
-        t.drawLine(cx - 7, cy - 5, cx + 1, cy - 5, Theme::CYAN);
-        t.drawLine(cx + 1, cy - 5, cx - 7, cy + 3, Theme::CYAN);
-        t.drawLine(cx - 7, cy + 3, cx + 1, cy + 3, Theme::CYAN);
-        t.drawLine(cx + 3, cy, cx + 8, cy, Theme::CYAN);
-        t.drawLine(cx + 8, cy, cx + 3, cy + 5, Theme::CYAN);
-        t.drawLine(cx + 3, cy + 5, cx + 8, cy + 5, Theme::CYAN);
+        Paint::line(t, cx - 7, cy - 5, cx + 1, cy - 5, Theme::CYAN);
+        Paint::line(t, cx + 1, cy - 5, cx - 7, cy + 3, Theme::CYAN);
+        Paint::line(t, cx - 7, cy + 3, cx + 1, cy + 3, Theme::CYAN);
+        Paint::line(t, cx + 3, cy, cx + 8, cy, Theme::CYAN);
+        Paint::line(t, cx + 8, cy, cx + 3, cy + 5, Theme::CYAN);
+        Paint::line(t, cx + 3, cy + 5, cx + 8, cy + 5, Theme::CYAN);
         break;
     case MeshMsg::Emote::TINFOIL:
         t.fillTriangle(cx - 8, cy + 6, cx + 8, cy + 6, cx + 2, cy - 8, Theme::W95_LIGHT);
-        t.drawLine(cx - 3, cy + 3, cx + 1, cy - 4, W);
-        t.drawLine(cx + 4, cy + 4, cx + 2, cy - 1, Theme::W95_SHADOW);
+        Paint::line(t, cx - 3, cy + 3, cx + 1, cy - 4, W);
+        Paint::line(t, cx + 4, cy + 4, cx + 2, cy - 1, Theme::W95_SHADOW);
         break;
     case MeshMsg::Emote::CAMERA:
         t.fillRoundRect(cx - 8, cy - 5, 16, 11, 2, Theme::W95_LIGHT);
@@ -339,10 +340,10 @@ void drawEmoteIcon(TFT_eSPI& t, uint8_t e, int cx, int cy) {
     case MeshMsg::Emote::SPOTTED:                       // wide eyes, and a "!"
         t.fillEllipse(cx - 5, cy, 3, 4, W);
         t.fillEllipse(cx + 3, cy, 3, 4, W);
-        t.fillRect(cx - 5, cy, 2, 2, K);
-        t.fillRect(cx + 3, cy, 2, 2, K);
-        t.fillRect(cx + 9, cy - 5, 2, 6, Y);
-        t.fillRect(cx + 9, cy + 3, 2, 2, Y);
+        Paint::rect(t, cx - 5, cy, 2, 2, K);
+        Paint::rect(t, cx + 3, cy, 2, 2, K);
+        Paint::rect(t, cx + 9, cy - 5, 2, 6, Y);
+        Paint::rect(t, cx + 9, cy + 3, 2, 2, Y);
         break;
     case MeshMsg::Emote::HOWL:                          // a crescent moon
         t.fillCircle(cx, cy, 7, Y);
@@ -350,7 +351,7 @@ void drawEmoteIcon(TFT_eSPI& t, uint8_t e, int cx, int cy) {
         break;
     case MeshMsg::Emote::SELFIE:                        // a phone
         t.fillRoundRect(cx - 5, cy - 8, 11, 17, 2, Theme::W95_LIGHT);
-        t.fillRect(cx - 3, cy - 6, 7, 11, Theme::CYAN);
+        Paint::rect(t, cx - 3, cy - 6, 7, 11, Theme::CYAN);
         t.fillCircle(cx, cy + 7, 1, K);
         break;
     default: break;
@@ -370,7 +371,7 @@ ComposeHit sendEmoteNow(MeshMsg::Emote e, uint32_t now, bool (*sent)(MeshTalk::S
 } // namespace
 
 void uiMeshComposeInit(TFT_eSPI& t) {
-    t.fillRect(0, 0, t.width(), t.height(), Theme::BG);
+    Paint::rect(t, 0, 0, t.width(), t.height(), Theme::BG);
     s_lineTab = 0;
     s_status  = nullptr;
     s_sel     = -1;
@@ -460,7 +461,7 @@ void uiMeshComposeTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bo
         // The whole message, large, where the lines were -- read once more
         // before it goes, which is the point of asking.
         const int px = 4, py = y0, pw = w - 8, ph = (h - BHof(t) - 6 - 16) - y0;
-        t.fillRect(px, py, pw, ph, Theme::BG);
+        Paint::rect(t, px, py, pw, ph, Theme::BG);
         t.drawRect(px, py, pw, ph, Theme::VAPOR_PINK);
         t.setTextColor(Theme::W95_LIGHT, Theme::BG);
         t.setCursor(px + 6, py + 5);
@@ -483,7 +484,7 @@ void uiMeshComposeTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bo
             const int x = 4 + i * (tw + 3);
             const bool on = i == s_tab;
             s_tabRect[i] = { (int16_t)x, (int16_t)y0, (int16_t)tw, (int16_t)TH };
-            t.fillRect(x, y0, tw, TH, on ? Theme::PURPLE : Theme::BG);
+            Paint::rect(t, x, y0, tw, TH, on ? Theme::PURPLE : Theme::BG);
             t.drawRect(x, y0, tw, TH, on ? Theme::VAPOR_PINK : Theme::W95_SHADOW);
             const char* nm = EmoteScript::TAB_NAME[i];
             t.setTextColor(on ? Theme::labelOn(Theme::PURPLE) : Theme::W95_LIGHT, on ? Theme::PURPLE : Theme::BG);
@@ -503,7 +504,7 @@ void uiMeshComposeTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bo
             if (e >= MeshMsg::Emote::COUNT) { s_emoteRect[i] = { 0, 0, 0, 0 }; continue; }
             const int x = 4 + (i % ecols) * (ew + 6), y = ty0 + (i / ecols) * (eh + 5);
             s_emoteRect[i] = { (int16_t)x, (int16_t)y, (int16_t)ew, (int16_t)eh };
-            t.fillRect(x, y, ew, eh, Theme::BG);
+            Paint::rect(t, x, y, ew, eh, Theme::BG);
             t.drawRect(x, y, ew, eh, Theme::VAPOR_YELLOW);
             drawEmoteIcon(t, (uint8_t)e, x + 15, y + eh / 2);
             const char* sub = EmoteScript::sub(e);
@@ -531,7 +532,7 @@ void uiMeshComposeTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bo
             s_lineRect[s_lineN] = { (int16_t)x, (int16_t)y, (int16_t)cw, (int16_t)ch };
             s_lineIdx[s_lineN]  = (uint8_t)i;
             s_lineN++;
-            t.fillRect(x, y, cw, ch, Theme::BG);
+            Paint::rect(t, x, y, cw, ch, Theme::BG);
             t.drawRect(x, y, cw, ch, Theme::VAPOR_YELLOW);
             t.setTextSize(Theme::uiTextSize(t, 1));
             t.setTextColor(Theme::WHITE, Theme::BG);
@@ -550,7 +551,7 @@ void uiMeshComposeTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bo
             const int x = 4 + i * (ltw + 3);
             const bool on = i == s_lineTab;
             s_lineTabRect[i] = { (int16_t)x, (int16_t)y0, (int16_t)ltw, (int16_t)LTH };
-            t.fillRect(x, y0, ltw, LTH, on ? Theme::PURPLE : Theme::BG);
+            Paint::rect(t, x, y0, ltw, LTH, on ? Theme::PURPLE : Theme::BG);
             t.drawRect(x, y0, ltw, LTH, on ? Theme::VAPOR_PINK : Theme::W95_SHADOW);
             const char* nm = MeshMsg::CANNED_TAB_NAME[i];
             t.setTextColor(on ? Theme::labelOn(Theme::PURPLE) : Theme::W95_LIGHT, on ? Theme::PURPLE : Theme::BG);
@@ -568,7 +569,7 @@ void uiMeshComposeTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bo
             s_lineN++;
             const bool sel = idx == s_sel;
             const uint16_t bg = sel ? Theme::PURPLE : Theme::BG;
-            t.fillRect(x, y, cw, ch, bg);
+            Paint::rect(t, x, y, cw, ch, bg);
             t.drawRect(x, y, cw, ch, sel ? Theme::VAPOR_PINK : Theme::CYAN);
             t.setTextSize(Theme::uiTextSize(t, 1));
             t.setTextColor(sel ? Theme::labelOn(bg) : Theme::WHITE, bg);

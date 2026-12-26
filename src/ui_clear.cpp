@@ -1,3 +1,4 @@
+#include "paint.h"
 #include "extended_text.h"
 #include "model_units.h"
 #include "alert_snooze.h"
@@ -1262,7 +1263,7 @@ static void drawSpark(TFT_eSPI& t, int x, int y, float k, float scale) {
     for (int i = 0; i < 8; i++) {
         const float a = (float)i * 0.78539816f;
         const float cx = cosf(a), sy = sinf(a);
-        t.drawLine(x + (int)(cx * r0), y + (int)(sy * r0), x + (int)(cx * r1), y + (int)(sy * r1),
+        Paint::line(t, x + (int)(cx * r0), y + (int)(sy * r0), x + (int)(cx * r1), y + (int)(sy * r1),
                    (i % 2) ? Theme::WHITE : Theme::VAPOR_YELLOW);
     }
     t.fillCircle(x, y, (int)(2.0f * scale) + 1, Theme::WHITE);
@@ -1275,12 +1276,12 @@ static void drawRps(TFT_eSPI& t, int x, int y, uint8_t kind, float s) {
     if (kind == 0) {                                  // rock: a fist
         t.fillCircle(x, y, u + 1, Theme::W95_SHADOW);
         t.fillCircle(x, y, u, Theme::W95_LIGHT);
-        t.drawFastHLine(x - u / 2, y - u / 3, u, Theme::W95_SHADOW);
+        Paint::horizontal(t, x - u / 2, y - u / 3, u, Theme::W95_SHADOW);
     } else if (kind == 1) {                           // paper: a sheet
-        t.fillRect(x - u - 1, y - u - 3, 2 * u + 2, 2 * u + 6, Theme::W95_SHADOW);
-        t.fillRect(x - u, y - u - 2, 2 * u, 2 * u + 4, Theme::WHITE);
+        Paint::rect(t, x - u - 1, y - u - 3, 2 * u + 2, 2 * u + 6, Theme::W95_SHADOW);
+        Paint::rect(t, x - u, y - u - 2, 2 * u, 2 * u + 4, Theme::WHITE);
         for (int i = 0; i < 3; i++)
-            t.drawFastHLine(x - u + 2, y - u + 1 + i * (u / 2 + 1), 2 * u - 4, Theme::W95_SHADOW);
+            Paint::horizontal(t, x - u + 2, y - u + 1 + i * (u / 2 + 1), 2 * u - 4, Theme::W95_SHADOW);
     } else {                                          // scissors: two blades crossed
         t.drawWideLine(x - u, y - u - 2, x + u / 2, y + u / 2, 2, Theme::WHITE);
         t.drawWideLine(x + u, y - u - 2, x - u / 2, y + u / 2, 2, Theme::WHITE);
@@ -1317,22 +1318,22 @@ static void fxObj(TFT_eSPI& t, EmoteScript::Obj o, int x, int y, float s, int di
         break;
     case EmoteScript::Obj::PLANE:
         t.fillTriangle(x + dir * scaled_U_s[1] /* U(7) */, y, x - dir * scaled_U_s[7] /* U(5) */, y - scaled_U_s[2] /* U(3) */, x - dir * scaled_U_s[7] /* U(5) */, y + scaled_U_s[2] /* U(3) */, Theme::WHITE);
-        t.drawLine(x + dir * scaled_U_s[1] /* U(7) */, y, x - dir * scaled_U_s[7] /* U(5) */, y + scaled_U_s[6] /* U(1) */, Theme::W95_SHADOW);
+        Paint::line(t, x + dir * scaled_U_s[1] /* U(7) */, y, x - dir * scaled_U_s[7] /* U(5) */, y + scaled_U_s[6] /* U(1) */, Theme::W95_SHADOW);
         break;
     case EmoteScript::Obj::PILLOW:
         t.fillRoundRect(x - scaled_U_s[1] /* U(7) */, y - scaled_U_s[8] /* U(4) */, scaled_U_s[9] /* U(14) */, scaled_U_s[10] /* U(9) */, scaled_U_s[2] /* U(3) */, Theme::W95_SHADOW);
         t.fillRoundRect(x - scaled_U_s[3] /* U(6) */, y - scaled_U_s[8] /* U(4) */, scaled_U_s[11] /* U(12) */, scaled_U_s[12] /* U(8) */, scaled_U_s[2] /* U(3) */, Theme::WHITE);
         break;
     case EmoteScript::Obj::GIFT:
-        t.fillRect(x - scaled_U_s[7] /* U(5) */, y - scaled_U_s[8] /* U(4) */, scaled_U_s[13] /* U(10) */, scaled_U_s[10] /* U(9) */, Theme::VAPOR_PINK);
-        t.fillRect(x - scaled_U_s[6] /* U(1) */, y - scaled_U_s[8] /* U(4) */, scaled_U_s[0] /* U(2) */, scaled_U_s[10] /* U(9) */, Theme::VAPOR_YELLOW);
-        t.fillRect(x - scaled_U_s[7] /* U(5) */, y - scaled_U_s[6] /* U(1) */, scaled_U_s[13] /* U(10) */, scaled_U_s[0] /* U(2) */, Theme::VAPOR_YELLOW);
+        Paint::rect(t, x - scaled_U_s[7] /* U(5) */, y - scaled_U_s[8] /* U(4) */, scaled_U_s[13] /* U(10) */, scaled_U_s[10] /* U(9) */, Theme::VAPOR_PINK);
+        Paint::rect(t, x - scaled_U_s[6] /* U(1) */, y - scaled_U_s[8] /* U(4) */, scaled_U_s[0] /* U(2) */, scaled_U_s[10] /* U(9) */, Theme::VAPOR_YELLOW);
+        Paint::rect(t, x - scaled_U_s[7] /* U(5) */, y - scaled_U_s[6] /* U(1) */, scaled_U_s[13] /* U(10) */, scaled_U_s[0] /* U(2) */, Theme::VAPOR_YELLOW);
         t.fillCircle(x - scaled_U_s[0] /* U(2) */, y - scaled_U_s[7] /* U(5) */, scaled_U_s[4] /* U(1.5f) */, Theme::VAPOR_YELLOW);
         t.fillCircle(x + scaled_U_s[0] /* U(2) */, y - scaled_U_s[7] /* U(5) */, scaled_U_s[4] /* U(1.5f) */, Theme::VAPOR_YELLOW);
         break;
     case EmoteScript::Obj::PIZZA:
         t.fillTriangle(x - scaled_U_s[7] /* U(5) */, y - scaled_U_s[8] /* U(4) */, x + scaled_U_s[7] /* U(5) */, y - scaled_U_s[8] /* U(4) */, x, y + scaled_U_s[3] /* U(6) */, Theme::VAPOR_YELLOW);
-        t.fillRect(x - scaled_U_s[7] /* U(5) */, y - scaled_U_s[7] /* U(5) */, scaled_U_s[13] /* U(10) */, scaled_U_s[0] /* U(2) */, Theme::AMBER);
+        Paint::rect(t, x - scaled_U_s[7] /* U(5) */, y - scaled_U_s[7] /* U(5) */, scaled_U_s[13] /* U(10) */, scaled_U_s[0] /* U(2) */, Theme::AMBER);
         t.fillCircle(x - scaled_U_s[6] /* U(1) */, y - scaled_U_s[6] /* U(1) */, scaled_U_s[6] /* U(1) */, Theme::RED);
         t.fillCircle(x + scaled_U_s[0] /* U(2) */, y + scaled_U_s[6] /* U(1) */, scaled_U_s[6] /* U(1) */, Theme::RED);
         break;
@@ -1352,10 +1353,10 @@ static void fxDie(TFT_eSPI& t, int x, int y, uint8_t v, float s) {
 
 // A small five-pointed star, for BONK: a plus and an X.
 static void fxStar(TFT_eSPI& t, int x, int y, int r, uint16_t c) {
-    t.drawFastHLine(x - r, y, 2 * r + 1, c);
-    t.drawFastVLine(x, y - r, 2 * r + 1, c);
-    t.drawLine(x - r + 1, y - r + 1, x + r - 1, y + r - 1, c);
-    t.drawLine(x - r + 1, y + r - 1, x + r - 1, y - r + 1, c);
+    Paint::horizontal(t, x - r, y, 2 * r + 1, c);
+    Paint::vertical(t, x, y - r, 2 * r + 1, c);
+    Paint::line(t, x - r + 1, y - r + 1, x + r - 1, y + r - 1, c);
+    Paint::line(t, x - r + 1, y + r - 1, x + r - 1, y - r + 1, c);
 }
 
 // The guest's head bobs -- drawWaving() does it off the clock -- and a hat that
@@ -1439,12 +1440,12 @@ static void drawScriptFx(TFT_eSPI& t, uint32_t now, int hx, int gx, int headTop,
                 // Out, then drifting down and swaying.
                 const int fx = tx + (int)(cosf(a) * (float)U(8 + 10.0f * q)) + (int)(sinf(q * 9.0f + i) * scaled_U_gs[6] /* U(3) */);
                 const int fy = ty + (int)(sinf(a) * scaled_U_gs[13] /* U(6) */) + (int)(q * scaled_U_gs[0] /* U(30) */);
-                t.drawLine(fx - scaled_U_gs[12] /* U(2) */, fy, fx + scaled_U_gs[12] /* U(2) */, fy - scaled_U_gs[15] /* U(1) */, Theme::WHITE);
+                Paint::line(t, fx - scaled_U_gs[12] /* U(2) */, fy, fx + scaled_U_gs[12] /* U(2) */, fy - scaled_U_gs[15] /* U(1) */, Theme::WHITE);
             } else {
                 const float r = (float)scaled_U_gs[4] /* U(4) */ + q * (float)scaled_U_gs[16] /* U(16) */;
                 const int px = tx + (int)(cosf(a) * r);
                 const int py = ty + (int)(sinf(a) * r) + (kind == Burst::SPLASH ? (int)(q * q * scaled_U_gs[17] /* U(14) */) : 0);
-                if (kind == Burst::CONFETTI) t.fillRect(px, py, scaled_U_gs[12] /* U(2) */ + 1, scaled_U_gs[15] /* U(1) */ + 1, CONF[i % 5]);
+                if (kind == Burst::CONFETTI) Paint::rect(t, px, py, scaled_U_gs[12] /* U(2) */ + 1, scaled_U_gs[15] /* U(1) */ + 1, CONF[i % 5]);
                 else t.fillCircle(px, py, 1 + (int)gs, kind == Burst::SPLASH ? Theme::VAPOR_BLUE : Theme::WHITE);
             }
         }
@@ -1481,10 +1482,10 @@ static void drawScriptFx(TFT_eSPI& t, uint32_t now, int hx, int gx, int headTop,
         // Down to his feet and no further: the counters start right below.
         const int y0 = headTop - scaled_U_gs[11] /* U(10) */, y1 = headTop + scaled_U_gs[20] /* U(58) */;
         if (arg == 0 && be < 160) {
-            t.fillRect(x0, y0, x1 - x0, y1 - y0, Theme::WHITE);        // the flash
+            Paint::rect(t, x0, y0, x1 - x0, y1 - y0, Theme::WHITE);        // the flash
         } else if ((arg == 1 && be < 700) || (arg == 0 && be >= 250)) {
             for (int j = 0; j < 3; j++) t.drawRect(x0 + j, y0 + j, x1 - x0 - 2 * j, y1 - y0 - 2 * j, Theme::WHITE);
-            t.fillRect(x0, y1 - scaled_U_gs[4] /* U(4) */, x1 - x0, scaled_U_gs[4] /* U(4) */, Theme::WHITE);    // the photo's bottom edge
+            Paint::rect(t, x0, y1 - scaled_U_gs[4] /* U(4) */, x1 - x0, scaled_U_gs[4] /* U(4) */, Theme::WHITE);    // the photo's bottom edge
         }
         break;
     }
@@ -1494,16 +1495,16 @@ static void drawScriptFx(TFT_eSPI& t, uint32_t now, int hx, int gx, int headTop,
             const bool host = (who == 0) == s_scriptAHost;
             const int x = host ? hx : gx, top = headTop + (host ? 0 : guestBob(now, gs));
             t.fillTriangle(x - scaled_U_gs[21] /* U(13) */, top + scaled_U_gs[6] /* U(3) */, x + scaled_U_gs[21] /* U(13) */, top + scaled_U_gs[6] /* U(3) */, x + scaled_U_gs[6] /* U(3) */, top - scaled_U_gs[16] /* U(16) */, Theme::W95_LIGHT);
-            t.drawLine(x - scaled_U_gs[13] /* U(6) */, top, x + scaled_U_gs[15] /* U(1) */, top - scaled_U_gs[11] /* U(10) */, Theme::WHITE);
-            t.drawLine(x + scaled_U_gs[8] /* U(5) */, top + scaled_U_gs[15] /* U(1) */, x + scaled_U_gs[15] /* U(1) */, top - scaled_U_gs[13] /* U(6) */, Theme::W95_SHADOW);
-            t.drawFastHLine(x - scaled_U_gs[2] /* U(12) */, top + scaled_U_gs[6] /* U(3) */, scaled_U_gs[22] /* U(24) */, Theme::W95_SHADOW);
+            Paint::line(t, x - scaled_U_gs[13] /* U(6) */, top, x + scaled_U_gs[15] /* U(1) */, top - scaled_U_gs[11] /* U(10) */, Theme::WHITE);
+            Paint::line(t, x + scaled_U_gs[8] /* U(5) */, top + scaled_U_gs[15] /* U(1) */, x + scaled_U_gs[15] /* U(1) */, top - scaled_U_gs[13] /* U(6) */, Theme::W95_SHADOW);
+            Paint::horizontal(t, x - scaled_U_gs[2] /* U(12) */, top + scaled_U_gs[6] /* U(3) */, scaled_U_gs[22] /* U(24) */, Theme::W95_SHADOW);
         }
         break;
     case Fx::CAMERA: {
         // Up between their heads, clear of the host's bubble in the top row.
         int y = headTop - scaled_U_gs[13] /* U(6) */;
         if (y < 30) y = 30;
-        t.drawFastVLine(midX, y - scaled_U_gs[2] /* U(12) */, scaled_U_gs[23] /* U(7) */, Theme::W95_SHADOW);
+        Paint::vertical(t, midX, y - scaled_U_gs[2] /* U(12) */, scaled_U_gs[23] /* U(7) */, Theme::W95_SHADOW);
         t.fillRoundRect(midX - scaled_U_gs[24] /* U(9) */, y - scaled_U_gs[13] /* U(6) */, scaled_U_gs[9] /* U(18) */, scaled_U_gs[10] /* U(11) */, 2, Theme::W95_SHADOW);
         t.fillCircle(midX, y, scaled_U_gs[6] /* U(3) */ + 1, Theme::BLACK);
         t.drawCircle(midX, y, scaled_U_gs[6] /* U(3) */ + 2, Theme::W95_LIGHT);
@@ -1569,14 +1570,14 @@ static void drawScriptFx(TFT_eSPI& t, uint32_t now, int hx, int gx, int headTop,
     case Fx::TABLE: {
         const int mx = hx + scaled_U_gs[0] /* U(30) */;                                   // where the two grips meet
         const uint16_t wood = Theme::blend(Theme::AMBER, Theme::BLACK, 120);
-        t.fillRect(mx - scaled_U_gs[21] /* U(13) */, headTop + scaled_U_gs[26] /* U(31) */, scaled_U_gs[7] /* U(26) */, scaled_U_gs[6] /* U(3) */, wood);
-        t.fillRect(mx - scaled_U_gs[10] /* U(11) */, headTop + scaled_U_gs[19] /* U(34) */, scaled_U_gs[12] /* U(2) */, groundY - headTop - scaled_U_gs[19] /* U(34) */, wood);
-        t.fillRect(mx + scaled_U_gs[24] /* U(9) */,  headTop + scaled_U_gs[19] /* U(34) */, scaled_U_gs[12] /* U(2) */, groundY - headTop - scaled_U_gs[19] /* U(34) */, wood);
+        Paint::rect(t, mx - scaled_U_gs[21] /* U(13) */, headTop + scaled_U_gs[26] /* U(31) */, scaled_U_gs[7] /* U(26) */, scaled_U_gs[6] /* U(3) */, wood);
+        Paint::rect(t, mx - scaled_U_gs[10] /* U(11) */, headTop + scaled_U_gs[19] /* U(34) */, scaled_U_gs[12] /* U(2) */, groundY - headTop - scaled_U_gs[19] /* U(34) */, wood);
+        Paint::rect(t, mx + scaled_U_gs[24] /* U(9) */,  headTop + scaled_U_gs[19] /* U(34) */, scaled_U_gs[12] /* U(2) */, groundY - headTop - scaled_U_gs[19] /* U(34) */, wood);
         if (arg == 0) {
             // Nobody winning yet: little strain marks over the grip.
             const int s = (int)((now / 140) & 1);
-            t.drawLine(mx - scaled_U_gs[4] /* U(4) */, headTop + scaled_U_gs[2] /* U(12) */ - s, mx - scaled_U_gs[12] /* U(2) */, headTop + scaled_U_gs[16] /* U(16) */, Theme::WHITE);
-            t.drawLine(mx + scaled_U_gs[4] /* U(4) */, headTop + scaled_U_gs[2] /* U(12) */ + s, mx + scaled_U_gs[12] /* U(2) */, headTop + scaled_U_gs[16] /* U(16) */, Theme::WHITE);
+            Paint::line(t, mx - scaled_U_gs[4] /* U(4) */, headTop + scaled_U_gs[2] /* U(12) */ - s, mx - scaled_U_gs[12] /* U(2) */, headTop + scaled_U_gs[16] /* U(16) */, Theme::WHITE);
+            Paint::line(t, mx + scaled_U_gs[4] /* U(4) */, headTop + scaled_U_gs[2] /* U(12) */ + s, mx + scaled_U_gs[12] /* U(2) */, headTop + scaled_U_gs[16] /* U(16) */, Theme::WHITE);
         }
         break;
     }
@@ -1604,8 +1605,8 @@ static void drawScriptFx(TFT_eSPI& t, uint32_t now, int hx, int gx, int headTop,
         const int c1 = hx + scaled_U_gs[0] /* U(30) */ - (arg == 1 ? 0 : scaled_U_gs[12] /* U(2) */), c2 = gx - scaled_U_gs[0] /* U(30) */ + (arg == 1 ? 0 : scaled_U_gs[12] /* U(2) */);
         for (int i = 0; i < 2; i++) {
             const int x = i ? c2 : c1;
-            t.fillRect(x - scaled_U_gs[6] /* U(3) */, y - scaled_U_gs[4] /* U(4) */, scaled_U_gs[13] /* U(6) */ + 1, scaled_U_gs[5] /* U(8) */, Theme::AMBER);
-            t.fillRect(x - scaled_U_gs[6] /* U(3) */, y - scaled_U_gs[8] /* U(5) */, scaled_U_gs[13] /* U(6) */ + 1, scaled_U_gs[12] /* U(2) */ + 1, Theme::WHITE);
+            Paint::rect(t, x - scaled_U_gs[6] /* U(3) */, y - scaled_U_gs[4] /* U(4) */, scaled_U_gs[13] /* U(6) */ + 1, scaled_U_gs[5] /* U(8) */, Theme::AMBER);
+            Paint::rect(t, x - scaled_U_gs[6] /* U(3) */, y - scaled_U_gs[8] /* U(5) */, scaled_U_gs[13] /* U(6) */ + 1, scaled_U_gs[12] /* U(2) */ + 1, Theme::WHITE);
         }
         if (arg == 1 && be >= 100 && be < 420)
             drawSpark(t, (c1 + c2) / 2, y - scaled_U_gs[4] /* U(4) */, (float)(be - 100) / 320.0f, gs);
@@ -1621,7 +1622,7 @@ static void drawScriptFx(TFT_eSPI& t, uint32_t now, int hx, int gx, int headTop,
             const int x = x0 + (int)(hsh % (uint32_t)(span > 0 ? span : 1)) + (int)(sinf((float)be / 180.0f + i) * scaled_U_gs[6] /* U(3) */);
             const uint32_t v = 30u + (hsh >> 8) % 40u;               // px a second, per piece
             const int y = headTop - scaled_U_gs[28] /* U(40) */ + (int)(((be * v) / 1000u + (hsh >> 16)) % (uint32_t)(fall > 0 ? fall : 1));
-            t.fillRect(x, y, scaled_U_gs[12] /* U(2) */ + 1, scaled_U_gs[15] /* U(1) */ + 1, CONF[i % 5]);
+            Paint::rect(t, x, y, scaled_U_gs[12] /* U(2) */ + 1, scaled_U_gs[15] /* U(1) */ + 1, CONF[i % 5]);
         }
         break;
     }
@@ -1638,7 +1639,7 @@ static void drawScriptFx(TFT_eSPI& t, uint32_t now, int hx, int gx, int headTop,
             for (int r = 0; r < 12; r++) {
                 const float a = (float)r * 0.5235988f;
                 const float d = p * (float)scaled_U_gs[1] /* U(22) */;
-                t.drawLine(x + (int)(cosf(a) * d * 0.6f), y + (int)(sinf(a) * d * 0.6f),
+                Paint::line(t, x + (int)(cosf(a) * d * 0.6f), y + (int)(sinf(a) * d * 0.6f),
                            x + (int)(cosf(a) * d), y + (int)(sinf(a) * d), c);
             }
         }
@@ -1779,17 +1780,17 @@ static void drawEncHole(TFT_eSPI& t, int cx, int cy, int u, float open, uint32_t
         const int a = (int)((float)rx * f * wob);
         if (a < 1) continue;
         const int y = cy + dy;
-        t.drawFastHLine(cx - a, y, 2 * a, RIM);
-        if (a > 2 * u) t.drawFastHLine(cx - a + 2 * u, y, 2 * (a - 2 * u), BODY);
+        Paint::horizontal(t, cx - a, y, 2 * a, RIM);
+        if (a > 2 * u) Paint::horizontal(t, cx - a + 2 * u, y, 2 * (a - 2 * u), BODY);
         const int b = a * 4 / 5;
         if (b > 2 * u) {
-            t.drawFastHLine(cx - b, y, 2 * b, RING);
-            t.drawFastHLine(cx - b + u, y, 2 * (b - u), DEEP);
+            Paint::horizontal(t, cx - b, y, 2 * b, RING);
+            Paint::horizontal(t, cx - b + u, y, 2 * (b - u), DEEP);
         }
         const int c = a * 11 / 20;
         if (c > 2 * u) {
-            t.drawFastHLine(cx - c, y, 2 * c, RIM);
-            t.drawFastHLine(cx - c + u, y, 2 * (c - u), Theme::BG);
+            Paint::horizontal(t, cx - c, y, 2 * c, RIM);
+            Paint::horizontal(t, cx - c + u, y, 2 * (c - u), Theme::BG);
         }
     }
 }
@@ -1906,7 +1907,7 @@ static void drawMessageIcon(TFT_eSPI& t, int x, int y, bool unread, bool sending
     } else {
         for (int i = 0; i < 3; i++) {
             const bool lit = !sending || (int)((now / 250) % 3) == i;
-            t.fillRect(x + 8 + i * 6, y + 9, 4, 4, lit ? Theme::CYAN : Theme::W95_SHADOW);
+            Paint::rect(t, x + 8 + i * 6, y + 9, 4, 4, lit ? Theme::CYAN : Theme::W95_SHADOW);
         }
     }
     // A finger-sized target around a thumbnail-sized icon.
@@ -1949,8 +1950,8 @@ static void drawSquadBadge(TFT_eSPI& t, int rightX, int bottomY, uint8_t count) 
     t.drawRoundRect(x, y, bw, bh, 6, head);
     // A little head, for "more of us": round, with two ears.
     t.fillCircle(x + 12, y + 13, 6, head);
-    t.fillRect(x + 5, y + 4, 4, 4, head);
-    t.fillRect(x + 15, y + 4, 4, 4, head);
+    Paint::rect(t, x + 5, y + 4, 4, 4, head);
+    Paint::rect(t, x + 15, y + 4, 4, 4, head);
     t.setTextColor(num, Theme::PURPLE);
     t.setCursor(x + 24, y + (bh - 14) / 2);
     t.print(b);
@@ -2158,7 +2159,7 @@ static void drawLavaLamp(TFT_eSPI& t, uint32_t now, uint8_t L, bool chg) {
             int run = 1;
             while (gx + run < GW && kind[gy][gx + run] && col[gy][gx + run] == c) run++;
             const int x0 = ox + (gx * h2 >> 1), x1 = ox + ((gx + run) * h2 >> 1);
-            t.fillRect(x0, y0, x1 - x0, y1 - y0, c);
+            Paint::rect(t, x0, y0, x1 - x0, y1 - y0, c);
             gx += run;
         }
     }
@@ -2198,7 +2199,7 @@ static int16_t drawCornerClock(TFT_eSPI& t, int w) {
     const int right = icons - (icons < w ? 2 : 4);
     const int tw = t.textWidth(tm) - 2;   // no spacing column after the last glyph
     const int x = right - tw;
-    t.fillRect(x - 3, 0, tw + 6, 20, TFT_BLACK);
+    Paint::rect(t, x - 3, 0, tw + 6, 20, TFT_BLACK);
     t.setTextColor(Theme::CYAN, TFT_BLACK);
     t.setCursor(x, 3);
     t.print(tm);
@@ -2222,7 +2223,7 @@ static int16_t drawGpsLabel(TFT_eSPI& t, int w) {
     const int right = Theme::titleBarRightIconsX(w) - 2;
     const int x = right - GPS_LABEL_W;
     t.setTextSize(1);
-    t.fillRect(x, 0, GPS_LABEL_W, 20, TFT_BLACK);
+    Paint::rect(t, x, 0, GPS_LABEL_W, 20, TFT_BLACK);
     t.setTextColor(col, TFT_BLACK);
     t.setCursor(x + (GPS_LABEL_W - (t.textWidth("GPS") - 1)) / 2, 6);
     t.print("GPS");
@@ -2256,7 +2257,7 @@ static void drawWatchPill(TFT_eSPI& t, int screenW, bool watching, bool hunting,
     // An eye: open for a passive watch, with a line through it for a hunt.
     t.drawCircle(x + 9, y + bh / 2, 4, accent);
     t.fillCircle(x + 9, y + bh / 2, 1, accent);
-    if (hunting) t.drawFastHLine(x + 3, y + bh / 2, 12, accent);
+    if (hunting) Paint::horizontal(t, x + 3, y + bh / 2, 12, accent);
     t.setTextColor(accent, Theme::BG);
     t.setCursor(x + 16, y + (bh - 8) / 2);
     t.print(txt);
@@ -3133,7 +3134,7 @@ static void drawPets(TFT_eSPI& t, uint32_t now, int w, int h, int bandTop, int p
                 const uint8_t c = row[x];
                 int e = x + 1;
                 while (e < lw && row[e] == c) e++;
-                if (c != PET_KEY8) t.fillRect(x * 2, y * 2, (e - x) * 2, 2, L.color8to16(c));
+                if (c != PET_KEY8) Paint::rect(t, x * 2, y * 2, (e - x) * 2, 2, L.color8to16(c));
                 x = e;
             }
         }
@@ -3148,7 +3149,7 @@ static void drawPets(TFT_eSPI& t, uint32_t now, int w, int h, int bandTop, int p
             const uint16_t c = L.readPixel(x, y);
             int e = x + 1;
             while (e < lw && L.readPixel(e, y) == c) e++;
-            if (c != petKey) t.fillRect(x * 2, y * 2, (e - x) * 2, 2, c);
+            if (c != petKey) Paint::rect(t, x * 2, y * 2, (e - x) * 2, 2, c);
             x = e;
         }
     }
@@ -3159,7 +3160,7 @@ void uiClearInit(TFT_eSPI& t) {
     // fillScreen() relies on TFT_eSPI's base-class width/height, which
     // TFT_eSprite::createSprite() never updates — it leaves stale
     // remnants of whatever screen was drawn before when t is a sprite.
-    t.fillRect(0, 0, t.width(), t.height(), Theme::BG);
+    Paint::rect(t, 0, 0, t.width(), t.height(), Theme::BG);
 }
 
 static const char* counterLabel(DetectionType t) {
@@ -3269,17 +3270,17 @@ static void drawXpTile(TFT_eSPI& t, int x, int y, int w, int h, const char* txt,
         uint16_t c = Theme::blend(TOP[state], BOT[state], (uint16_t)(r * 256 / (h - 1)));
         if (r == 1) c = Theme::blend(c, 0xFFFF, 110);
         const int inset = (r == 1 || r == h - 2) ? 1 : 0;
-        t.drawFastHLine(x + 1 + inset, y + r, w - 2 - 2 * inset, c);
+        Paint::horizontal(t, x + 1 + inset, y + r, w - 2 - 2 * inset, c);
     }
     t.drawRoundRect(x, y, w, h, 3 * k, EDGE[state]);
     // The tray icon: the device's colour in a little bevelled square.
     const int is = 6 * k;
     const int ix = x + pad, iy = y + (h - is) / 2;
-    t.fillRect(ix, iy, is, is, state == 2 ? Theme::blend(iconCol, 0x8410, 160) : iconCol);
-    t.drawFastHLine(ix, iy, is, 0xFFFF);
-    t.drawFastVLine(ix, iy, is, 0xFFFF);
-    t.drawFastHLine(ix, iy + is - 1, is, EDGE[state]);
-    t.drawFastVLine(ix + is - 1, iy, is, EDGE[state]);
+    Paint::rect(t, ix, iy, is, is, state == 2 ? Theme::blend(iconCol, 0x8410, 160) : iconCol);
+    Paint::horizontal(t, ix, iy, is, 0xFFFF);
+    Paint::vertical(t, ix, iy, is, 0xFFFF);
+    Paint::horizontal(t, ix, iy + is - 1, is, EDGE[state]);
+    Paint::vertical(t, ix + is - 1, iy, is, EDGE[state]);
     // Tahoma Bold, near enough: each letter twice, a pixel apart. One
     // letter at a time on a 7-pixel advance: the font's own 6 leaves no gap
     // once the letters are a pixel wider, and they ran together (2026-10-05).
@@ -3326,7 +3327,7 @@ static void drawCounterLine(TFT_eSPI& t, int w, int y, const DetectionEngine& en
     // tight to the glyphs, the numbers read as cut out of whatever the
     // background is doing behind them.
     const int PAD_X = 4, PAD_Y = 2;
-    t.fillRect(x - PAD_X, y - PAD_Y, tw + 2 * PAD_X, t.fontHeight() + 2 * PAD_Y, Theme::BG);
+    Paint::rect(t, x - PAD_X, y - PAD_Y, tw + 2 * PAD_X, t.fontHeight() + 2 * PAD_Y, Theme::BG);
     t.setCursor(x, y);
     t.print(buf);
 }
@@ -3487,13 +3488,13 @@ static void drawGoblin(TFT_eSPI& t, int cx, int bottom, float u, uint32_t now,
         const int r = U(3.0f + 0.8f * g.hoard), sx = cx + scaled_U_u[0] /* U(13) */ + r / 2, sy = b - r;
         t.fillCircle(sx, sy, r, 0xA4E8);
         t.fillTriangle(sx - scaled_U_u[3] /* U(2) */, sy - r - scaled_U_u[4] /* U(3) */, sx + scaled_U_u[3] /* U(2) */, sy - r - scaled_U_u[4] /* U(3) */, sx, sy - r + scaled_U_u[5] /* U(1) */, 0xA4E8);
-        t.fillRect(sx - scaled_U_u[3] /* U(2) */, sy - r - scaled_U_u[5] /* U(1) */, scaled_U_u[6] /* U(4) */, scaled_U_u[5] /* U(1) */, tunicLo);
+        Paint::rect(t, sx - scaled_U_u[3] /* U(2) */, sy - r - scaled_U_u[5] /* U(1) */, scaled_U_u[6] /* U(4) */, scaled_U_u[5] /* U(1) */, tunicLo);
         for (int i = 0; i < g.hoard && i < 5; i++)
             t.fillCircle(sx - r + scaled_U_u[5] /* U(1) */ + i * scaled_U_u[7] /* U(2.4f) */, b - scaled_U_u[5] /* U(1) */, scaled_U_u[8] /* U(1.3f) */, gold);
     }
     // Feet and legs.
-    t.fillRect(cx - scaled_U_u[9] /* U(5) */ + step, b - scaled_U_u[1] /* U(9) */, scaled_U_u[10] /* U(2.5f) */, scaled_U_u[11] /* U(8) */, dark);
-    t.fillRect(cx + scaled_U_u[4] /* U(3) */ - step, b - scaled_U_u[1] /* U(9) */, scaled_U_u[10] /* U(2.5f) */, scaled_U_u[11] /* U(8) */, dark);
+    Paint::rect(t, cx - scaled_U_u[9] /* U(5) */ + step, b - scaled_U_u[1] /* U(9) */, scaled_U_u[10] /* U(2.5f) */, scaled_U_u[11] /* U(8) */, dark);
+    Paint::rect(t, cx + scaled_U_u[4] /* U(3) */ - step, b - scaled_U_u[1] /* U(9) */, scaled_U_u[10] /* U(2.5f) */, scaled_U_u[11] /* U(8) */, dark);
     t.fillEllipse(cx - scaled_U_u[9] /* U(5) */ + step, b - scaled_U_u[5] /* U(1) */, scaled_U_u[4] /* U(3) */, scaled_U_u[2] /* U(1.5f) */, dark);
     t.fillEllipse(cx + scaled_U_u[9] /* U(5) */ - step, b - scaled_U_u[5] /* U(1) */, scaled_U_u[4] /* U(3) */, scaled_U_u[2] /* U(1.5f) */, dark);
     // The far arm, hanging.
@@ -3504,8 +3505,8 @@ static void drawGoblin(TFT_eSPI& t, int cx, int bottom, float u, uint32_t now,
     for (int i = 0; i < 4; i++)
         t.fillTriangle(cx - scaled_U_u[11] /* U(8) */ + i * scaled_U_u[6] /* U(4) */, b - scaled_U_u[20] /* U(10) */, cx - scaled_U_u[6] /* U(4) */ + i * scaled_U_u[6] /* U(4) */, b - scaled_U_u[20] /* U(10) */,
                        cx - scaled_U_u[21] /* U(6) */ + i * scaled_U_u[6] /* U(4) */, b - scaled_U_u[12] /* U(7) */, tunic);
-    t.fillRect(cx - scaled_U_u[11] /* U(8) */, b - scaled_U_u[19] /* U(15) */, scaled_U_u[18] /* U(16) */, scaled_U_u[2] /* U(1.5f) */, tunicLo);
-    t.fillRect(cx - scaled_U_u[5] /* U(1) */, b - scaled_U_u[19] /* U(15) */ - 1, scaled_U_u[3] /* U(2) */, scaled_U_u[2] /* U(1.5f) */ + 2, gold);
+    Paint::rect(t, cx - scaled_U_u[11] /* U(8) */, b - scaled_U_u[19] /* U(15) */, scaled_U_u[18] /* U(16) */, scaled_U_u[2] /* U(1.5f) */, tunicLo);
+    Paint::rect(t, cx - scaled_U_u[5] /* U(1) */, b - scaled_U_u[19] /* U(15) */ - 1, scaled_U_u[3] /* U(2) */, scaled_U_u[2] /* U(1.5f) */ + 2, gold);
     // The near arm: up for the high five, waving hello, or hanging.
     int hx = cx - scaled_U_u[14] /* U(11) */, hy = b - scaled_U_u[15] /* U(12) */;
     if (armUp)       { hx = handX; hy = handY; }
@@ -3526,16 +3527,16 @@ static void drawGoblin(TFT_eSPI& t, int cx, int bottom, float u, uint32_t now,
     t.fillCircle(cx + scaled_U_u[29] /* U(2.7f) */, hc - scaled_U_u[3] /* U(2) */, scaled_U_u[8] /* U(1.3f) */, ink);
     // A long nose, and a grin with two fangs.
     t.fillTriangle(cx, hc - scaled_U_u[5] /* U(1) */, cx, hc + scaled_U_u[3] /* U(2) */, cx - scaled_U_u[6] /* U(4) */, hc + scaled_U_u[3] /* U(2) */, dark);
-    t.fillRect(cx - scaled_U_u[6] /* U(4) */, hc + scaled_U_u[6] /* U(4) */, scaled_U_u[11] /* U(8) */, laughing ? scaled_U_u[4] /* U(3) */ : scaled_U_u[30] /* U(1.6f) */, ink);
-    t.fillRect(cx - scaled_U_u[4] /* U(3) */, hc + scaled_U_u[6] /* U(4) */, scaled_U_u[5] /* U(1) */, scaled_U_u[31] /* U(1.2f) */, Theme::WHITE);
-    t.fillRect(cx + scaled_U_u[3] /* U(2) */, hc + scaled_U_u[6] /* U(4) */, scaled_U_u[5] /* U(1) */, scaled_U_u[31] /* U(1.2f) */, Theme::WHITE);
+    Paint::rect(t, cx - scaled_U_u[6] /* U(4) */, hc + scaled_U_u[6] /* U(4) */, scaled_U_u[11] /* U(8) */, laughing ? scaled_U_u[4] /* U(3) */ : scaled_U_u[30] /* U(1.6f) */, ink);
+    Paint::rect(t, cx - scaled_U_u[4] /* U(3) */, hc + scaled_U_u[6] /* U(4) */, scaled_U_u[5] /* U(1) */, scaled_U_u[31] /* U(1.2f) */, Theme::WHITE);
+    Paint::rect(t, cx + scaled_U_u[3] /* U(2) */, hc + scaled_U_u[6] /* U(4) */, scaled_U_u[5] /* U(1) */, scaled_U_u[31] /* U(1.2f) */, Theme::WHITE);
     // His hat, if he wears one. Scout has its own hats; this is a cap in a
     // colour picked from which one, so two goblins in different hats differ.
     int top = hc - scaled_U_u[1] /* U(9) */;
     if (g.hat) {
         const uint16_t hcol = Goblin::skin565((uint8_t)(g.hat * 53), 230);
         t.fillTriangle(cx - scaled_U_u[1] /* U(9) */, hc - scaled_U_u[21] /* U(6) */, cx + scaled_U_u[1] /* U(9) */, hc - scaled_U_u[21] /* U(6) */, cx + scaled_U_u[6] /* U(4) */, hc - scaled_U_u[32] /* U(22) */, hcol);
-        t.fillRect(cx - scaled_U_u[20] /* U(10) */, hc - scaled_U_u[12] /* U(7) */, scaled_U_u[25] /* U(20) */, scaled_U_u[3] /* U(2) */, Goblin::skin565((uint8_t)(g.hat * 53), 130));
+        Paint::rect(t, cx - scaled_U_u[20] /* U(10) */, hc - scaled_U_u[12] /* U(7) */, scaled_U_u[25] /* U(20) */, scaled_U_u[3] /* U(2) */, Goblin::skin565((uint8_t)(g.hat * 53), 130));
         t.fillCircle(cx + scaled_U_u[6] /* U(4) */, hc - scaled_U_u[32] /* U(22) */, scaled_U_u[3] /* U(2) */, Theme::WHITE);
         top = hc - scaled_U_u[17] /* U(24) */;
     }
@@ -3938,7 +3939,7 @@ void drawBurst(TFT_eSPI& t, int cx, int cy, uint32_t ms, int u) {
     const int q = (5 + (int)(ms / 11)) * u;
     for (int d = 0; d < 8; d++) {
         const float aa = d * 0.785398f;
-        t.drawLine(cx + (int)((q - 4 * u) * cosf(aa)), cy + (int)((q - 4 * u) * sinf(aa)),
+        Paint::line(t, cx + (int)((q - 4 * u) * cosf(aa)), cy + (int)((q - 4 * u) * sinf(aa)),
                    cx + (int)(q * cosf(aa)), cy + (int)(q * sinf(aa)), Theme::WHITE);
     }
 }
@@ -3987,9 +3988,9 @@ void drawD20(TFT_eSPI& t, float cx, float cy, int r, float angDeg, uint8_t num, 
     t.fillTriangle(hx[2], hy[2], tx[2], ty[2], tx[1], ty[1], SHADE);
     t.fillTriangle(tx[0], ty[0], tx[1], ty[1], tx[2], ty[2], FACE);
     static const uint8_t TH[9][2] = { {0,0},{1,2},{2,4},{0,1},{0,5},{1,1},{1,3},{2,3},{2,5} };
-    for (const auto& e : TH) t.drawLine(tx[e[0]], ty[e[0]], hx[e[1]], hy[e[1]], INK);
-    for (int k = 0; k < 3; k++) t.drawLine(tx[k], ty[k], tx[(k + 1) % 3], ty[(k + 1) % 3], INK);
-    for (int k = 0; k < 6; k++) t.drawLine(hx[k], hy[k], hx[(k + 1) % 6], hy[(k + 1) % 6], INK);
+    for (const auto& e : TH) Paint::line(t, tx[e[0]], ty[e[0]], hx[e[1]], hy[e[1]], INK);
+    for (int k = 0; k < 3; k++) Paint::line(t, tx[k], ty[k], tx[(k + 1) % 3], ty[(k + 1) % 3], INK);
+    for (int k = 0; k < 6; k++) Paint::line(t, hx[k], hy[k], hx[(k + 1) % 6], hy[(k + 1) % 6], INK);
     if (num) {
         char b[4]; snprintf(b, sizeof b, "%u", (unsigned)num);
         const uint8_t callerFont = t.textfont;          // the counters are drawn after this, in theirs
@@ -4064,7 +4065,7 @@ void drawMimic(TFT_eSPI& t, int x, int footY, int r, float open, int face, bool 
             t.fillCircle(ex + face * u, ey, er / 2 + 1, 0x0000);
             // A brow, slanting in: it means it.
             for (int d = 0; d < 2; d++)
-                t.drawLine(ex + sd * 4 * u, ey - er - 2 * u + d, ex - sd * 2 * u, ey - er + u + d, 0x0000);
+                Paint::line(t, ex + sd * 4 * u, ey - er - 2 * u + d, ex - sd * 2 * u, ey - er + u + d, 0x0000);
         }
     }
 }
@@ -4482,7 +4483,7 @@ void elderDisc(TFT_eSPI& t, int cx, int cy, int r, uint16_t col, int cut) {
     if (cy + r < cut) { t.fillCircle(cx, cy, r, col); return; }
     for (int dy = -r; dy <= r && cy + dy < cut; dy++) {
         const int half = (int)sqrtf((float)(r * r - dy * dy));
-        t.drawFastHLine(cx - half, cy + dy, 2 * half + 1, col);
+        Paint::horizontal(t, cx - half, cy + dy, 2 * half + 1, col);
     }
 }
 void elderBox(TFT_eSPI& t, int x, int y, int w, int h, int r, uint16_t col, int cut) {
@@ -4491,12 +4492,12 @@ void elderBox(TFT_eSPI& t, int x, int y, int w, int h, int r, uint16_t col, int 
     // Its rounded top as far as that fits, then square down to the line.
     if (y + 2 * r + 1 <= cut) {
         t.fillRoundRect(x, y, w, 2 * r + 1, r, col);
-        t.fillRect(x, y + r, w, cut - (y + r), col);
+        Paint::rect(t, x, y + r, w, cut - (y + r), col);
     } else {
         for (int yy = y; yy < cut; yy++) {
             const int d = r - (yy - y);
             const int in = d > 0 ? r - (int)sqrtf((float)(r * r - d * d)) : 0;
-            t.drawFastHLine(x + in, yy, w - 2 * in, col);
+            Paint::horizontal(t, x + in, yy, w - 2 * in, col);
         }
     }
 }
@@ -4533,11 +4534,11 @@ void drawElder(TFT_eSPI& t, int cx, int feetY, int H, bool waving, float eyes, b
     const int w = (int)(H * 11 / 100 * eyes), h = H / 40 > 1 ? H / 40 : 1;
     for (int side : { -1, 1 }) {
         const int ex = cx + side * H * 8 / 100;
-        t.fillRect(ex - w / 2, ey - h, w, 2 * h + 1, GLOW);
-        if (w > 4) t.fillRect(ex - w / 4, ey, w / 2, 1, CORE);
+        Paint::rect(t, ex - w / 2, ey - h, w, 2 * h + 1, GLOW);
+        if (w > 4) Paint::rect(t, ex - w / 4, ey, w / 2, 1, CORE);
         if (flare) {   // the moment they light: a star on each
-            t.drawFastHLine(ex - H / 8, ey, H / 4, CORE);
-            t.drawFastVLine(ex, ey - H / 14, H / 7, CORE);
+            Paint::horizontal(t, ex - H / 8, ey, H / 4, CORE);
+            Paint::vertical(t, ex, ey - H / 14, H / 7, CORE);
         }
     }
     (void)now;
@@ -4558,10 +4559,10 @@ float elderUp(uint32_t ms) {
 // ---- the small things that walk ----------------------------------------------------
 void legs(TFT_eSPI& t, int x, int y, int len, bool walking, uint32_t now, uint16_t col) {
     const int k = walking ? (((now / 120) % 2) ? 2 : -2) : 0;
-    t.drawLine(x - 4, y, x - 4 + k, y + len, col);
-    t.drawLine(x - 3, y, x - 3 + k, y + len, col);
-    t.drawLine(x + 3, y, x + 3 - k, y + len, col);
-    t.drawLine(x + 4, y, x + 4 - k, y + len, col);
+    Paint::line(t, x - 4, y, x - 4 + k, y + len, col);
+    Paint::line(t, x - 3, y, x - 3 + k, y + len, col);
+    Paint::line(t, x + 3, y, x + 3 - k, y + len, col);
+    Paint::line(t, x + 4, y, x + 4 - k, y + len, col);
 }
 void eyesAt(TFT_eSPI& t, int x, int y, int r) {
     t.fillCircle(x - r - 1, y, r, Theme::WHITE); t.fillCircle(x + r + 1, y, r, Theme::WHITE);
@@ -4576,10 +4577,10 @@ void drawLostSignal(TFT_eSPI& t, int x, int floorY, int u, uint8_t bars, bool wa
     t.drawRoundRect(x - 13 * u, baseY - 8 * u, 26 * u, 10 * u, 3 * u, ON);
     for (int i = 0; i < 4; i++) {
         const int h = (6 + 4 * i) * u;
-        t.fillRect(x - 11 * u + i * 6 * u, baseY - 9 * u - h, 4 * u, h, i < bars ? ON : OFF);
+        Paint::rect(t, x - 11 * u + i * 6 * u, baseY - 9 * u - h, 4 * u, h, i < bars ? ON : OFF);
     }
-    t.fillRect(x - 6 * u, baseY - 6 * u, 3 * u, 3 * u, Theme::WHITE);
-    t.fillRect(x + 4 * u, baseY - 6 * u, 3 * u, 3 * u, Theme::WHITE);
+    Paint::rect(t, x - 6 * u, baseY - 6 * u, 3 * u, 3 * u, Theme::WHITE);
+    Paint::rect(t, x + 4 * u, baseY - 6 * u, 3 * u, 3 * u, Theme::WHITE);
 }
 
 void drawUfo(TFT_eSPI& t, int cx, int cy, int u, uint32_t now) {
@@ -4594,16 +4595,16 @@ void drawBeam(TFT_eSPI& t, int cx, int top, int bottom, int u, uint32_t now) {
     const uint16_t c = Theme::blend(Theme::BG, Theme::CYAN, 120);
     for (int y = top; y < bottom; y += 3) {
         const int half = 14 * u + (y - top) * 16 * u / (bottom - top + 1);
-        if (((y / 3) + now / 80) % 2) t.drawFastHLine(cx - half, y, 2 * half, c);
+        if (((y / 3) + now / 80) % 2) Paint::horizontal(t, cx - half, y, 2 * half, c);
     }
 }
 
-void flash(TFT_eSPI& t, int w, int h) { t.fillRect(0, 0, w, h, Theme::WHITE); }
+void flash(TFT_eSPI& t, int w, int h) { Paint::rect(t, 0, 0, w, h, Theme::WHITE); }
 
 void polaroid(TFT_eSPI& t, int x, int y, int u, uint32_t now) {
     const int W = 60 * u, H = 64 * u;
-    t.fillRect(x, y, W, H, 0xF79E);
-    t.fillRect(x + 4 * u, y + 4 * u, W - 8 * u, 42 * u, 0x2124);
+    Paint::rect(t, x, y, W, H, 0xF79E);
+    Paint::rect(t, x + 4 * u, y + 4 * u, W - 8 * u, 42 * u, 0x2124);
     drawElder(t, x + W / 2, y + 46 * u, 36 * u, false, 1.0f, false, now);
     t.setTextFont(1); t.setTextSize(u > 1 ? 2 : 1);
     t.setTextColor(0x3186, 0xF79E);
@@ -4968,7 +4969,7 @@ static bool encounterPlay(TFT_eSPI& t, uint32_t now, int w, int h, int bandTop, 
                 for (int i = 0; i < 6 + (int)(ms - 32000) / 150; i++) {
                     const int y = bandTop + (int)random(0, floorY - bandTop);
                     const uint16_t c = random(0, 2) ? Theme::VAPOR_PINK : Theme::CYAN;
-                    t.fillRect(w / 2 + (int)random(-10, 20), y, w / 2, (int)random(1, 4) * u, c);
+                    Paint::rect(t, w / 2 + (int)random(-10, 20), y, w / 2, (int)random(1, 4) * u, c);
                 }
             }
             return false;

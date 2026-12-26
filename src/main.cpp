@@ -3509,6 +3509,9 @@ static void openSettingsRow(SettingsRow row,uint32_t now,int gestureStartX,int g
                         case SettingsRow::BACKUP:
                         case SettingsRow::PRACTICE:
                         case SettingsRow::TROUBLESHOOT:
+                        case SettingsRow::LAB_MODE:
+                        case SettingsRow::BOARD_CHECK:
+                        case SettingsRow::FIELD_JOURNAL:
                         case SettingsRow::GIFT_PREP:
                         case SettingsRow::FIELD_REPORT:
                         case SettingsRow::DEVICE_HEALTH:
@@ -3519,6 +3522,9 @@ static void openSettingsRow(SettingsRow row,uint32_t now,int gestureStartX,int g
                                 case SettingsRow::BACKUP: CareUI::open(CareUI::Page::BACKUP);break;
                                 case SettingsRow::PRACTICE: CareUI::open(CareUI::Page::DEMO);break;
                                 case SettingsRow::TROUBLESHOOT: CareUI::open(CareUI::Page::STATUS);break;
+                                case SettingsRow::LAB_MODE: CareUI::open(CareUI::Page::LAB);break;
+                                case SettingsRow::BOARD_CHECK: CareUI::open(CareUI::Page::BOARD);break;
+                                case SettingsRow::FIELD_JOURNAL: CareUI::open(CareUI::Page::FIELD_NOTES);break;
                                 case SettingsRow::GIFT_PREP: CareUI::open(CareUI::Page::GIFT);break;
                                 case SettingsRow::FIELD_REPORT: CareUI::open(CareUI::Page::REPORT);break;
                                 case SettingsRow::DEVICE_HEALTH: CareUI::open(CareUI::Page::HEALTH);break;
@@ -4078,6 +4084,8 @@ void loop() {
         uint16_t reading=AmbientLight::SIMULATED_READING;
 #if defined(CYD) && !defined(CYD35) && !defined(RLPHANTOM) && !defined(RLPHANTOM_R)
         if(Settings::ambientLight()) reading=uint16_t(analogRead(34));
+        if(state==AppState::CARE && CareUI::page()==CareUI::Page::BOARD)
+            CareUI::sampleLight(Settings::ambientLight()?reading:uint16_t(analogRead(34)));
 #endif
         s_lightReading=Settings::ambientLight() ? (3u*s_lightReading+reading)/4u : reading;
         const uint8_t next=AmbientLight::approach(s_backlightDuty,AmbientLight::target(s_lightReading,Settings::brightness()));

@@ -1,3 +1,4 @@
+#include "paint.h"
 // SquachWatch-CYD — the pet. See pet.h.
 #include "pet.h"
 #include "extended_text.h"
@@ -63,29 +64,29 @@ static void zLandedAt(int x) { Squachy::petLandedAt(x * s_k); }
 // anything much past thirty characters stops looking like it came out of
 // him and starts looking like a caption.
 static const char* const QUIPS[] = {
-    "\036D01A1",
-    "\036D01A2",
-    "\036D01A3",
-    "\036D01A4",
-    "\036D01A5",
-    "\036D01A6",
-    "\036D01A7",
-    "\036D01A8",
-    "\036D01A9",
-    "\036D01AA",
-    "\036D01AB",
-    "\036D01AC",
-    "\036D01AD",
-    "\036D01AE",
-    "\036D01AF",
-    "\036D01B0",
-    "\036D01B1",
-    "\036D01B2",
-    "\036D01B3",
-    "\036D01B4",
-    "\036D01B5",
-    "\036D01B6",
-    "\036D01B7",
+    ExtendedText::Ref<0x01A1>::text,
+    ExtendedText::Ref<0x01A2>::text,
+    ExtendedText::Ref<0x01A3>::text,
+    ExtendedText::Ref<0x01A4>::text,
+    ExtendedText::Ref<0x01A5>::text,
+    ExtendedText::Ref<0x01A6>::text,
+    ExtendedText::Ref<0x01A7>::text,
+    ExtendedText::Ref<0x01A8>::text,
+    ExtendedText::Ref<0x01A9>::text,
+    ExtendedText::Ref<0x01AA>::text,
+    ExtendedText::Ref<0x01AB>::text,
+    ExtendedText::Ref<0x01AC>::text,
+    ExtendedText::Ref<0x01AD>::text,
+    ExtendedText::Ref<0x01AE>::text,
+    ExtendedText::Ref<0x01AF>::text,
+    ExtendedText::Ref<0x01B0>::text,
+    ExtendedText::Ref<0x01B1>::text,
+    ExtendedText::Ref<0x01B2>::text,
+    ExtendedText::Ref<0x01B3>::text,
+    ExtendedText::Ref<0x01B4>::text,
+    ExtendedText::Ref<0x01B5>::text,
+    ExtendedText::Ref<0x01B6>::text,
+    ExtendedText::Ref<0x01B7>::text,
 };
 static const uint8_t QUIPS_N = sizeof(QUIPS) / sizeof(QUIPS[0]);
 
@@ -147,10 +148,10 @@ static float     s_dropX   = 0.0f, s_dropY = 0.0f;
 // to, and his register is the same one he chases skiers in: all caps, one to
 // three words, no articles, himself in the third person.
 static const char* const YETI_QUIPS[] = {
-    "\036D01B8", "\036D01B9", "\036D01BA", "\036D01BB",
-    "\036D01BC", "\036D01BD", "\036D01BE", "\036D01BF",
-    "\036D01C0", "\036D01C1", "\036D01C2", "\036D01C3",
-    "\036D01C4", "\036D01C5", "\036D01C6", "\036D01C7",
+    ExtendedText::Ref<0x01B8>::text, ExtendedText::Ref<0x01B9>::text, ExtendedText::Ref<0x01BA>::text, ExtendedText::Ref<0x01BB>::text,
+    ExtendedText::Ref<0x01BC>::text, ExtendedText::Ref<0x01BD>::text, ExtendedText::Ref<0x01BE>::text, ExtendedText::Ref<0x01BF>::text,
+    ExtendedText::Ref<0x01C0>::text, ExtendedText::Ref<0x01C1>::text, ExtendedText::Ref<0x01C2>::text, ExtendedText::Ref<0x01C3>::text,
+    ExtendedText::Ref<0x01C4>::text, ExtendedText::Ref<0x01C5>::text, ExtendedText::Ref<0x01C6>::text, ExtendedText::Ref<0x01C7>::text,
 };
 static const uint8_t YETI_QUIPS_N = sizeof(YETI_QUIPS) / sizeof(YETI_QUIPS[0]);
 
@@ -207,20 +208,20 @@ static const char* placeLine(uint8_t pick) {
 // YOU about him, not to him -- which is what makes the pair read as a
 // double act instead of two things sharing a screen.
 static const char* const YETI_REPLY[] = {
-    "\036D0283",
-    "\036D0284",
-    "\036D0285",
-    "\036D0286",
-    "\036D0287",
-    "\036D0288",
-    "\036D0289",
-    "\036D028A",
+    ExtendedText::Ref<0x0283>::text,
+    ExtendedText::Ref<0x0284>::text,
+    ExtendedText::Ref<0x0285>::text,
+    ExtendedText::Ref<0x0286>::text,
+    ExtendedText::Ref<0x0287>::text,
+    ExtendedText::Ref<0x0288>::text,
+    ExtendedText::Ref<0x0289>::text,
+    ExtendedText::Ref<0x028A>::text,
 };
 static const uint8_t YETI_REPLY_N = sizeof(YETI_REPLY) / sizeof(YETI_REPLY[0]);
 static const char* const NAP_REPLY[3] = {
-    "\036D028B",
-    "\036D028C",
-    "\036D028D",
+    ExtendedText::Ref<0x028B>::text,
+    ExtendedText::Ref<0x028C>::text,
+    ExtendedText::Ref<0x028D>::text,
 };
 
 // ---- C1iPPY -------------------------------------------------------------
@@ -255,41 +256,41 @@ static const char* const CLIP_TIPS[] = {
 };
 static const uint8_t CLIP_TIPS_N = sizeof(CLIP_TIPS) / sizeof(CLIP_TIPS[0]);
 static const char* const CLIP_NIGHT[] = {
-    "\036D01C8",
-    "\036D01C9",
-    "\036D01CA",
+    ExtendedText::Ref<0x01C8>::text,
+    ExtendedText::Ref<0x01C9>::text,
+    ExtendedText::Ref<0x01CA>::text,
 };
 static const char* const CLIP_SQUAD[] = {
-    "\036D01CB",
-    "\036D01CC",
-    "\036D01CD",
+    ExtendedText::Ref<0x01CB>::text,
+    ExtendedText::Ref<0x01CC>::text,
+    ExtendedText::Ref<0x01CD>::text,
 };
 static const char* const CLIP_POKE[] = {
-    "\036D01CE",
-    "\036D01CF",
-    "\036D01D0",
-    "\036D01D1",
+    ExtendedText::Ref<0x01CE>::text,
+    ExtendedText::Ref<0x01CF>::text,
+    ExtendedText::Ref<0x01D0>::text,
+    ExtendedText::Ref<0x01D1>::text,
 };
 // People will throw him. A lot. So there is a dozen and more of these:
 // THROWN after a plain landing, LANDED after a bouncy one.
 static const char* const CLIP_THROWN[] = {
-    "\036D01D2",
-    "\036D01D3",
-    "\036D01D4",
-    "\036D01D5",
-    "\036D01D6",
-    "\036D01D7",
-    "\036D01D8",
-    "\036D01D9",
+    ExtendedText::Ref<0x01D2>::text,
+    ExtendedText::Ref<0x01D3>::text,
+    ExtendedText::Ref<0x01D4>::text,
+    ExtendedText::Ref<0x01D5>::text,
+    ExtendedText::Ref<0x01D6>::text,
+    ExtendedText::Ref<0x01D7>::text,
+    ExtendedText::Ref<0x01D8>::text,
+    ExtendedText::Ref<0x01D9>::text,
 };
 static const uint8_t CLIP_THROWN_N = sizeof(CLIP_THROWN) / sizeof(CLIP_THROWN[0]);
 static const char* const CLIP_LANDED[] = {
-    "\036D01DA",
-    "\036D01DB",
-    "\036D01DC",
-    "\036D01DD",
-    "\036D01DE",
-    "\036D01DF",
+    ExtendedText::Ref<0x01DA>::text,
+    ExtendedText::Ref<0x01DB>::text,
+    ExtendedText::Ref<0x01DC>::text,
+    ExtendedText::Ref<0x01DD>::text,
+    ExtendedText::Ref<0x01DE>::text,
+    ExtendedText::Ref<0x01DF>::text,
 };
 static const uint8_t CLIP_LANDED_N = sizeof(CLIP_LANDED) / sizeof(CLIP_LANDED[0]);
 // Thrown again within a minute of the last one, and he starts counting.
@@ -315,14 +316,14 @@ static const char* clipStreakLine(uint32_t now) {
 }
 // When it is Squachy who gets thrown.
 static const char* const CLIP_SQTHROWN[] = {
-    "\036D01E0",
-    "\036D01E1",
-    "\036D01E2",
+    ExtendedText::Ref<0x01E0>::text,
+    ExtendedText::Ref<0x01E1>::text,
+    ExtendedText::Ref<0x01E2>::text,
 };
 // What Squachy says back, in his own bubble, after a tip has had its turn.
 static const char* const CLIP_BACK[] = {
-    "\036D028E", "\036D028F", "\036D0290",
-    "\036D0291", "\036D0292", "\036D0293",
+    ExtendedText::Ref<0x028E>::text, ExtendedText::Ref<0x028F>::text, ExtendedText::Ref<0x0290>::text,
+    ExtendedText::Ref<0x0291>::text, ExtendedText::Ref<0x0292>::text, ExtendedText::Ref<0x0293>::text,
 };
 
 static const char* clipCatchLine(uint8_t type) {
@@ -744,7 +745,7 @@ static __attribute__((noinline)) void clipDraw(TFT_eSPI& t, int x, int y, uint32
             const uint8_t c = clipCell(gy, gx);
             int e = gx + 1;
             while (e < CLIP_W && clipCell(gy, e) == c) e++;
-            if (c) t.drawFastHLine(x + gx, y + gy, e - gx, col[c == 1 ? OUT : c == 2 ? WIRE : HI]);
+            if (c) Paint::horizontal(t, x + gx, y + gy, e - gx, col[c == 1 ? OUT : c == 2 ? WIRE : HI]);
             gx = e;
         }
     }
@@ -764,11 +765,11 @@ static __attribute__((noinline)) void clipDraw(TFT_eSPI& t, int x, int y, uint32
         t.fillCircle(cx, cy, R + 1, Theme::BLACK);
         t.fillCircle(cx, cy, R, Theme::WHITE);
         const int pr = surprised ? 1 : 2;
-        if (lid < 2 * R) t.fillRect(cx - 1 + look, cy, pr, pr, Theme::BLACK);
+        if (lid < 2 * R) Paint::rect(t, cx - 1 + look, cy, pr, pr, Theme::BLACK);
         if (lid > 0) {
             const int lh = lid < 2 * R + 1 ? lid : 2 * R + 1;
-            t.fillRect(cx - R, cy - R, 2 * R + 1, lh, col[WIRE]);
-            t.drawFastHLine(cx - R, cy - R + lh - 1, 2 * R + 1, Theme::BLACK);
+            Paint::rect(t, cx - R, cy - R, 2 * R + 1, lh, col[WIRE]);
+            Paint::horizontal(t, cx - R, cy - R + lh - 1, 2 * R + 1, Theme::BLACK);
         }
     }
     // Eyebrows: one flat, one raised. They bob while he talks.
@@ -777,9 +778,9 @@ static __attribute__((noinline)) void clipDraw(TFT_eSPI& t, int x, int y, uint32
     if (surprised) { lUp = 3; rUp = 2; }
     if (face == ClipFace::SMUG) rUp = 2;
     float lx = 0, ly = 10, rx = 11, ry = 8; clipMap(lx, ly); clipMap(rx, ry);
-    t.fillRect(x + (int)lx, y + (int)ly - lUp, 7, 2, Theme::BLACK);
-    t.fillRect(x + (int)rx, y + (int)ry - rUp, 3, 2, Theme::BLACK);
-    t.fillRect(x + (int)rx + 3, y + (int)ry - 1 - rUp, 4, 2, Theme::BLACK);
+    Paint::rect(t, x + (int)lx, y + (int)ly - lUp, 7, 2, Theme::BLACK);
+    Paint::rect(t, x + (int)rx, y + (int)ry - rUp, 3, 2, Theme::BLACK);
+    Paint::rect(t, x + (int)rx + 3, y + (int)ry - 1 - rUp, 4, 2, Theme::BLACK);
 }
 
 // His balloon: the help-balloon cream, a hard black edge and a tail to him.
@@ -869,13 +870,13 @@ static void petBalloonIn(TFT_eSPI& t, const char* s, int boxX, int boxY, int box
         int by = boxY + 6 - bh / 2;
         if (by < 16) by = 16;
         if (by < s_balloonCeil) by = s_balloonCeil;
-        t.fillRect(bx, by, bw, bh, Theme::BLACK);
-        t.fillRect(bx + 1, by + 1, bw - 2, bh - 2, paper);
+        Paint::rect(t, bx, by, bw, bh, Theme::BLACK);
+        Paint::rect(t, bx + 1, by + 1, bw - 2, bh - 2, paper);
         // A tail sideways, back to him.
         const int ty = by + bh - 9;
         for (int i = 0; i < 4; i++) {
             const int tx = right ? bx - i : bx + bw - 1 + i;
-            t.drawFastVLine(tx, ty + i, 6 - 2 * i > 0 ? 6 - 2 * i : 1, paper);
+            Paint::vertical(t, tx, ty + i, 6 - 2 * i > 0 ? 6 - 2 * i : 1, paper);
             t.drawPixel(tx, ty + i - 1, Theme::BLACK);
         }
         balloonText(t, lines, n, bx + 5, by + 3, lh, paper);
@@ -888,13 +889,13 @@ static void petBalloonIn(TFT_eSPI& t, const char* s, int boxX, int boxY, int box
     int by = bottomY - bh;
     if (by < 16) by = 16;
     if (by < s_balloonCeil) by = s_balloonCeil;
-    t.fillRect(bx, by, bw, bh, Theme::BLACK);
-    t.fillRect(bx + 1, by + 1, bw - 2, bh - 2, paper);
+    Paint::rect(t, bx, by, bw, bh, Theme::BLACK);
+    Paint::rect(t, bx + 1, by + 1, bw - 2, bh - 2, paper);
     int tx = anchorX;
     if (tx < bx + 5) tx = bx + 5;
     if (tx > bx + bw - 6) tx = bx + bw - 6;
     for (int i = 0; i < 4; i++) {
-        t.drawFastHLine(tx - 2 + i, by + bh - 1 + i, 4 - i > 0 ? 4 - i : 1, paper);
+        Paint::horizontal(t, tx - 2 + i, by + bh - 1 + i, 4 - i > 0 ? 4 - i : 1, paper);
         t.drawPixel(tx - 3 + i, by + bh - 1 + i, Theme::BLACK);
         t.drawPixel(tx + 2, by + bh - 1 + i, Theme::BLACK);
     }
@@ -1120,8 +1121,8 @@ void drawMothman(TFT_eSPI& t, int x, int y, int scale, uint32_t now, bool powere
         const int high = y - (7 + flap) * scale;
         t.fillTriangle(x, y, tip, high, x + side * 11 * scale, y + 7 * scale, wing);
         t.fillTriangle(x, y + 2 * scale, tip, high, x + side * 8 * scale, y + 4 * scale, shade);
-        t.drawLine(x, y, tip, high, wing);
-        t.drawLine(x + side * 2 * scale, y - 3 * scale,
+        Paint::line(t, x, y, tip, high, wing);
+        Paint::line(t, x + side * 2 * scale, y - 3 * scale,
                    x + side * 5 * scale, y - 8 * scale, wing);
     }
     t.fillCircle(x, y + 2 * scale, 5 * scale, 0x39CA);
@@ -1135,8 +1136,8 @@ void drawMothman(TFT_eSPI& t, int x, int y, int scale, uint32_t now, bool powere
 void drawMothmanPerch(TFT_eSPI& t, int x, int y, uint32_t now) {
     if (!mothmanOut()) return;
     const int k = 1;
-    t.drawLine(x - 3, y, x - 3, y + 7, 0x51ED);
-    t.drawLine(x + 3, y, x + 3, y + 7, 0x51ED);
+    Paint::line(t, x - 3, y, x - 3, y + 7, 0x51ED);
+    Paint::line(t, x + 3, y, x + 3, y + 7, 0x51ED);
     drawMothman(t, x, y + 11, k, now);
 }
 
@@ -1201,7 +1202,7 @@ static void bubbleIn(TFT_eSPI& t, int x, int y, int screenW, const char* s) {
     if (x + w > screenW - 2) x = screenW - 2 - w;
     if (x < 2) x = 2;
     if (y < s_balloonCeil) y = s_balloonCeil;
-    t.fillRect(x, y, w, h, Theme::BG);
+    Paint::rect(t, x, y, w, h, Theme::BG);
     t.drawRect(x, y, w, h, Theme::VAPOR_PINK);
     if (s_balloonBold) t.setTextColor(Theme::WHITE); else t.setTextColor(Theme::WHITE, Theme::BG);
     t.setCursor(x + 4, y + 3);

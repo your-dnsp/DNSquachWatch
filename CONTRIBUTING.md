@@ -26,4 +26,4 @@ For independent research review, use the [corroboration guide](docs/research/COR
 
 ## Release numbering
 
-The current firmware is v1.6.5. Increment the version for the next changed firmware. Never reuse a version for changed firmware. Update the shared version source, device/report labels, documentation, manifests and package names together. Stored schema versions are independent and change only when their formats change.
+Use a new version for every changed firmware image. Update the shared version source, device/report labels, documentation, manifests and package names together. Stored schema versions are independent and change only when their formats change.

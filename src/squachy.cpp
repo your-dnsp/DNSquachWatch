@@ -1,3 +1,4 @@
+#include "paint.h"
 // SquachWatch-CYD — Squachy implementation
 #include "squachy.h"
 #include "model_units.h"
@@ -122,7 +123,7 @@ static void capGlyph(TFT_eSPI& t, int x, int y, int p, uint16_t col) {
     static const uint8_t S_[5] = { 0b111, 0b100, 0b111, 0b001, 0b111 };
     for (int r = 0; r < 5; r++)
         for (int c = 0; c < 3; c++)
-            if (S_[r] & (4 >> c)) t.fillRect(x + c * p, y + r * p, p, p, col);
+            if (S_[r] & (4 >> c)) Paint::rect(t, x + c * p, y + r * p, p, p, col);
 }
 
 enum class Mood : uint8_t { IDLE, WAVE, SHOCKED, BOUNCE, SLEEPY, WALK, DANCE, WINK,
@@ -184,75 +185,75 @@ static ReactPose curReactPose();       // below, once s_reactType is declared
 
 // ---- Line banks (string literals live in flash, not RAM) ----
 static const char* const IDLE_LINES[] = {
-    "\036D020A",
-    "\036D020B",
-    "\036D020C",
-    "\036D020D",
-    "\036D020E",
-    "\036D020F",
-    "\036D0210",
-    "\036D0211",
-    "\036D0212",
-    "\036D0213",
+    ExtendedText::Ref<0x020A>::text,
+    ExtendedText::Ref<0x020B>::text,
+    ExtendedText::Ref<0x020C>::text,
+    ExtendedText::Ref<0x020D>::text,
+    ExtendedText::Ref<0x020E>::text,
+    ExtendedText::Ref<0x020F>::text,
+    ExtendedText::Ref<0x0210>::text,
+    ExtendedText::Ref<0x0211>::text,
+    ExtendedText::Ref<0x0212>::text,
+    ExtendedText::Ref<0x0213>::text,
     "Bigfoot sightings up 40% lately.",
-    "\036D0214",
-    "\036D0215",
-    "\036D0216",
-    "\036D0217",
-    "\036D0218",
-    "\036D0219",
-    "\036D021A",
+    ExtendedText::Ref<0x0214>::text,
+    ExtendedText::Ref<0x0215>::text,
+    ExtendedText::Ref<0x0216>::text,
+    ExtendedText::Ref<0x0217>::text,
+    ExtendedText::Ref<0x0218>::text,
+    ExtendedText::Ref<0x0219>::text,
+    ExtendedText::Ref<0x021A>::text,
 };
 
 static const char* const ENCOURAGE_LINES[] = {
-    "\036D0088",
-    "\036D0089",
-    "\036D008A",
-    "\036D008B",
-    "\036D008C",
-    "\036D008D",
-    "\036D008E",
-    "\036D008F",
+    ExtendedText::Ref<0x0088>::text,
+    ExtendedText::Ref<0x0089>::text,
+    ExtendedText::Ref<0x008A>::text,
+    ExtendedText::Ref<0x008B>::text,
+    ExtendedText::Ref<0x008C>::text,
+    ExtendedText::Ref<0x008D>::text,
+    ExtendedText::Ref<0x008E>::text,
+    ExtendedText::Ref<0x008F>::text,
 };
 
 static const char* const BORED_LINES[] = {
-    "\036D0090",
-    "\036D0091",
-    "\036D0092",
-    "\036D0093",
+    ExtendedText::Ref<0x0090>::text,
+    ExtendedText::Ref<0x0091>::text,
+    ExtendedText::Ref<0x0092>::text,
+    ExtendedText::Ref<0x0093>::text,
 };
 
 // Biased in for a while after real detection activity, instead of the
 // usual idle pool — see s_activityHeat. Makes idle chatter read as
 // connected to what the device is actually doing.
 static const char* const ALERT_MOOD_LINES[] = {
-    "\036D0094",
-    "\036D0095",
-    "\036D0096",
-    "\036D0097",
+    ExtendedText::Ref<0x0094>::text,
+    ExtendedText::Ref<0x0095>::text,
+    ExtendedText::Ref<0x0096>::text,
+    ExtendedText::Ref<0x0097>::text,
 };
 
 // The opposite bias — a long stretch of nothing at all.
 static const char* const RELAXED_MOOD_LINES[] = {
-    "\036D0098",
-    "\036D0099",
-    "\036D009A",
-    "\036D009B",
+    ExtendedText::Ref<0x0098>::text,
+    ExtendedText::Ref<0x0099>::text,
+    ExtendedText::Ref<0x009A>::text,
+    ExtendedText::Ref<0x009B>::text,
 };
 
 // A little wander — see the Mood::WALK handling in tick()/drawBody().
 static const char* const WALK_LINES[] = {
-    "\036D009C",
+    ExtendedText::Ref<0x009C>::text,
     "Patrol time.",
-    "\036D009D",
-    "\036D009E",
+    ExtendedText::Ref<0x009D>::text,
+    ExtendedText::Ref<0x009E>::text,
 };
 
 static const char* const DANCE_LINES[] = {
-    "\036D009F",
-    "\036D00A0",
-    "\036D00A1",
-    "\036D00A2",
+    ExtendedText::Ref<0x009F>::text,
+    ExtendedText::Ref<0x00A0>::text,
+    ExtendedText::Ref<0x00A1>::text,
+    ExtendedText::Ref<0x00A2>::text,
 };
 
 // "Seen you before" reactions — see trigger()'s DETECTION case. Keyed
@@ -260,10 +261,10 @@ static const char* const DANCE_LINES[] = {
 // that's matched a handful of times is a real pattern, not a
 // coincidence, so it gets called out distinctly from a fresh sighting.
 static const char* const SEEN_BEFORE_LINES[] = {
-    "\036D00A3",
+    ExtendedText::Ref<0x00A3>::text,
     "We meet again.",
-    "\036D00A4",
-    "\036D00A5",
+    ExtendedText::Ref<0x00A4>::text,
+    ExtendedText::Ref<0x00A5>::text,
 };
 
 // The regulars: a device seen on three different days has a name, and he
@@ -310,22 +311,22 @@ static const char* const CLOSEST_LINES[] = {
 
 // You keep opening the LOG. He would say if there were anything.
 static const char* const CHECKING_LINES[] = {
-    "\036D00A6",
-    "\036D00A7",
-    "\036D00A8",
+    ExtendedText::Ref<0x00A6>::text,
+    ExtendedText::Ref<0x00A7>::text,
+    ExtendedText::Ref<0x00A8>::text,
 };
 // A whole day without a poke.
 static const char* const IGNORED_LINES[] = {
-    "\036D00A9",
-    "\036D00AA",
-    "\036D00AB",
+    ExtendedText::Ref<0x00A9>::text,
+    ExtendedText::Ref<0x00AA>::text,
+    ExtendedText::Ref<0x00AB>::text,
 };
 
 static const char* const PERSISTENT_LINES[] = {
-    "\036D00AC",
-    "\036D00AD",
-    "\036D00AE",
-    "\036D00AF",
+    ExtendedText::Ref<0x00AC>::text,
+    ExtendedText::Ref<0x00AD>::text,
+    ExtendedText::Ref<0x00AE>::text,
+    ExtendedText::Ref<0x00AF>::text,
 };
 
 static const char* const BOOT_LINES[] = {
@@ -356,12 +357,12 @@ static const uint8_t  ONBOARD_N        = sizeof(ONBOARD_LINES) / sizeof(ONBOARD_
 static const uint32_t ONBOARD_STEP_MS  = 11000; // auto-advances if nobody taps
 
 static const char* const LOG_OPEN_LINES[] = {
-    "\036D00B0",
-    "\036D00B1",
+    ExtendedText::Ref<0x00B0>::text,
+    ExtendedText::Ref<0x00B1>::text,
 };
 
 static const char* const LOG_CLEAR_LINES[] = {
-    "\036D00B2",
+    ExtendedText::Ref<0x00B2>::text,
 };
 // Counted rather than hard-coded at the call site. pick() indexes with
 // random(0, n), so a literal that outlives an edit to the list above walks
@@ -369,57 +370,57 @@ static const char* const LOG_CLEAR_LINES[] = {
 static const uint8_t LOG_CLEAR_N = sizeof(LOG_CLEAR_LINES) / sizeof(LOG_CLEAR_LINES[0]);
 
 static const char* const ROTATE_LINES[] = {
-    "\036D00B3",
-    "\036D00B4",
-    "\036D00B5",
+    ExtendedText::Ref<0x00B3>::text,
+    ExtendedText::Ref<0x00B4>::text,
+    ExtendedText::Ref<0x00B5>::text,
 };
 
 // Tap-to-pet reactions — a minority get the milestone treatment below
 // instead (see PET_MILESTONES).
 static const char* const PET_LINES[] = {
-    "\036D00B6",
-    "\036D00B7",
-    "\036D00B8",
-    "\036D00B9",
-    "\036D00BA",
-    "\036D00BB",
-    "\036D00BC",
-    "\036D00BD",
-    "\036D00BE",
-    "\036D00BF",
-    "\036D00C0",
-    "\036D00C1",
-    "\036D00C2",
-    "\036D00C3",
-    "\036D00C4",
-    "\036D00C5",
-    "\036D00C6",
-    "\036D00C7",
-    "\036D00C8",
-    "\036D00C9",
+    ExtendedText::Ref<0x00B6>::text,
+    ExtendedText::Ref<0x00B7>::text,
+    ExtendedText::Ref<0x00B8>::text,
+    ExtendedText::Ref<0x00B9>::text,
+    ExtendedText::Ref<0x00BA>::text,
+    ExtendedText::Ref<0x00BB>::text,
+    ExtendedText::Ref<0x00BC>::text,
+    ExtendedText::Ref<0x00BD>::text,
+    ExtendedText::Ref<0x00BE>::text,
+    ExtendedText::Ref<0x00BF>::text,
+    ExtendedText::Ref<0x00C0>::text,
+    ExtendedText::Ref<0x00C1>::text,
+    ExtendedText::Ref<0x00C2>::text,
+    ExtendedText::Ref<0x00C3>::text,
+    ExtendedText::Ref<0x00C4>::text,
+    ExtendedText::Ref<0x00C5>::text,
+    ExtendedText::Ref<0x00C6>::text,
+    ExtendedText::Ref<0x00C7>::text,
+    ExtendedText::Ref<0x00C8>::text,
+    ExtendedText::Ref<0x00C9>::text,
 };
 
 // A stationary press-and-hold reads as more deliberate than a quick
 // tap -- a beat longer, a bit more sincere, still self-aware about it.
 static const char* const HELD_LINES[] = {
-    "\036D00CA",
-    "\036D00CB",
-    "\036D00CC",
-    "\036D00CD",
-    "\036D00CE",
-    "\036D00CF",
+    ExtendedText::Ref<0x00CA>::text,
+    ExtendedText::Ref<0x00CB>::text,
+    ExtendedText::Ref<0x00CC>::text,
+    ExtendedText::Ref<0x00CD>::text,
+    ExtendedText::Ref<0x00CE>::text,
+    ExtendedText::Ref<0x00CF>::text,
 };
 
 // An actual dragging/stroking touch is the most affectionate of the
 // three gestures -- leans further into "genuinely enjoying this" than
 // PET_LINES or HELD_LINES do.
 static const char* const PETTING_LINES[] = {
-    "\036D00D0",
-    "\036D00D1",
-    "\036D00D2",
-    "\036D00D3",
-    "\036D00D4",
-    "\036D00D5",
+    ExtendedText::Ref<0x00D0>::text,
+    ExtendedText::Ref<0x00D1>::text,
+    ExtendedText::Ref<0x00D2>::text,
+    ExtendedText::Ref<0x00D3>::text,
+    ExtendedText::Ref<0x00D4>::text,
+    ExtendedText::Ref<0x00D5>::text,
 };
 
 // A yawn/nap moment for when nothing's happened in a long while — a
@@ -433,33 +434,33 @@ static const char* const PETTING_LINES[] = {
 // Deliberately more lines than the other pools. A reassurance you see twice
 // a minute for hours has to not wear out, and four would.
 static const char* const WATCHING_LINES[] = {
-    "\036D00D6",
-    "\036D00D7",
-    "\036D00D8",
-    "\036D00D9",
-    "\036D00DA",
-    "\036D00DB",
-    "\036D00DC",
-    "\036D00DD",
-    "\036D00DE",
-    "\036D00DF",
+    ExtendedText::Ref<0x00D6>::text,
+    ExtendedText::Ref<0x00D7>::text,
+    ExtendedText::Ref<0x00D8>::text,
+    ExtendedText::Ref<0x00D9>::text,
+    ExtendedText::Ref<0x00DA>::text,
+    ExtendedText::Ref<0x00DB>::text,
+    ExtendedText::Ref<0x00DC>::text,
+    ExtendedText::Ref<0x00DD>::text,
+    ExtendedText::Ref<0x00DE>::text,
+    ExtendedText::Ref<0x00DF>::text,
 };
 static const uint8_t WATCHING_N = sizeof(WATCHING_LINES) / sizeof(WATCHING_LINES[0]);
 
 static const char* const SLEEPY_LINES[] = {
-    "\036D00E0",
-    "\036D00E1",
-    "\036D00E2",
-    "\036D00E3",
+    ExtendedText::Ref<0x00E0>::text,
+    ExtendedText::Ref<0x00E1>::text,
+    ExtendedText::Ref<0x00E2>::text,
+    ExtendedText::Ref<0x00E3>::text,
 };
 
 // A few over-the-top lines for the rare full "party mode" flourish
 // (see s_legendary below) — bigger occasion than the plain shimmer.
 static const char* const PARTY_LINES[] = {
-    "\036D00E4",
-    "\036D00E5",
-    "\036D00E6",
-    "\036D00E7",
+    ExtendedText::Ref<0x00E4>::text,
+    ExtendedText::Ref<0x00E5>::text,
+    ExtendedText::Ref<0x00E6>::text,
+    ExtendedText::Ref<0x00E7>::text,
 };
 
 // The freelance-police register: a calm, faintly formal voice that says
@@ -467,22 +468,22 @@ static const char* const PARTY_LINES[] = {
 // end of the world, ornate mock-oaths, tangents that go nowhere on purpose,
 // and a gleeful streak underneath it. Written new; the rhythm is the debt.
 static const char* const NOIR_LINES[] = {
-    "\036D00E8",
-    "\036D00E9",
-    "\036D00EA",
-    "\036D00EB",
-    "\036D00EC",
-    "\036D00ED",
-    "\036D00EE",
-    "\036D00EF",
-    "\036D00F0",
-    "\036D00F1",
-    "\036D00F2",
-    "\036D00F3",
-    "\036D00F4",
-    "\036D00F5",
-    "\036D00F6",
-    "\036D00F7",
+    ExtendedText::Ref<0x00E8>::text,
+    ExtendedText::Ref<0x00E9>::text,
+    ExtendedText::Ref<0x00EA>::text,
+    ExtendedText::Ref<0x00EB>::text,
+    ExtendedText::Ref<0x00EC>::text,
+    ExtendedText::Ref<0x00ED>::text,
+    ExtendedText::Ref<0x00EE>::text,
+    ExtendedText::Ref<0x00EF>::text,
+    ExtendedText::Ref<0x00F0>::text,
+    ExtendedText::Ref<0x00F1>::text,
+    ExtendedText::Ref<0x00F2>::text,
+    ExtendedText::Ref<0x00F3>::text,
+    ExtendedText::Ref<0x00F4>::text,
+    ExtendedText::Ref<0x00F5>::text,
+    ExtendedText::Ref<0x00F6>::text,
+    ExtendedText::Ref<0x00F7>::text,
 };
 static const uint8_t NOIR_LINES_N = sizeof(NOIR_LINES) / sizeof(NOIR_LINES[0]);
 
@@ -1036,98 +1037,98 @@ static uint32_t       MIN_BUBBLE_MS = 5000;
 // Curated, cycle-through options rather than free-text entry — there's
 // no keyboard UI on this device worth building just for a nickname.
 static const char* const STRETCH_LINES[] = {
-    "\036D00F8",
-    "\036D00F9",
-    "\036D00FA",
-    "\036D021B",
+    ExtendedText::Ref<0x00F8>::text,
+    ExtendedText::Ref<0x00F9>::text,
+    ExtendedText::Ref<0x00FA>::text,
+    ExtendedText::Ref<0x021B>::text,
 };
 static const char* const GUM_LINES[] = {
-    "\036D021C",
-    "\036D00FB",
-    "\036D00FC",
-    "\036D00FD",
+    ExtendedText::Ref<0x021C>::text,
+    ExtendedText::Ref<0x00FB>::text,
+    ExtendedText::Ref<0x00FC>::text,
+    ExtendedText::Ref<0x00FD>::text,
 };
 static const char* const LEAN_LINES[] = {
-    "\036D00FE",
-    "\036D00FF",
-    "\036D021D",
-    "\036D0100",
+    ExtendedText::Ref<0x00FE>::text,
+    ExtendedText::Ref<0x00FF>::text,
+    ExtendedText::Ref<0x021D>::text,
+    ExtendedText::Ref<0x0100>::text,
 };
 static const char* const TRIP_LINES[] = {
-    "\036D0101",
-    "\036D0102",
-    "\036D0103",
-    "\036D0104",
+    ExtendedText::Ref<0x0101>::text,
+    ExtendedText::Ref<0x0102>::text,
+    ExtendedText::Ref<0x0103>::text,
+    ExtendedText::Ref<0x0104>::text,
 };
 static const char* const SHAKE_LINES[] = {
-    "\036D0105",
-    "\036D0106",
-    "\036D021E",
+    ExtendedText::Ref<0x0105>::text,
+    ExtendedText::Ref<0x0106>::text,
+    ExtendedText::Ref<0x021E>::text,
 };
 static const char* const BACK_LINES[] = {
-    "\036D0107",
-    "\036D0108",
-    "\036D0109",
-    "\036D010A",
+    ExtendedText::Ref<0x0107>::text,
+    ExtendedText::Ref<0x0108>::text,
+    ExtendedText::Ref<0x0109>::text,
+    ExtendedText::Ref<0x010A>::text,
 };
 static const char* const SIT_LINES[] = {
-    "\036D021F",
-    "\036D010B",
-    "\036D010C",
-    "\036D010D",
+    ExtendedText::Ref<0x021F>::text,
+    ExtendedText::Ref<0x010B>::text,
+    ExtendedText::Ref<0x010C>::text,
+    ExtendedText::Ref<0x010D>::text,
 };
 static const char* const TICKLE_HEAD_LINES[] = {
-    "\036D010E",
-    "\036D010F",
-    "\036D0110",
+    ExtendedText::Ref<0x010E>::text,
+    ExtendedText::Ref<0x010F>::text,
+    ExtendedText::Ref<0x0110>::text,
 };
 static const char* const TICKLE_BELLY_LINES[] = {
-    "\036D0111",
-    "\036D0112",
-    "\036D0113",
+    ExtendedText::Ref<0x0111>::text,
+    ExtendedText::Ref<0x0112>::text,
+    ExtendedText::Ref<0x0113>::text,
 };
 static const char* const TICKLE_FEET_LINES[] = {
-    "\036D0220",
-    "\036D0114",
-    "\036D0115",
+    ExtendedText::Ref<0x0220>::text,
+    ExtendedText::Ref<0x0114>::text,
+    ExtendedText::Ref<0x0115>::text,
 };
 static const char* const THROW_LINES[] = {
-    "\036D0221",
-    "\036D0222",
-    "\036D0116",
-    "\036D0223",
-    "\036D0117",
+    ExtendedText::Ref<0x0221>::text,
+    ExtendedText::Ref<0x0222>::text,
+    ExtendedText::Ref<0x0116>::text,
+    ExtendedText::Ref<0x0223>::text,
+    ExtendedText::Ref<0x0117>::text,
 };
 static const char* const LAND_LINES[] = {
-    "\036D0224",
-    "\036D0118",
-    "\036D0119",
+    ExtendedText::Ref<0x0224>::text,
+    ExtendedText::Ref<0x0118>::text,
+    ExtendedText::Ref<0x0119>::text,
 };
 static const char* const DIZZY_LINES[] = {
-    "\036D011A",
-    "\036D011B",
-    "\036D011C",
-    "\036D011D",
+    ExtendedText::Ref<0x011A>::text,
+    ExtendedText::Ref<0x011B>::text,
+    ExtendedText::Ref<0x011C>::text,
+    ExtendedText::Ref<0x011D>::text,
 };
 static const char* const FLICK_LINES[] = {
-    "\036D0225",
-    "\036D0226",
-    "\036D011E",
-    "\036D0227",
+    ExtendedText::Ref<0x0225>::text,
+    ExtendedText::Ref<0x0226>::text,
+    ExtendedText::Ref<0x011E>::text,
+    ExtendedText::Ref<0x0227>::text,
 };
 
 static const char* const DUCK_LINES[] = {
-    "\036D011F",
-    "\036D0120",
-    "\036D0121",
-    "\036D0122",
-    "\036D0123",
+    ExtendedText::Ref<0x011F>::text,
+    ExtendedText::Ref<0x0120>::text,
+    ExtendedText::Ref<0x0121>::text,
+    ExtendedText::Ref<0x0122>::text,
+    ExtendedText::Ref<0x0123>::text,
 };
 static const char* const JUGGLE_LINES[] = {
-    "\036D0124",
-    "\036D0125",
-    "\036D0126",
-    "\036D0127",
+    ExtendedText::Ref<0x0124>::text,
+    ExtendedText::Ref<0x0125>::text,
+    ExtendedText::Ref<0x0126>::text,
+    ExtendedText::Ref<0x0127>::text,
 };
 
 static const char* const NICKNAMES[] = {
@@ -1421,24 +1422,24 @@ static const char* buildStatLine() {
 // the wrong row's lines for a while. Folded into idle chatter
 // alongside buildStatLine() (see tick()).
 static const char* const BG_LINES[][3] = {
-    /* DIGITAL   */ { "\036D0128", "\036D0129", "\036D012A" },
-    /* STARFIELD */ { "\036D012B", "\036D012C", "\036D012D" },
-    /* TOASTERS  */ { "\036D012E", "\036D012F", "\036D0130" },
-    /* AQUARIUM  */ { "\036D0131", "\036D0132", "\036D0133" },
-    /* TERMINAL  */ { "\036D0134", "\036D0135", "\036D0136" },
-    /* FIREFLIES */ { "\036D0137", "\036D0138", "\036D0139" },
-    /* FIRE      */ { "\036D013A", "\036D013B", "\036D013C" },
-    /* SNOWFALL  */ { "\036D013D", "\036D013E", "\036D013F" },
-    /* SPECTRUM  */ { "\036D0140", "\036D0141", "\036D0142" },
+    /* DIGITAL   */ { ExtendedText::Ref<0x0128>::text, ExtendedText::Ref<0x0129>::text, ExtendedText::Ref<0x012A>::text },
+    /* STARFIELD */ { ExtendedText::Ref<0x012B>::text, ExtendedText::Ref<0x012C>::text, ExtendedText::Ref<0x012D>::text },
+    /* TOASTERS  */ { ExtendedText::Ref<0x012E>::text, ExtendedText::Ref<0x012F>::text, ExtendedText::Ref<0x0130>::text },
+    /* AQUARIUM  */ { ExtendedText::Ref<0x0131>::text, ExtendedText::Ref<0x0132>::text, ExtendedText::Ref<0x0133>::text },
+    /* TERMINAL  */ { ExtendedText::Ref<0x0134>::text, ExtendedText::Ref<0x0135>::text, ExtendedText::Ref<0x0136>::text },
+    /* FIREFLIES */ { ExtendedText::Ref<0x0137>::text, ExtendedText::Ref<0x0138>::text, ExtendedText::Ref<0x0139>::text },
+    /* FIRE      */ { ExtendedText::Ref<0x013A>::text, ExtendedText::Ref<0x013B>::text, ExtendedText::Ref<0x013C>::text },
+    /* SNOWFALL  */ { ExtendedText::Ref<0x013D>::text, ExtendedText::Ref<0x013E>::text, ExtendedText::Ref<0x013F>::text },
+    /* SPECTRUM  */ { ExtendedText::Ref<0x0140>::text, ExtendedText::Ref<0x0141>::text, ExtendedText::Ref<0x0142>::text },
     // TUNNEL is retired and unreachable; the row stays because the assert
     // below counts rows, and a missing one would silently shift every
     // background after it onto the wrong lines.
-    /* TUNNEL    */ { "\036D0143", "\036D0144", "\036D0145" },
-    /* SYNTHWAVE */ { "\036D0146", "\036D0147", "\036D0148" },
+    /* TUNNEL    */ { ExtendedText::Ref<0x0143>::text, ExtendedText::Ref<0x0144>::text, ExtendedText::Ref<0x0145>::text },
+    /* SYNTHWAVE */ { ExtendedText::Ref<0x0146>::text, ExtendedText::Ref<0x0147>::text, ExtendedText::Ref<0x0148>::text },
     // He is switched off in boring mode, so nobody will ever hear these.
     // Written anyway: the assert below wants a row, and a placeholder row
     // is how the last set of stale lines got in.
-    /* BLACK     */ { "\036D0149", "\036D014A", "\036D014B" },
+    /* BLACK     */ { ExtendedText::Ref<0x0149>::text, ExtendedText::Ref<0x014A>::text, ExtendedText::Ref<0x014B>::text },
     /* ALLEY */ { "Rainy alley. The cat was here first.", "That cat has seen things. Respect.", "If it fits, it sits. Same, honestly." },
 };
 static_assert(sizeof(BG_LINES) / sizeof(BG_LINES[0]) == Settings::BACKGROUND_COUNT,
@@ -2294,11 +2295,11 @@ static void drawBubbleTail(TFT_eSPI& t, int bx, int bw, int ybot, int tailX) {
     if (tx > hi) tx = hi;
     // Open the bubble's bottom border under the mouth of the tail first,
     // otherwise the pointer reads as a separate mark stuck below the box.
-    t.drawFastHLine(tx - 2, ybot, 5, Theme::BG);
+    Paint::horizontal(t, tx - 2, ybot, 5, Theme::BG);
     for (int i = 0; i < 4; i++) {
         const int y  = ybot + i;
         const int hw = 3 - i;            // 3, 2, 1, 0 -- ends on a point
-        if (hw > 0) t.drawFastHLine(tx - hw + 1, y, 2 * hw - 1, Theme::BG);
+        if (hw > 0) Paint::horizontal(t, tx - hw + 1, y, 2 * hw - 1, Theme::BG);
         t.drawPixel(tx - hw, y, Theme::VAPOR_PINK);
         t.drawPixel(tx + hw, y, Theme::VAPOR_PINK);
     }
@@ -2701,59 +2702,59 @@ static void say(const char* line, uint32_t ms);
 // Only ever spoken when the real clock is set (see clock.h). Nothing here
 // changes how he looks: the hour changes what he says, not what he is.
 static const char* const EARLY_LINES[] = {      // five to eight
-    "\036D014C",
-    "\036D014D",
-    "\036D014E",
-    "\036D014F",
+    ExtendedText::Ref<0x014C>::text,
+    ExtendedText::Ref<0x014D>::text,
+    ExtendedText::Ref<0x014E>::text,
+    ExtendedText::Ref<0x014F>::text,
 };
 static const char* const MORNING_LINES[] = {    // eight to eleven
-    "\036D0150",
-    "\036D0151",
-    "\036D0152",
-    "\036D0153",
+    ExtendedText::Ref<0x0150>::text,
+    ExtendedText::Ref<0x0151>::text,
+    ExtendedText::Ref<0x0152>::text,
+    ExtendedText::Ref<0x0153>::text,
 };
 static const char* const LUNCH_LINES[] = {      // eleven to two
-    "\036D0154",
-    "\036D0155",
-    "\036D0156",
-    "\036D0157",
+    ExtendedText::Ref<0x0154>::text,
+    ExtendedText::Ref<0x0155>::text,
+    ExtendedText::Ref<0x0156>::text,
+    ExtendedText::Ref<0x0157>::text,
 };
 static const char* const SLUMP_LINES[] = {      // two to five
-    "\036D0158",
-    "\036D0159",
-    "\036D015A",
-    "\036D015B",
+    ExtendedText::Ref<0x0158>::text,
+    ExtendedText::Ref<0x0159>::text,
+    ExtendedText::Ref<0x015A>::text,
+    ExtendedText::Ref<0x015B>::text,
 };
 static const char* const EVENING_LINES[] = {    // five to nine
-    "\036D015C",
-    "\036D015D",
-    "\036D015E",
-    "\036D015F",
+    ExtendedText::Ref<0x015C>::text,
+    ExtendedText::Ref<0x015D>::text,
+    ExtendedText::Ref<0x015E>::text,
+    ExtendedText::Ref<0x015F>::text,
 };
 static const char* const NIGHT_LINES[] = {      // nine to eleven
-    "\036D0160",
-    "\036D0161",
-    "\036D0162",
-    "\036D0163",
+    ExtendedText::Ref<0x0160>::text,
+    ExtendedText::Ref<0x0161>::text,
+    ExtendedText::Ref<0x0162>::text,
+    ExtendedText::Ref<0x0163>::text,
 };
 static const char* const LATE_LINES[] = {       // eleven to five
-    "\036D0164",
-    "\036D0165",
-    "\036D0166",
-    "\036D0167",
+    ExtendedText::Ref<0x0164>::text,
+    ExtendedText::Ref<0x0165>::text,
+    ExtendedText::Ref<0x0166>::text,
+    ExtendedText::Ref<0x0167>::text,
 };
 static const char* const MONDAY_LINES[] = {
-    "\036D0168",
-    "\036D0169",
+    ExtendedText::Ref<0x0168>::text,
+    ExtendedText::Ref<0x0169>::text,
 };
 static const char* const FRIDAY_LINES[] = {
-    "\036D016A",
-    "\036D016B",
+    ExtendedText::Ref<0x016A>::text,
+    ExtendedText::Ref<0x016B>::text,
 };
 static const char* const WEEKEND_LINES[] = {
-    "\036D016C",
-    "\036D016D",
-    "\036D016E",
+    ExtendedText::Ref<0x016C>::text,
+    ExtendedText::Ref<0x016D>::text,
+    ExtendedText::Ref<0x016E>::text,
 };
 
 static const char* pickTimeLine() {
@@ -3012,9 +3013,9 @@ bool mouthPoint(int& x, int& y) {
 
 void petLandedAt(int x) {
     static const char* const NEAR_MISS[7] = {
-        "Hey! Watch the feet.", "Incoming!", "\036D02C3",
-        "\036D02C4", "Not at ME.",
-        "\036D02C5", "\036D02C6",
+        "Hey! Watch the feet.", "Incoming!", ExtendedText::Ref<0x02C3>::text,
+        ExtendedText::Ref<0x02C4>::text, "Not at ME.",
+        ExtendedText::Ref<0x02C5>::text, ExtendedText::Ref<0x02C6>::text,
     };
     if (s_lastCx <= -9999 || s_grabbed || s_thPhase != Throw::NONE) return;
     if (abs(x - s_lastCx) > (int)(26.0f * s_lastScale)) return;   // his feet, not the spot beside them
@@ -3257,8 +3258,8 @@ void unlockShark() {
         static const char* const AGAIN[4] = {
             "got him again.",
             "he never learns.",
-            "\036D02C7",
-            "\036D02C8",
+            ExtendedText::Ref<0x02C7>::text,
+            ExtendedText::Ref<0x02C8>::text,
         };
         mood      = Mood::BOUNCE;
         moodUntil = millis() + tempo(1600);
@@ -3351,17 +3352,17 @@ static const char* const SCAN_STARTED_LINE = "Tap & hold a result to set a targe
 static const char* const SCAN_HIT_LINES[] = {
     "Ooh, found one!",
     "Got a hit.",
-    "\036D016F",
+    ExtendedText::Ref<0x016F>::text,
 };
 static const char* const SCAN_EMPTY_LINES[] = {
-    "\036D0170",
-    "\036D0171",
+    ExtendedText::Ref<0x0170>::text,
+    ExtendedText::Ref<0x0171>::text,
     "Not a peep.",
 };
 static const char* const SCAN_FOUND_LINES[] = {
-    "\036D0172",
-    "\036D0173",
-    "\036D0174",
+    ExtendedText::Ref<0x0172>::text,
+    ExtendedText::Ref<0x0173>::text,
+    ExtendedText::Ref<0x0174>::text,
 };
 
 // Flavor pools for huntReaction() -- see HuntMoment in squachy.h.
@@ -3371,40 +3372,40 @@ static const char* const SCAN_FOUND_LINES[] = {
 static const char* const HUNT_STARTED_LINE =
     "No compass. Turn your body -- weaker means it's behind you.";
 static const char* const HUNT_FIRST_SIGNAL_LINES[] = {
-    "\036D0175",
-    "\036D0176",
-    "\036D0177",
+    ExtendedText::Ref<0x0175>::text,
+    ExtendedText::Ref<0x0176>::text,
+    ExtendedText::Ref<0x0177>::text,
 };
 static const char* const HUNT_WARMER_LINES[] = {
     "Warmer!",
-    "\036D0178",
-    "\036D0179",
-    "\036D017A",
+    ExtendedText::Ref<0x0178>::text,
+    ExtendedText::Ref<0x0179>::text,
+    ExtendedText::Ref<0x017A>::text,
 };
 static const char* const HUNT_COLDER_LINES[] = {
-    "\036D017B",
-    "\036D017C",
-    "\036D017D",
-    "\036D017E",
+    ExtendedText::Ref<0x017B>::text,
+    ExtendedText::Ref<0x017C>::text,
+    ExtendedText::Ref<0x017D>::text,
+    ExtendedText::Ref<0x017E>::text,
 };
 static const char* const HUNT_HOT_LINES[] = {
-    "\036D017F",
-    "\036D0180",
-    "\036D0181",
+    ExtendedText::Ref<0x017F>::text,
+    ExtendedText::Ref<0x0180>::text,
+    ExtendedText::Ref<0x0181>::text,
 };
 static const char* const HUNT_STALLED_LINES[] = {
-    "\036D0182",
-    "\036D0183",
-    "\036D0184",
+    ExtendedText::Ref<0x0182>::text,
+    ExtendedText::Ref<0x0183>::text,
+    ExtendedText::Ref<0x0184>::text,
 };
 
 // Flavor pool for the rare idle Mood::WINK flourish -- a brief
 // fourth-wall break, see its branch in the idle-mood roll below.
 static const char* const WINK_LINES[] = {
-    "\036D0185",
-    "\036D0186",
-    "\036D0187",
-    "\036D0188",
+    ExtendedText::Ref<0x0185>::text,
+    ExtendedText::Ref<0x0186>::text,
+    ExtendedText::Ref<0x0187>::text,
+    ExtendedText::Ref<0x0188>::text,
 };
 
 #if SQUACH_MESH
@@ -3433,76 +3434,76 @@ bool dancing() { return mood == Mood::DANCE; }
 void setListening(bool v) { s_listening = v; }
 
 static const char* const MEET_HOST_LINES[] = {
-    "\036D0228",
-    "\036D0229",
-    "\036D022A",
-    "\036D022B",
-    "\036D022C",
-    "\036D022D",
-    "\036D022E",
-    "\036D022F",
-    "\036D0230",
-    "\036D0231",
-    "\036D0232",
-    "\036D0233",
-    "\036D0234",
-    "\036D0235",
-    "\036D0236",
-    "\036D0237",
-    "\036D0238",
-    "\036D0239",
-    "\036D023A",
-    "\036D023B",
-    "\036D023C",
-    "\036D023D",
-    "\036D023E",
-    "\036D023F",
-    "\036D0240",
-    "\036D0241",
-    "\036D0242",
-    "\036D0243",
-    "\036D0244",
-    "\036D0245",
-    "\036D0246",
-    "\036D0247",
-    "\036D0248",
-    "\036D0249",
+    ExtendedText::Ref<0x0228>::text,
+    ExtendedText::Ref<0x0229>::text,
+    ExtendedText::Ref<0x022A>::text,
+    ExtendedText::Ref<0x022B>::text,
+    ExtendedText::Ref<0x022C>::text,
+    ExtendedText::Ref<0x022D>::text,
+    ExtendedText::Ref<0x022E>::text,
+    ExtendedText::Ref<0x022F>::text,
+    ExtendedText::Ref<0x0230>::text,
+    ExtendedText::Ref<0x0231>::text,
+    ExtendedText::Ref<0x0232>::text,
+    ExtendedText::Ref<0x0233>::text,
+    ExtendedText::Ref<0x0234>::text,
+    ExtendedText::Ref<0x0235>::text,
+    ExtendedText::Ref<0x0236>::text,
+    ExtendedText::Ref<0x0237>::text,
+    ExtendedText::Ref<0x0238>::text,
+    ExtendedText::Ref<0x0239>::text,
+    ExtendedText::Ref<0x023A>::text,
+    ExtendedText::Ref<0x023B>::text,
+    ExtendedText::Ref<0x023C>::text,
+    ExtendedText::Ref<0x023D>::text,
+    ExtendedText::Ref<0x023E>::text,
+    ExtendedText::Ref<0x023F>::text,
+    ExtendedText::Ref<0x0240>::text,
+    ExtendedText::Ref<0x0241>::text,
+    ExtendedText::Ref<0x0242>::text,
+    ExtendedText::Ref<0x0243>::text,
+    ExtendedText::Ref<0x0244>::text,
+    ExtendedText::Ref<0x0245>::text,
+    ExtendedText::Ref<0x0246>::text,
+    ExtendedText::Ref<0x0247>::text,
+    ExtendedText::Ref<0x0248>::text,
+    ExtendedText::Ref<0x0249>::text,
 };
 static const char* const MEET_GUEST_LINES[] = {
-    "\036D02C9",
+    ExtendedText::Ref<0x02C9>::text,
     "Room for one more?",
-    "\036D02CA",
-    "\036D02CB",
-    "\036D02CC",
-    "\036D02CD",
-    "\036D02CE",
-    "\036D02CF",
+    ExtendedText::Ref<0x02CA>::text,
+    ExtendedText::Ref<0x02CB>::text,
+    ExtendedText::Ref<0x02CC>::text,
+    ExtendedText::Ref<0x02CD>::text,
+    ExtendedText::Ref<0x02CE>::text,
+    ExtendedText::Ref<0x02CF>::text,
     "Good spot for it.",
-    "\036D02D0",
+    ExtendedText::Ref<0x02D0>::text,
     "Quiet round here?",
     "Don't mind me.",
-    "\036D02D1",
-    "\036D02D2",
-    "\036D02D3",
-    "\036D02D4",
-    "\036D02D5",
+    ExtendedText::Ref<0x02D1>::text,
+    ExtendedText::Ref<0x02D2>::text,
+    ExtendedText::Ref<0x02D3>::text,
+    ExtendedText::Ref<0x02D4>::text,
+    ExtendedText::Ref<0x02D5>::text,
     "You're hard to miss.",
-    "\036D02D6",
+    ExtendedText::Ref<0x02D6>::text,
     "Long walk. Worth it.",
-    "\036D02D7",
-    "\036D02D8",
-    "\036D02D9",
-    "\036D02DA",
-    "\036D02DB",
+    ExtendedText::Ref<0x02D7>::text,
+    ExtendedText::Ref<0x02D8>::text,
+    ExtendedText::Ref<0x02D9>::text,
+    ExtendedText::Ref<0x02DA>::text,
+    ExtendedText::Ref<0x02DB>::text,
     "Sorry. Didn't knock.",
-    "\036D02DC",
-    "\036D02DD",
-    "\036D02DE",
+    ExtendedText::Ref<0x02DC>::text,
+    ExtendedText::Ref<0x02DD>::text,
+    ExtendedText::Ref<0x02DE>::text,
     "Made it before dark.",
-    "\036D02DF",
-    "\036D02E0",
-    "\036D02E1",
-    "\036D02E2",
+    ExtendedText::Ref<0x02DF>::text,
+    ExtendedText::Ref<0x02E0>::text,
+    ExtendedText::Ref<0x02E1>::text,
+    ExtendedText::Ref<0x02E2>::text,
 };
 // Standing-around banter, written as PAIRS.
 //
@@ -3795,44 +3796,44 @@ static bool ctxPick(uint32_t seed) {
 // paired table above replaced, and leaving the old pools in as a fallback
 // would only mean a path that can still produce it.
 static const char* const PART_HOST_LINES[] = {
-    "\036D024A",
-    "\036D024B",
-    "\036D024C",
-    "\036D024D",
-    "\036D024E",
-    "\036D024F",
-    "\036D0250",
-    "\036D0251",
-    "\036D0252",
-    "\036D0253",
-    "\036D0254",
-    "\036D0255",
-    "\036D0256",
-    "\036D0257",
-    "\036D0258",
-    "\036D0259",
-    "\036D025A",
-    "\036D025B",
+    ExtendedText::Ref<0x024A>::text,
+    ExtendedText::Ref<0x024B>::text,
+    ExtendedText::Ref<0x024C>::text,
+    ExtendedText::Ref<0x024D>::text,
+    ExtendedText::Ref<0x024E>::text,
+    ExtendedText::Ref<0x024F>::text,
+    ExtendedText::Ref<0x0250>::text,
+    ExtendedText::Ref<0x0251>::text,
+    ExtendedText::Ref<0x0252>::text,
+    ExtendedText::Ref<0x0253>::text,
+    ExtendedText::Ref<0x0254>::text,
+    ExtendedText::Ref<0x0255>::text,
+    ExtendedText::Ref<0x0256>::text,
+    ExtendedText::Ref<0x0257>::text,
+    ExtendedText::Ref<0x0258>::text,
+    ExtendedText::Ref<0x0259>::text,
+    ExtendedText::Ref<0x025A>::text,
+    ExtendedText::Ref<0x025B>::text,
 };
 static const char* const PART_GUEST_LINES[] = {
     "Back to it, then.",
     "Keep your eyes open.",
     "Been good. Later.",
-    "\036D02E3",
+    ExtendedText::Ref<0x02E3>::text,
     "Don't get followed.",
     "Later, big guy.",
-    "\036D02E4",
-    "\036D02E5",
+    ExtendedText::Ref<0x02E4>::text,
+    ExtendedText::Ref<0x02E5>::text,
     "Good watching.",
-    "\036D02E6",
+    ExtendedText::Ref<0x02E6>::text,
     "That was a good one.",
     "I'll find my way.",
     "Don't wait up.",
-    "\036D02E7",
-    "\036D02E8",
-    "\036D02E9",
-    "\036D02EA",
-    "\036D02EB",
+    ExtendedText::Ref<0x02E7>::text,
+    ExtendedText::Ref<0x02E8>::text,
+    ExtendedText::Ref<0x02E9>::text,
+    ExtendedText::Ref<0x02EA>::text,
+    ExtendedText::Ref<0x02EB>::text,
 };
 #define POOL_N(a) (uint8_t)(sizeof(a) / sizeof((a)[0]))
 
@@ -3910,13 +3911,13 @@ uint32_t lastShockAt() { return s_dtStart; }
 // catches up with them. Four apiece: these come round once in a minute or
 // two, not every beat, so four does not wear thin the way a banter pool would.
 static const char* const DANCE_CALLS[] = {
-    "\036D025C", "\036D025D", "\036D025E", "\036D025F",
+    ExtendedText::Ref<0x025C>::text, ExtendedText::Ref<0x025D>::text, ExtendedText::Ref<0x025E>::text, ExtendedText::Ref<0x025F>::text,
 };
 static const char* const DANCE_REPLIES[] = {
     "Hold my pelt.", "Oh, it's ON.", "Amateur hour.", "My turn.",
 };
 static const char* const SCARE_LINES[] = {
-    "\036D0260", "\036D0261", "\036D0262", "\036D0263",
+    ExtendedText::Ref<0x0260>::text, ExtendedText::Ref<0x0261>::text, ExtendedText::Ref<0x0262>::text, ExtendedText::Ref<0x0263>::text,
 };
 
 uint32_t    visitDanceCall(uint32_t seed)  { return visitSay(DANCE_CALLS[seed % 4]); }
@@ -3926,15 +3927,15 @@ const char* visitScareLine(uint32_t seed)  { return SCARE_LINES[seed % 4]; }
 // A returning visitor, rock-paper-scissors, snowballs, and waking up. Small
 // pools for the same reason as the dance-off's: these come round rarely.
 static const char* const FRIEND_HELLOS[] = {
-    "\036D0264", "\036D0265", "\036D0266", "\036D0267",
+    ExtendedText::Ref<0x0264>::text, ExtendedText::Ref<0x0265>::text, ExtendedText::Ref<0x0266>::text, ExtendedText::Ref<0x0267>::text,
 };
 static const char* const RPS_CALLS[] = {
-    "\036D0268", "\036D0269", "\036D026A", "\036D026B",
+    ExtendedText::Ref<0x0268>::text, ExtendedText::Ref<0x0269>::text, ExtendedText::Ref<0x026A>::text, ExtendedText::Ref<0x026B>::text,
 };
-static const char* const RPS_WIN[]  = { "\036D026C", "\036D026D", "\036D026E" };
-static const char* const RPS_LOSE[] = { "\036D026F", "\036D0270", "\036D0271" };
-static const char* const RPS_TIE[]  = { "\036D0272", "\036D0273", "\036D0274" };
-static const char* const SNOW_CALLS[] = { "\036D0275", "\036D0276", "\036D0277", "\036D0278" };
+static const char* const RPS_WIN[]  = { ExtendedText::Ref<0x026C>::text, ExtendedText::Ref<0x026D>::text, ExtendedText::Ref<0x026E>::text };
+static const char* const RPS_LOSE[] = { ExtendedText::Ref<0x026F>::text, ExtendedText::Ref<0x0270>::text, ExtendedText::Ref<0x0271>::text };
+static const char* const RPS_TIE[]  = { ExtendedText::Ref<0x0272>::text, ExtendedText::Ref<0x0273>::text, ExtendedText::Ref<0x0274>::text };
+static const char* const SNOW_CALLS[] = { ExtendedText::Ref<0x0275>::text, ExtendedText::Ref<0x0276>::text, ExtendedText::Ref<0x0277>::text, ExtendedText::Ref<0x0278>::text };
 static const char* const SNOW_REPLIES[] = {
     "Oh, it's ON.", "You'll pay for that.", "Cold! COLD!", "My turn.",
 };
@@ -4035,20 +4036,20 @@ void setGoblinGuest(const char* name, uint16_t level, uint8_t hoard) {
 }
 
 static const char* const GOB_PART_LINES[] = {
-    "\036D0279",
-    "\036D027A",
-    "\036D027B",
+    ExtendedText::Ref<0x0279>::text,
+    ExtendedText::Ref<0x027A>::text,
+    ExtendedText::Ref<0x027B>::text,
 };
 static const char* const GOB_MEET_HOST[] = {
-    "\036D027C",
-    "\036D027D",
-    "\036D027E",
-    "\036D027F",
+    ExtendedText::Ref<0x027C>::text,
+    ExtendedText::Ref<0x027D>::text,
+    ExtendedText::Ref<0x027E>::text,
+    ExtendedText::Ref<0x027F>::text,
 };
 static const char* const GOB_PART_HOST[] = {
-    "\036D0280",
-    "\036D0281",
-    "\036D0282",
+    ExtendedText::Ref<0x0280>::text,
+    ExtendedText::Ref<0x0281>::text,
+    ExtendedText::Ref<0x0282>::text,
 };
 struct GobExchange { const char* host; const char* guest; };
 static const GobExchange GOB_HANG[] = {
@@ -4106,9 +4107,9 @@ const char* goblinHangGuest(uint32_t seed) { return GOB_HANG[gobHangIndex(seed)]
 // getting to this screen already means WATCH was explained upstream.
 static const char* const WATCH_ALERT_LINES[] = {
     "Called it.",
-    "\036D0189",
-    "\036D018A",
-    "\036D018B",
+    ExtendedText::Ref<0x0189>::text,
+    ExtendedText::Ref<0x018A>::text,
+    ExtendedText::Ref<0x018B>::text,
 };
 
 // STARTED's hint bubble gets a grace window nothing else is allowed to
@@ -4303,8 +4304,8 @@ static void voidLid(TFT_eSPI& t, int cx2, int cy, int r, uint8_t k, uint16_t col
         // The leading row of each lid in the edge colour: without it a
         // closing lid was a flat violet slab with nothing to say it moved.
         const uint16_t c = (i == lh - 1) ? edge : col;
-        if (wT > 0) t.drawFastHLine(cx2 - wT, cy + yT, 2 * wT, c);
-        if (wB > 0) t.drawFastHLine(cx2 - wB, cy + yB, 2 * wB, c);
+        if (wT > 0) Paint::horizontal(t, cx2 - wT, cy + yT, 2 * wT, c);
+        if (wB > 0) Paint::horizontal(t, cx2 - wB, cy + yB, 2 * wB, c);
     }
 }
 
@@ -4420,7 +4421,7 @@ static void yzOrbit(TFT_eSPI& t, int cx2, int hy, uint32_t now, Mood m, float sc
             yzOrb(t, x, y, S(5), mc, mh);
             // A glint going round inside it, and a halo that breathes.
             const float g = (float)(now % 900) / 900.0f * 6.2831853f;
-            t.fillRect(x + (int)(cosf(g) * S(2)), y + (int)(sinf(g) * S(2)), 2, 2, mh);
+            Paint::rect(t, x + (int)(cosf(g) * S(2)), y + (int)(sinf(g) * S(2)), 2, 2, mh);
             if ((now / 300u) & 1u) t.drawCircle(x, y, S(5) + 3, mc);
         } else {
             const int r = k == 1 ? S(2) : (k == 2 ? S(1) + 1 : S(1));
@@ -4461,7 +4462,7 @@ static void yzBack(TFT_eSPI& t, int cx2, int hy, int ground, uint32_t now, Mood 
                 const float c = a - 6.2831853f / (float)n * 0.22f;
                 const int nx = cx2 + (int)(cosf(c) * rx), ny = gy + (int)(sinf(c) * ry);
                 t.fillCircle(nx, ny, S(1) + 1, mc);
-                t.fillRect(nx - 1, ny - 1, 2, 2, mh);
+                Paint::rect(t, nx - 1, ny - 1, 2, 2, mh);
             }
         }
     }
@@ -4476,13 +4477,13 @@ static void yzBack(TFT_eSPI& t, int cx2, int hy, int ground, uint32_t now, Mood 
             const int mx = cx2 + side * (S(18) + (int)(h % (uint32_t)(S(9) + 1)));
             const int my = gy - (int)((h >> 8) % (uint32_t)(S(3) + 1)) - (int)(ph * (uint32_t)S(22) / 1700u);
             if (ph < 800u) {
-                t.drawFastHLine(mx - 2, my, 5, mc);
-                t.drawFastVLine(mx, my - 2, 5, mc);
-                t.fillRect(mx - 1, my - 1, 3, 3, mh);
+                Paint::horizontal(t, mx - 2, my, 5, mc);
+                Paint::vertical(t, mx, my - 2, 5, mc);
+                Paint::rect(t, mx - 1, my - 1, 3, 3, mh);
             } else if (ph < 1400u) {
-                t.fillRect(mx - 1, my - 1, 3, 3, mc);
+                Paint::rect(t, mx - 1, my - 1, 3, 3, mc);
             } else {
-                t.fillRect(mx, my, 2, 2, mc);
+                Paint::rect(t, mx, my, 2, 2, mc);
             }
         }
     }
@@ -4522,12 +4523,12 @@ static void yzRobe(TFT_eSPI& t, int cx2, int hy, float scale) {
         const int w0 = S(th + 1) + ((hw - S(th + 1)) * (y0 - top)) / (hem - top);
         t.fillTriangle(cx2 - w0, y0, cx2 + w0, y0, cx2 + hw, hem, YZ_GOLD);
         t.fillTriangle(cx2 - w0, y0, cx2 + hw, hem, cx2 - hw, hem, YZ_GOLD);
-        t.fillRect(cx2 - S(2), top + 1, S(4), hem - top - S(3), YZ_GOLD);
+        Paint::rect(t, cx2 - S(2), top + 1, S(4), hem - top - S(3), YZ_GOLD);
         for (int k = 0; k < 3; k++)
-            t.fillRect(cx2 - S(1), hy + S(34) + k * S(4), S(2), S(2), YZ_DARK);
+            Paint::rect(t, cx2 - S(1), hy + S(34) + k * S(4), S(2), S(2), YZ_DARK);
         for (int k = 1; k <= 3; k++)
             for (int8_t sg = -1; sg <= 1; sg += 2)
-                t.fillRect(cx2 + sg * k * S(4) - S(1) / 2, hem - S(2), S(1), S(1), YZ_DARK);
+                Paint::rect(t, cx2 + sg * k * S(4) - S(1) / 2, hem - S(2), S(1), S(1), YZ_DARK);
     }
     // Slippers on the feet as drawn, toes turned out.
     // (A toe that curled up with a bobble on it came first. At this size it
@@ -4539,7 +4540,7 @@ static void yzRobe(TFT_eSPI& t, int cx2, int hy, float scale) {
         // One copy a pixel bigger for the outline, like the robe.
         t.fillRoundRect(fx[k] - 1, fy[k] - 1, S(12) + 2, S(6) + 2, 3, TFT_BLACK);
         t.fillTriangle(out, fy[k] + S(1) - 1, out, fy[k] + S(6), out + sg * (S(5) + 1), fy[k] + S(4), TFT_BLACK);
-        t.fillRect(out + sg * S(5), fy[k] + S(4) - 1, 1, 3, TFT_BLACK);
+        Paint::rect(t, out + sg * S(5), fy[k] + S(4) - 1, 1, 3, TFT_BLACK);
         t.fillRoundRect(fx[k], fy[k], S(12), S(6), 2, YZ_DARK);
         t.fillTriangle(out, fy[k] + S(1), out, fy[k] + S(6) - 1, out + sg * S(5), fy[k] + S(4), YZ_DARK);
     }
@@ -4570,7 +4571,7 @@ static void yzBehindHead(TFT_eSPI& t, int cx2, int hh, float scale) {
         t.fillEllipse(ex, s_yzHy + S(23), S(6) + 1, S(2) + 1, TFT_BLACK);
         t.fillEllipse(ex, s_yzHy + S(23), S(6), S(2), YZ_GOLD);
         for (int k = -1; k <= 1; k++)
-            t.fillRect(ex + k * S(3) - 1, s_yzHy + S(24), 2, S(3), YZ_GOLD);
+            Paint::rect(t, ex + k * S(3) - 1, s_yzHy + S(24), 2, S(3), YZ_GOLD);
     }
 }
 
@@ -4579,7 +4580,7 @@ static void yzBehindHead(TFT_eSPI& t, int cx2, int hh, float scale) {
 // g > 0 is the same cone g pixels bigger all round, for its outline.
 static void yzCone(TFT_eSPI& t, int cx, int hh, float scale, int ox, int oy, uint16_t c, int cut = 0, int g = 0) {
     static const int8_t SP[3][2] = { {0, 11}, {-13, 5}, {-24, 0} };     // y, half-width
-    if (g) t.drawFastVLine(cx + ox, hh + (int)(SP[2][0] * scale) + oy - g, g, c);
+    if (g) Paint::vertical(t, cx + ox, hh + (int)(SP[2][0] * scale) + oy - g, g, c);
     for (uint8_t i = 0; i < 2; i++) {
         const int ay = hh + (int)(SP[i][0] * scale) + oy, by = hh + (int)(SP[i + 1][0] * scale) + oy;
         const int aw = (int)(SP[i][1] * scale) + g, bw = (int)(SP[i + 1][1] * scale) + g;
@@ -4614,14 +4615,14 @@ static void yzFront(TFT_eSPI& t, int cx2, int hh, uint32_t now, Mood m, float sc
     auto fork = [&](int g, uint16_t c) {
         t.fillRoundRect(cx2 - S(14) - g, hh + S(16) - g, S(5) + 2 * g, S(10) + 2 * g, S(2), c);
         t.fillRoundRect(cx2 + S(9) - g,  hh + S(16) - g, S(5) + 2 * g, S(10) + 2 * g, S(2), c);
-        t.fillRect(cx2 - S(12) - g, hh + S(24), S(24) + 2 * g, S(3), c);
+        Paint::rect(t, cx2 - S(12) - g, hh + S(24), S(24) + 2 * g, S(3), c);
         t.fillTriangle(cx2 - S(12) - g, hh + S(26), cx2 + S(1) + g, hh + S(26), cx2 - S(6), hh + S(41) + 2 * g, c);
         t.fillTriangle(cx2 - S(1) - g, hh + S(26), cx2 + S(12) + g, hh + S(26), cx2 + S(6), hh + S(41) + 2 * g, c);
     };
     fork(1, ink);
     fork(0, YZ_BEARD);
-    t.drawLine(cx2 - S(7), hh + S(27), cx2 - S(6), hh + S(35), YZ_BEARDSH);
-    t.drawLine(cx2 + S(7), hh + S(27), cx2 + S(6), hh + S(35), YZ_BEARDSH);
+    Paint::line(t, cx2 - S(7), hh + S(27), cx2 - S(6), hh + S(35), YZ_BEARDSH);
+    Paint::line(t, cx2 + S(7), hh + S(27), cx2 + S(6), hh + S(35), YZ_BEARDSH);
     // The moustache, over the top of his mouth.
     wideLine(t, cx2 - S(1), hh + S(15), cx2 - S(9), hh + S(17), S(3) + 2, ink);
     wideLine(t, cx2 + S(1), hh + S(15), cx2 + S(9), hh + S(17), S(3) + 2, ink);
@@ -4658,14 +4659,14 @@ static void yzFront(TFT_eSPI& t, int cx2, int hh, uint32_t now, Mood m, float sc
     // Gold along the front edge of the brim.
     for (int dx = -brimRx + 2; dx <= brimRx - 2; dx++) {
         const int dy = (int)((float)brimRy * sqrtf(1.0f - (float)(dx * dx) / (float)(brimRx * brimRx)));
-        t.drawFastVLine(cx2 + dx, brimY + dy - 2, 2, xmas ? (uint16_t)0xB5B6 : YZ_GOLD);
+        Paint::vertical(t, cx2 + dx, brimY + dy - 2, 2, xmas ? (uint16_t)0xB5B6 : YZ_GOLD);
     }
     // A gem in the band and one emblem you can read from across a room, both
     // lit in whatever colour the magic is.
     yzOrb(t, cx2, hh - S(2), S(2), mc, mh);
     yzStar(t, cx2, hh - S(9), S(4) + 1, ink);
     yzStar(t, cx2, hh - S(9), S(4), YZ_GOLD);
-    t.fillRect(cx2 - 1, hh - S(9) - 1, 3, 3, mc);
+    Paint::rect(t, cx2 - 1, hh - S(9) - 1, 3, 3, mc);
     // The star on the point: gold, flaring white; red and bigger when he is
     // startled; out when he is asleep.
     if (xmas) {
@@ -4695,8 +4696,8 @@ static void yzFront(TFT_eSPI& t, int cx2, int hh, uint32_t now, Mood m, float sc
             const int sx = s_armR1x + (int)(cosf(a) * d), sy = s_armR1y + (int)(sinf(a) * d);
             const int arm = ph < 220u ? 2 : 1;
             const uint16_t c = ph < 220u ? TFT_WHITE : YZ_MAGIC;
-            t.drawFastHLine(sx - arm, sy, arm * 2 + 1, c);
-            t.drawFastVLine(sx, sy - arm, arm * 2 + 1, c);
+            Paint::horizontal(t, sx - arm, sy, arm * 2 + 1, c);
+            Paint::vertical(t, sx, sy - arm, arm * 2 + 1, c);
         }
     }
 }
@@ -4770,11 +4771,11 @@ static void o9Gi(TFT_eSPI& t, int cx2, int hy, int ground, uint32_t now, float s
     t.fillTriangle(cx2 - S(7), top, cx2 + S(7), top, cx2, top + S(11), O9_BLUE);
     wideLine(t, cx2 - S(7), top, cx2 + S(1), top + S(12), S(1) + 1, O9_GIDK);
     wideLine(t, cx2 + S(7), top, cx2 - S(1), top + S(12), S(1) + 1, O9_GIDK);
-    t.fillRect(cx2 - S(th + 1), by, S(2 * th + 2), S(4), O9_BLUE);
-    t.drawFastHLine(cx2 - S(th + 1), by - 1, S(2 * th + 2), TFT_BLACK);
-    t.drawFastHLine(cx2 - S(th + 1), by + S(4), S(2 * th + 2), TFT_BLACK);
+    Paint::rect(t, cx2 - S(th + 1), by, S(2 * th + 2), S(4), O9_BLUE);
+    Paint::horizontal(t, cx2 - S(th + 1), by - 1, S(2 * th + 2), TFT_BLACK);
+    Paint::horizontal(t, cx2 - S(th + 1), by + S(4), S(2 * th + 2), TFT_BLACK);
     inked(TFT_BLACK, O9_BLUE, [&](int ox, int oy, uint16_t c) {
-        t.fillRect(cx2 - S(4) + ox, by - S(1) + oy, S(5), S(6), c);
+        Paint::rect(t, cx2 - S(4) + ox, by - S(1) + oy, S(5), S(6), c);
         t.fillTriangle(cx2 - S(4) + ox, by + S(4) + oy, cx2 - S(1) + ox, by + S(4) + oy, cx2 - S(6) + ox, by + S(12) + oy, c);
         t.fillTriangle(cx2 - S(2) + ox, by + S(4) + oy, cx2 + S(1) + ox, by + S(4) + oy, cx2 + S(1) + ox, by + S(11) + oy, c);
     });
@@ -4782,14 +4783,14 @@ static void o9Gi(TFT_eSPI& t, int cx2, int hy, int ground, uint32_t now, float s
     const int ex = cx2 + S(6), ey = top + S(5);
     t.fillCircle(ex, ey, S(3) + 1, TFT_BLACK);
     t.fillCircle(ex, ey, S(3), TFT_WHITE);
-    t.fillRect(ex - S(1), ey - S(2), S(1) + 1, S(4), TFT_BLACK);
-    t.fillRect(ex - S(2), ey - S(1), S(4), S(1), TFT_BLACK);
+    Paint::rect(t, ex - S(1), ey - S(2), S(1) + 1, S(4), TFT_BLACK);
+    Paint::rect(t, ex - S(2), ey - S(1), S(4), S(1), TFT_BLACK);
     // Boots over his feet, with a red band round the top.
     const int fx[2] = { s_footLx, s_footRx }, fy[2] = { s_footLy, s_footRy };
     for (int k = 0; k < 2; k++) {
         t.fillRoundRect(fx[k] - 1, fy[k] - S(4) - 1, S(12) + 2, S(10) + 2, 3, TFT_BLACK);
         t.fillRoundRect(fx[k], fy[k] - S(4), S(12), S(10), 2, O9_BLUE);
-        t.fillRect(fx[k] + 1, fy[k] - S(4), S(12) - 2, S(2), O9_RED);
+        Paint::rect(t, fx[k] + 1, fy[k] - S(4), S(12) - 2, S(2), O9_RED);
     }
 }
 
@@ -4836,12 +4837,12 @@ static void o9BehindHead(TFT_eSPI& t, int cx2, int hh, float scale) {
     for (uint8_t i = 0; i < 8; i++) {
         const int mx = cx2 + S((O9_HAIR[i][0] + O9_HAIR[i][2]) / 2), my = hh + S((O9_HAIR[i][1] + O9_HAIR[i][3]) / 2);
         t.fillTriangle(mx, my, cx2 + S(O9_HAIR[i][2]), hh + S(O9_HAIR[i][3]), tx[i], ty[i], O9_GOLDDK);
-        t.drawLine(mx, my, tx[i], ty[i], O9_GOLDHI);
+        Paint::line(t, mx, my, tx[i], ty[i], O9_GOLDHI);
     }
     const uint8_t g = (uint8_t)((s_o9Now / 600u) % 8u);
     const int gp = (int)(s_o9Now % 600u);
     const int mx = cx2 + S((O9_HAIR[g][0] + O9_HAIR[g][2]) / 2), my = hh + S((O9_HAIR[g][1] + O9_HAIR[g][3]) / 2);
-    t.fillRect(mx + (tx[g] - mx) * gp / 600 - 1, my + (ty[g] - my) * gp / 600 - 1, 3, 3, TFT_WHITE);
+    Paint::rect(t, mx + (tx[g] - mx) * gp / 600 - 1, my + (ty[g] - my) * gp / 600 - 1, 3, 3, TFT_WHITE);
 }
 
 // Last of all, from drawOutfit(): wristbands, hands, the fringe, the static.
@@ -4878,7 +4879,7 @@ static void o9Front(TFT_eSPI& t, int cx2, int hh, uint32_t now, Mood m, float sc
     }
     for (const auto& b : B) {
         t.fillTriangle(cx2 + S(b[0]), hh + S(b[1]), cx2 + S(b[2]), hh + S(b[3]), cx2 + S(b[4]), hh + S(b[5]), O9_GOLD);
-        t.drawLine(cx2 + S((b[0] + b[2]) / 2), hh + S(b[1]) + 1, cx2 + S(b[4]), hh + S(b[5]) - 1, O9_GOLDHI);
+        Paint::line(t, cx2 + S((b[0] + b[2]) / 2), hh + S(b[1]) + 1, cx2 + S(b[4]), hh + S(b[5]) - 1, O9_GOLDHI);
     }
     inked(TFT_BLACK, O9_GOLD, [&](int ox, int oy, uint16_t c) {
         t.fillTriangle(cx2 - S(3) + ox, hh + S(1) + oy, cx2 + S(1) + ox, hh + S(1) + oy, cx2 - S(4) + ox, hh + S(12) + oy, c);
@@ -4895,8 +4896,8 @@ static void o9Front(TFT_eSPI& t, int cx2, int hh, uint32_t now, Mood m, float sc
         for (uint8_t k = 0; k < 4; k++) {
             const int nx = x + (int)((h >> (8 + k * 3)) % 9u) - 4 + (int)(cosf(a) * S(4));
             const int ny = y + (int)((h >> (16 + k * 3)) % 9u) - 4 + (int)(sinf(a) * S(4));
-            t.drawLine(x, y, nx, ny, TFT_WHITE);
-            t.drawLine(x + 1, y, nx + 1, ny, O9_BOLT);
+            Paint::line(t, x, y, nx, ny, TFT_WHITE);
+            Paint::line(t, x + 1, y, nx + 1, ny, O9_BOLT);
             x = nx; y = ny;
         }
     }
@@ -4910,7 +4911,7 @@ static void o9Front(TFT_eSPI& t, int cx2, int hh, uint32_t now, Mood m, float sc
             const int nx = cx2 + sg * (S(18) + (int)((h >> (k * 3)) % (uint32_t)(S(6) + 1)));
             const int ny = s_o9Hy + S(24) + (s_o9Ground - s_o9Hy - S(24)) * k / 5;
             wideLine(t, x, y, nx, ny, 3, O9_BOLT);
-            t.drawLine(x, y, nx, ny, TFT_WHITE);
+            Paint::line(t, x, y, nx, ny, TFT_WHITE);
             x = nx; y = ny;
         }
         t.drawEllipse(x, s_o9Ground, S(6), S(1) + 1, TFT_WHITE);
@@ -4943,23 +4944,23 @@ static void drawScouter(TFT_eSPI& t, int cx2, int hh, uint32_t now, float scale)
     if (e < SCOUT_READ_MS + 150u) {
         // The earpiece, the arm round to the lens, and the lens itself: a
         // green pane with a lighter frame and a target mark that hunts.
-        t.fillRect(cx2 + S(14), hh + S(9), S(4), S(7), TFT_BLACK);
-        t.fillRect(cx2 + S(14) + 1, hh + S(9) + 1, S(4) - 2, S(7) - 2, yz565(146, 146, 170));
-        t.fillRect(lx + lw - 1, hh + S(6), cx2 + S(15) - (lx + lw) + 1, S(2), TFT_BLACK);
-        t.fillRect(lx - 1, ly - 1, lw + 2, lh + 2, TFT_BLACK);
-        t.fillRect(lx, ly, lw, lh, O9_SCOUTDK);
+        Paint::rect(t, cx2 + S(14), hh + S(9), S(4), S(7), TFT_BLACK);
+        Paint::rect(t, cx2 + S(14) + 1, hh + S(9) + 1, S(4) - 2, S(7) - 2, yz565(146, 146, 170));
+        Paint::rect(t, lx + lw - 1, hh + S(6), cx2 + S(15) - (lx + lw) + 1, S(2), TFT_BLACK);
+        Paint::rect(t, lx - 1, ly - 1, lw + 2, lh + 2, TFT_BLACK);
+        Paint::rect(t, lx, ly, lw, lh, O9_SCOUTDK);
         t.drawRect(lx + 1, ly + 1, lw - 2, lh - 2, O9_SCOUTER);
         const int mx = lx + S(3) + (int)((sinf((float)e / 120.0f) + 1.0f) * (float)S(2));
         const int my = ly + S(3) + (int)((cosf((float)e / 170.0f) + 1.0f) * (float)S(1));
-        t.drawFastHLine(mx - S(1), my, S(2) + 1, O9_SCOUTER);
-        t.drawFastVLine(mx, my - S(1), S(2) + 1, O9_SCOUTER);
+        Paint::horizontal(t, mx - S(1), my, S(2) + 1, O9_SCOUTER);
+        Paint::vertical(t, mx, my - S(1), S(2) + 1, O9_SCOUTER);
         // The reading, beside his head.
         char buf[8];
         const uint32_t r = scouterReading(e);
         snprintf(buf, sizeof(buf), r >= 9001 ? "9001+" : "%lu", (unsigned long)r);
         const int tx = cx2 + S(19), ty = hh - S(2);
         const int tw = (int)strlen(buf) * 6 + 4;
-        t.fillRect(tx - 1, ty - 1, tw + 2, 12, TFT_BLACK);
+        Paint::rect(t, tx - 1, ty - 1, tw + 2, 12, TFT_BLACK);
         t.drawRect(tx - 1, ty - 1, tw + 2, 12, O9_SCOUTER);
         t.setTextSize(1);
         t.setTextColor((r >= 9001 && ((now / 80u) & 1u)) ? TFT_WHITE : O9_SCOUTER, TFT_BLACK);
@@ -4978,7 +4979,7 @@ static void drawScouter(TFT_eSPI& t, int cx2, int hh, uint32_t now, float scale)
         for (uint8_t i = 0; i < 8; i++) {
             const float a = (float)i * 0.785398f + 0.3f;
             const int px = cx + (int)(cosf(a) * (float)r), py = cy + (int)(sinf(a) * (float)r);
-            t.fillRect(px - 1, py - 1, 3, 3, (i & 1) ? O9_SCOUTER : TFT_WHITE);
+            Paint::rect(t, px - 1, py - 1, 3, 3, (i & 1) ? O9_SCOUTER : TFT_WHITE);
         }
     }
 }
@@ -5018,7 +5019,7 @@ static void drawOutfit(TFT_eSPI& t, int cx2, int hy, uint32_t now, Mood m, float
             t.fillTriangle(cx2 - S(12), hy, cx2, top, cx2 + S(12), hy, hood);
             for (int side : {-1, 1}) {
                 const int x = cx2 + side * S(5);
-                t.drawLine(x, hy - S(2), x + side * S(5), antennaTop, hood);
+                Paint::line(t, x, hy - S(2), x + side * S(5), antennaTop, hood);
                 t.fillCircle(x, hy - S(2), S(2) < 1 ? 1 : S(2), 0xFA08);
             }
             break;
@@ -5030,13 +5031,13 @@ static void drawOutfit(TFT_eSPI& t, int cx2, int hy, uint32_t now, Mood m, float
             const int x = cx2 - w / 2, y = hy - S(1) / 2 - 1;
             int band = (int)lroundf(1.1f * scale);
             if (band < 2) band = 2;
-            t.fillRect(x - 1, y - 1, w + 2, h + 2, BLACK);
+            Paint::rect(t, x - 1, y - 1, w + 2, h + 2, BLACK);
             for (int r = 0; r < h; r++)
-                t.drawFastHLine(x, y + r, w, (r / band) & 1 ? (uint16_t)0x18E3 : (uint16_t)0xF79D);
-            t.drawFastHLine(x, y, w, (uint16_t)0xFFFF);
+                Paint::horizontal(t, x, y + r, w, (r / band) & 1 ? (uint16_t)0x18E3 : (uint16_t)0xF79D);
+            Paint::horizontal(t, x, y, w, (uint16_t)0xFFFF);
             const int bh = S(1) > 1 ? S(1) : 2;
-            t.fillRect(x - 3, y + h, w + 6, bh + 1, BLACK);
-            t.fillRect(x - 2, y + h, w + 4, bh, (uint16_t)0xF79D);
+            Paint::rect(t, x - 3, y + h, w + 6, bh + 1, BLACK);
+            Paint::rect(t, x - 2, y + h, w + 4, bh, (uint16_t)0xF79D);
             break;
         }
         case OutfitId::TANOOKI: {
@@ -5105,12 +5106,12 @@ static void drawOutfit(TFT_eSPI& t, int cx2, int hy, uint32_t now, Mood m, float
                 // hood's orange back over everything beyond its outer edge.
                 // What survives in between is the ring itself.
                 if (xo > xj) {
-                    t.drawFastHLine(cx2 - xo, yy, xo - xj + 1, ink);
-                    t.drawFastHLine(cx2 + xj, yy, xo - xj + 1, ink);
+                    Paint::horizontal(t, cx2 - xo, yy, xo - xj + 1, ink);
+                    Paint::horizontal(t, cx2 + xj, yy, xo - xj + 1, ink);
                 }
                 if (xr > xk) {
-                    t.drawFastHLine(cx2 - xr, yy, xr - xk + 1, org);
-                    t.drawFastHLine(cx2 + xk, yy, xr - xk + 1, org);
+                    Paint::horizontal(t, cx2 - xr, yy, xr - xk + 1, org);
+                    Paint::horizontal(t, cx2 + xk, yy, xr - xk + 1, org);
                 }
             }
             t.drawCircle(cx2, oy, R + 1, ink);
@@ -5218,7 +5219,7 @@ static void drawOutfit(TFT_eSPI& t, int cx2, int hy, uint32_t now, Mood m, float
                 const int sy = ey  + (VOID_STAR_DY[i] * rad * er) / 4096;
                 int b = 90 + sk * 2; if (b > 255) b = 255;
                 const uint16_t sc = t.color565(b, b, 255);
-                if (sk > 52) t.fillRect(sx, sy, 2, 2, sc);
+                if (sk > 52) Paint::rect(t, sx, sy, 2, 2, sc);
                 else         t.drawPixel(sx, sy, sc);
             }
             // The iris rides the gaze. The specular highlight deliberately does
@@ -5231,7 +5232,7 @@ static void drawOutfit(TFT_eSPI& t, int cx2, int hy, uint32_t now, Mood m, float
             t.fillCircle(ix, iy, (er * 50) / 100, (uint16_t)0x91FB);
             const uint16_t spokeCol = (uint16_t)0x6135;
             for (uint8_t sp = 0; sp < VOID_SPOKE_N; sp++) {
-                t.drawLine(ix + (VOID_SPOKE[sp][0] * er) / 64,
+                Paint::line(t, ix + (VOID_SPOKE[sp][0] * er) / 64,
                            iy + (VOID_SPOKE[sp][1] * er) / 64,
                            ix + (VOID_SPOKE[sp][2] * er) / 64,
                            iy + (VOID_SPOKE[sp][3] * er) / 64, spokeCol);
@@ -5460,10 +5461,10 @@ static void drawOutfit(TFT_eSPI& t, int cx2, int hy, uint32_t now, Mood m, float
             // Set at different heights, following the skull's own slant --
             // the tilt in the one place it reads hardest. Two sockets level
             // with each other undo the whole pose.
-            t.fillRect(cx2 - scaled_Sf_scale[21] /* Sf(10.5f) */, mhy - scaled_Sf_scale[22] /* Sf(5.0f) */, scaled_Sf_scale[7] /* Sf(8.0f) */, scaled_Sf_scale[12] /* Sf(4.0f) */, glowOut);
-            t.fillRect(cx2 + scaled_Sf_scale[0] /* Sf(2.5f) */,  mhy - scaled_Sf_scale[6] /* Sf(6.5f) */, scaled_Sf_scale[7] /* Sf(8.0f) */, scaled_Sf_scale[12] /* Sf(4.0f) */, glowOut);
-            t.fillRect(cx2 - scaled_Sf_scale[23] /* Sf(9.0f) */,  mhy - scaled_Sf_scale[24] /* Sf(4.2f) */, scaled_Sf_scale[22] /* Sf(5.0f) */, scaled_Sf_scale[25] /* Sf(2.4f) */, glowIn);
-            t.fillRect(cx2 + scaled_Sf_scale[12] /* Sf(4.0f) */,  mhy - scaled_Sf_scale[26] /* Sf(5.7f) */, scaled_Sf_scale[22] /* Sf(5.0f) */, scaled_Sf_scale[25] /* Sf(2.4f) */, glowIn);
+            Paint::rect(t, cx2 - scaled_Sf_scale[21] /* Sf(10.5f) */, mhy - scaled_Sf_scale[22] /* Sf(5.0f) */, scaled_Sf_scale[7] /* Sf(8.0f) */, scaled_Sf_scale[12] /* Sf(4.0f) */, glowOut);
+            Paint::rect(t, cx2 + scaled_Sf_scale[0] /* Sf(2.5f) */,  mhy - scaled_Sf_scale[6] /* Sf(6.5f) */, scaled_Sf_scale[7] /* Sf(8.0f) */, scaled_Sf_scale[12] /* Sf(4.0f) */, glowOut);
+            Paint::rect(t, cx2 - scaled_Sf_scale[23] /* Sf(9.0f) */,  mhy - scaled_Sf_scale[24] /* Sf(4.2f) */, scaled_Sf_scale[22] /* Sf(5.0f) */, scaled_Sf_scale[25] /* Sf(2.4f) */, glowIn);
+            Paint::rect(t, cx2 + scaled_Sf_scale[12] /* Sf(4.0f) */,  mhy - scaled_Sf_scale[26] /* Sf(5.7f) */, scaled_Sf_scale[22] /* Sf(5.0f) */, scaled_Sf_scale[25] /* Sf(2.4f) */, glowIn);
 
             // Jaw line, running at an angle across him rather than square.
             // Two triangles making one slanted band: thicker on the left,
@@ -5580,9 +5581,9 @@ static void drawOutfit(TFT_eSPI& t, int cx2, int hy, uint32_t now, Mood m, float
                 t.fillCircle(cx2 + S(2), hy - S(3), nr, eyeBk);
             }
             // The lip: where the hood meets the white band.
-            t.fillRect(cx2 - halfW + jawW, hy - S(1) - o, halfW * 2 - 2 * jawW, o, eyeBk);
+            Paint::rect(t, cx2 - halfW + jawW, hy - S(1) - o, halfW * 2 - 2 * jawW, o, eyeBk);
             t.fillRoundRect(cx2 - halfW + S(1), hy - S(1), halfW * 2 - S(2), S(4), S(2), silvHi);
-            t.fillRect(cx2 - halfW + S(2), hy + S(2), halfW * 2 - S(4), S(2), gum);
+            Paint::rect(t, cx2 - halfW + S(2), hy + S(2), halfW * 2 - S(4), S(2), gum);
             {   // the teeth, inset a shade from the jaw so the jaw has a lip
                 const int x0 = cx2 - halfW + S(3), x1 = cx2 + halfW - S(3);
                 const int tw = (x1 - x0) / 7;
@@ -5652,12 +5653,12 @@ static void drawOutfit(TFT_eSPI& t, int cx2, int hy, uint32_t now, Mood m, float
                 const int hw = S(11);
                 t.fillRoundRect(cx2 - hw, hy + S(23), hw * 2, S(17), S(7), silv);
                 t.fillRoundRect(cx2 - hw, hy + S(37), hw * 2, S(3), S(2), silvDk);
-                t.fillRect(cx2 - hw + S(2), hy + S(25), hw * 2 - S(4), S(3), silvHi);
-                t.fillRect(cx2 - hw + S(3), hy + S(25), hw * 2 - S(6), S(1), WHITE);
+                Paint::rect(t, cx2 - hw + S(2), hy + S(25), hw * 2 - S(4), S(3), silvHi);
+                Paint::rect(t, cx2 - hw + S(3), hy + S(25), hw * 2 - S(6), S(1), WHITE);
                 const int bw = hw - S(6);
                 t.fillRoundRect(cx2 - bw, hy + S(28), bw * 2, S(11), S(4), silvHi);
-                t.fillRect(cx2 - bw, hy + S(32), bw * 2, S(1), silv);
-                t.fillRect(cx2 - bw, hy + S(35), bw * 2, S(1), silv);
+                Paint::rect(t, cx2 - bw, hy + S(32), bw * 2, S(1), silv);
+                Paint::rect(t, cx2 - bw, hy + S(35), bw * 2, S(1), silv);
                 // Gill slashes up on the chest, above where the fins reach.
                 for (int i = 0; i < 3; i++) {
                     const int gx = cx2 + hw - S(4) - i * S(3);
@@ -5717,26 +5718,26 @@ static void drawOutfit(TFT_eSPI& t, int cx2, int hy, uint32_t now, Mood m, float
             inked(ink, fMd, [&](int ox, int oy, uint16_t c) {
                 t.fillTriangle(bx[0] + ox, by + oy, bx[4] + ox, by + oy, ax + ox, ay + oy, c);
                 t.fillRoundRect(cx2 - S(16) + ox, hy - S(1) + oy, S(32), S(5), S(2), c);
-                t.drawLine(ax + ox, ay + oy, tx + ox, ty + oy, c);
+                Paint::line(t, ax + ox, ay + oy, tx + ox, ty + oy, c);
             });
             // Facets: lit from the upper left, with one crumple in the middle
             // catching the light the wrong way, which is what reads as foil.
             const uint16_t fc[4] = { fLt, fMd, fLt, fDk };
             for (uint8_t i = 0; i < 4; i++)
                 t.fillTriangle(bx[i], by, bx[i + 1], by, ax, ay, fc[i]);
-            t.drawLine(cx2 - S(9), hy - S(2), cx2 - S(4), hy - S(5), fDk);
-            t.drawLine(cx2 + S(4), hy - S(1), cx2 + S(6), hy - S(6), fMd);
-            t.drawLine(bx[0] + S(3), by - S(2), ax - S(1), ay + S(2), WHITE);
+            Paint::line(t, cx2 - S(9), hy - S(2), cx2 - S(4), hy - S(5), fDk);
+            Paint::line(t, cx2 + S(4), hy - S(1), cx2 + S(6), hy - S(6), fMd);
+            Paint::line(t, bx[0] + S(3), by - S(2), ax - S(1), ay + S(2), WHITE);
             // The rolled brim: lit along the top, shaded underneath, crinkled.
             t.fillRoundRect(cx2 - S(16), hy - S(1), S(32), S(5), S(2), bMd);
-            t.fillRect(cx2 - S(15), hy - S(1), S(30), S(1) > 0 ? S(1) : 1, bLt);
-            t.fillRect(cx2 - S(15), hy + S(3), S(30), 1, bDk);
+            Paint::rect(t, cx2 - S(15), hy - S(1), S(30), S(1) > 0 ? S(1) : 1, bLt);
+            Paint::rect(t, cx2 - S(15), hy + S(3), S(30), 1, bDk);
             for (int k = -12; k <= 12; k += 4)
-                t.drawFastVLine(cx2 + S(k), hy + S(1), S(2), (k & 4) ? bDk : bLt);
+                Paint::vertical(t, cx2 + S(k), hy + S(1), S(2), (k & 4) ? bDk : bLt);
             // The propeller: two blades seen side on, so a turn is each one
             // shrinking to the hub and growing out the other side. Whichever
             // blade is swinging toward us is drawn last, over the other.
-            t.drawLine(ax, ay, tx, ty, fDk);
+            Paint::line(t, ax, ay, tx, ty, fDk);
             {
                 const float a = (float)(now % 700) / 700.0f * 6.2831853f;
                 const float c = cosf(a);
@@ -5762,8 +5763,8 @@ static void drawOutfit(TFT_eSPI& t, int cx2, int hy, uint32_t now, Mood m, float
                 const uint8_t k = (uint8_t)((now / 4200) % 3);
                 const int gx = cx2 + S(G[k][0]), gy = hy + S(G[k][1]);
                 const int arm = S(2) < 2 ? 2 : S(2);
-                t.drawFastHLine(gx - arm, gy, arm * 2 + 1, WHITE);
-                t.drawFastVLine(gx, gy - arm, arm * 2 + 1, WHITE);
+                Paint::horizontal(t, gx - arm, gy, arm * 2 + 1, WHITE);
+                Paint::vertical(t, gx, gy - arm, arm * 2 + 1, WHITE);
             }
             break;
         }
@@ -5781,7 +5782,7 @@ static void drawOutfit(TFT_eSPI& t, int cx2, int hy, uint32_t now, Mood m, float
             inked(ink, navy, [&](int ox, int oy, uint16_t c) {
                 t.fillRoundRect(cx2 - S(12) + ox, hy + S(14) + oy, S(24), S(10), S(4), c);
             });
-            t.drawFastHLine(cx2 - S(9), hy + S(17), S(18), navyL);          // a fold
+            Paint::horizontal(t, cx2 - S(9), hy + S(17), S(18), navyL);          // a fold
             // The tails: two strips off the knot, each a travelling wave.
             const float ph = (float)(now % 900) / 900.0f * 6.2831853f;
             const int kx = cx2 + S(14), ky = hy + S(3);
@@ -5801,15 +5802,15 @@ static void drawOutfit(TFT_eSPI& t, int cx2, int hy, uint32_t now, Mood m, float
                 t.fillRoundRect(cx2 - S(15) + ox, hy + S(1) + oy, S(30), S(4), S(1), c);
                 t.fillCircle(kx + ox, ky + oy, S(2) + 1, c);
             });
-            t.drawFastHLine(cx2 - S(13), hy + S(1), S(24), redHi);
+            Paint::horizontal(t, cx2 - S(13), hy + S(1), S(24), redHi);
             // The sash, knotted at his hip, one end hanging.
             const int th = torsoHalf();
             inked(ink, red, [&](int ox, int oy, uint16_t c) {
-                t.fillRect(cx2 - S(th) + ox, hy + S(32) + oy, S(2 * th), S(4), c);
+                Paint::rect(t, cx2 - S(th) + ox, hy + S(32) + oy, S(2 * th), S(4), c);
                 t.fillTriangle(cx2 + S(5) + ox, hy + S(35) + oy, cx2 + S(9) + ox, hy + S(35) + oy,
                                cx2 + S(8) + ox, hy + S(41) + oy, c);
             });
-            t.drawFastHLine(cx2 - S(th) + 1, hy + S(32), S(2 * th) - 2, redHi);
+            Paint::horizontal(t, cx2 - S(th) + 1, hy + S(32), S(2 * th) - 2, redHi);
             // The throwing star, tucked in on the other side.
             const uint16_t steel = (uint16_t)0xB5B5;
             const int sx = cx2 - S(6), sy = hy + S(34), sr = S(2) + 1;
@@ -5839,10 +5840,10 @@ static void drawOutfit(TFT_eSPI& t, int cx2, int hy, uint32_t now, Mood m, float
                 t.fillRoundRect(cx2 - S(15) + ox, hy - top + oy, S(30), domeH, domeR, c);
                 t.fillEllipse(cx2 + S(3) + ox, hy + S(3) + oy, S(13), S(2) + 1, c);
             });
-            t.fillRect(cx2 - S(14), hy + S(1), S(28), S(2), capDk);              // under the dome
+            Paint::rect(t, cx2 - S(14), hy + S(1), S(28), S(2), capDk);              // under the dome
             t.fillEllipse(cx2 - S(8), hy - top + S(3), S(3), S(1) + 1, capHi);   // light on it
             t.fillEllipse(cx2 + S(3), hy + S(3), S(13), S(2) + 1, capDk);        // the bill
-            t.drawFastHLine(cx2 - S(9), hy + S(2), S(22), capHi);
+            Paint::horizontal(t, cx2 - S(9), hy + S(2), S(22), capHi);
             // The emblem: an S, for Squachy.
             // Inside the dome, not riding its top edge: sized off the dome's
             // own height so it never pokes out above the cap.
@@ -5865,8 +5866,8 @@ static void drawOutfit(TFT_eSPI& t, int cx2, int hy, uint32_t now, Mood m, float
             t.fillCircle(s_armR1x, s_armR1y, gr + 1, ink);
             t.fillCircle(s_armL1x, s_armL1y, gr, WHITE);
             t.fillCircle(s_armR1x, s_armR1y, gr, WHITE);
-            t.drawFastHLine(s_armL1x - gr / 2, s_armL1y + gr / 3, gr, crease);
-            t.drawFastHLine(s_armR1x - gr / 2, s_armR1y + gr / 3, gr, crease);
+            Paint::horizontal(t, s_armL1x - gr / 2, s_armL1y + gr / 3, gr, crease);
+            Paint::horizontal(t, s_armR1x - gr / 2, s_armR1y + gr / 3, gr, crease);
             break;
         }
         case OutfitId::SPACE: {
@@ -5903,8 +5904,8 @@ static void drawOutfit(TFT_eSPI& t, int cx2, int hy, uint32_t now, Mood m, float
                     inked(BLACK, suitD, [&](int ox, int oy, uint16_t c) {
                         t.fillRoundRect(fx[k] + ox, fy[k] - S(2) + oy, S(12), S(8), S(2), c);
                     });
-                    t.fillRect(fx[k] + 1, fy[k] - S(2), S(12) - 2, S(2), suit);
-                    t.fillRect(fx[k] + 1, fy[k] + S(4), S(12) - 2, S(1) > 0 ? S(1) : 1, BLACK);
+                    Paint::rect(t, fx[k] + 1, fy[k] - S(2), S(12) - 2, S(2), suit);
+                    Paint::rect(t, fx[k] + 1, fy[k] + S(4), S(12) - 2, S(1) > 0 ? S(1) : 1, BLACK);
                 }
             }
             const int ar = r - S(4);
@@ -5930,13 +5931,13 @@ static void drawOutfit(TFT_eSPI& t, int cx2, int hy, uint32_t now, Mood m, float
             // curved glass, one reads as a sticker.
             t.fillCircle(cx2 + (r * 55) / 100, cy + (r * 45) / 100, S(1), WHITE);
             t.fillRoundRect(cx2 - S(torsoHalf() + 2), hy + S(21), S(2 * torsoHalf() + 4), S(5), S(2), (uint16_t)0xBDF9);
-            t.fillRect(cx2 - S(torsoHalf() + 2), hy + S(21), S(2 * torsoHalf() + 4), 1, (uint16_t)0xF7BF);
+            Paint::rect(t, cx2 - S(torsoHalf() + 2), hy + S(21), S(2 * torsoHalf() + 4), 1, (uint16_t)0xF7BF);
             // The glint: a blunt plus rather than a tapered sparkle, because
             // square arms survive being six pixels wide and tapered ones do not.
             const int mx = cx2 + (int)(cosf(a0) * ar), my = cy + (int)(sinf(a0) * ar);
             const int arm = S(3) < 2 ? 2 : S(3), th = S(2) < 2 ? 2 : S(2);
-            t.fillRect(mx - arm, my - th / 2, arm * 2, th, WHITE);
-            t.fillRect(mx - th / 2, my - arm, th, arm * 2, WHITE);
+            Paint::rect(t, mx - arm, my - th / 2, arm * 2, th, WHITE);
+            Paint::rect(t, mx - th / 2, my - arm, th, arm * 2, WHITE);
             break;
         }
         case OutfitId::BLUEBLUR: {
@@ -5978,10 +5979,10 @@ static void drawOutfit(TFT_eSPI& t, int cx2, int hy, uint32_t now, Mood m, float
                     inked(BLACK, shoe, [&](int ox, int oy, uint16_t c) {
                         t.fillRoundRect(fx[k] - S(1) + ox, fy[k] - S(1) + oy, S(14), S(7), S(3), c);
                     });
-                    t.drawFastHLine(fx[k] + S(1), fy[k] - S(1), S(8), shoeHi);
-                    t.fillRect(fx[k] - S(1) + 1, fy[k] + S(4), S(14) - 2, S(2), WHITE);
-                    t.fillRect(fx[k] + S(5), fy[k] - S(1), S(3), S(5), WHITE);
-                    t.fillRect(fx[k] + S(6), fy[k] + S(1), S(1) > 0 ? S(1) : 1, S(2), (uint16_t)0xFEC0);
+                    Paint::horizontal(t, fx[k] + S(1), fy[k] - S(1), S(8), shoeHi);
+                    Paint::rect(t, fx[k] - S(1) + 1, fy[k] + S(4), S(14) - 2, S(2), WHITE);
+                    Paint::rect(t, fx[k] + S(5), fy[k] - S(1), S(3), S(5), WHITE);
+                    Paint::rect(t, fx[k] + S(6), fy[k] + S(1), S(1) > 0 ? S(1) : 1, S(2), (uint16_t)0xFEC0);
                 }
                 // A puff of dust kicked up behind whichever foot just left the
                 // ground, while he walks.
@@ -6031,10 +6032,10 @@ static void drawOutfit(TFT_eSPI& t, int cx2, int hy, uint32_t now, Mood m, float
             wideLine(t, kx - S(5), ky - S(3), kx + S(5), ky + S(3), bw, WHITE);
             wideLine(t, kx + S(5), ky - S(3), kx - S(5), ky + S(3), bw, WHITE);
             t.fillCircle(kx, ky - S(1), S(3), WHITE);
-            t.fillRect(kx - S(2), ky + S(1), S(4), S(2), WHITE);
+            Paint::rect(t, kx - S(2), ky + S(1), S(4), S(2), WHITE);
             const int ep = S(1) > 0 ? S(1) : 1;
-            t.fillRect(kx - S(2), ky - S(2), ep, ep, ink);
-            t.fillRect(kx + S(1), ky - S(2), ep, ep, ink);
+            Paint::rect(t, kx - S(2), ky - S(2), ep, ep, ink);
+            Paint::rect(t, kx + S(1), ky - S(2), ep, ep, ink);
             // Eye patch strap only, not a filled patch, so the shades
             // underneath stay visible.
             wideLine(t, cx2 - S(11), hy + S(5), cx2 + S(14), hy + S(3), S(2), BLACK);
@@ -6356,8 +6357,8 @@ static void auraBack(TFT_eSPI& t, int cx2, int hy, int ground, uint32_t now, Moo
             const int tx = cx2 + sg * (int)((wx + (x1 - x0) * 0.7f) * scale), ty = hy + (int)((wy + (y1 - y0) * 0.7f) * scale);
             // Two plain lines side by side. wideLine's round ends made each
             // wisp a little cross.
-            t.drawLine(sx, sy, tx, ty, col[2]);
-            t.drawLine(sx + sg, sy, tx + sg, ty, col[2]);
+            Paint::line(t, sx, sy, tx, ty, col[2]);
+            Paint::line(t, sx + sg, sy, tx + sg, ty, col[2]);
         }
     }
     if (alarm) {
@@ -6380,8 +6381,8 @@ static void auraBack(TFT_eSPI& t, int cx2, int hy, int ground, uint32_t now, Moo
         const int y0 = hy + S((int)((h >> 8) % 40u)) - S(12);
         const int ex = x0 + side * (int)(ph * (uint32_t)S(5) / 1330u);
         const int ey = y0 - (int)(ph * (uint32_t)S(16) / 1330u);
-        if (ph < 600u)       t.fillRect(ex - 1, ey - 1, 3, 3, AURA_COL[4]);
-        else if (ph < 1050u) t.fillRect(ex, ey, 2, 2, AURA_COL[4]);
+        if (ph < 600u)       Paint::rect(t, ex - 1, ey - 1, 3, 3, AURA_COL[4]);
+        else if (ph < 1050u) Paint::rect(t, ex, ey, 2, 2, AURA_COL[4]);
         else                 t.drawPixel(ex, ey, AURA_COL[3]);
     }
 }
@@ -6401,8 +6402,8 @@ static void auraFront(TFT_eSPI& t, int cx2, int hy, int ground, uint32_t now, Mo
     for (uint8_t i = 0; i < 3; i++) {
         const uint32_t g = yzHash(h + i * 7u);
         const int nx = x + side * (i == 1 ? -S(2) : S(3 + (int)(g % 3u))), ny = y + S(3 + (int)((g >> 4) % 4u));
-        t.drawLine(x, y, nx, ny, TFT_WHITE);
-        t.drawLine(x + 1, y, nx + 1, ny, AURA_COL[2]);
+        Paint::line(t, x, y, nx, ny, TFT_WHITE);
+        Paint::line(t, x + 1, y, nx + 1, ny, AURA_COL[2]);
         x = nx; y = ny;
     }
 }
@@ -6495,7 +6496,7 @@ static void prisonStripes(TFT_eSPI& t, int cx2, int hy, float scale, uint16_t fu
                 int b = a;
                 while (b + 1 <= e && cls[b + 1] == cls[a]) b++;
                 const uint16_t col = cls[a] == 1 ? (dark ? BODY_D : BODY_W) : (dark ? ARM_D : ARM_W);
-                t.drawFastHLine(x0 + a, y, b - a + 1, col);
+                Paint::horizontal(t, x0 + a, y, b - a + 1, col);
                 a = b + 1;
             }
             if (e > i) { t.drawPixel(x0 + i, y, LIT); t.drawPixel(x0 + e, y, SHADE); }
@@ -6507,8 +6508,8 @@ static void prisonStripes(TFT_eSPI& t, int cx2, int hy, float scale, uint16_t fu
     {
         const int w = S(8) > 8 ? S(8) : 8, h = S(3) > 5 ? S(3) + 1 : 5;
         const int px0 = cx2 - w / 2 + S(2), py0 = torsoTop + S(3);
-        t.fillRect(px0 - 1, py0 - 1, w + 2, h + 2, Theme::BLACK);
-        t.fillRect(px0, py0, w, h, Theme::WHITE);
+        Paint::rect(t, px0 - 1, py0 - 1, w + 2, h + 2, Theme::BLACK);
+        Paint::rect(t, px0, py0, w, h, Theme::WHITE);
         if (scale >= 1.9f) {
             static const uint8_t D1[5] = { 2, 6, 2, 2, 7 }, D3[5] = { 7, 1, 7, 1, 7 }, D7[5] = { 7, 1, 2, 2, 2 };
             const uint8_t* dig[4] = { D1, D3, D3, D7 };
@@ -6532,12 +6533,12 @@ static void ankleCuff(TFT_eSPI& t, float scale, bool own) {
         const int ch = S(1) > 2 ? S(1) + 1 : 2;
         const int cy = s_footRy - ch - 1;
         const uint16_t IRON = (uint16_t)0x7C11, IRON_HI = (uint16_t)0xC65A;
-        t.fillRect(lx - 1, cy - 1, lw + 2, ch + 2, Theme::BLACK);
-        t.fillRect(lx, cy, lw, ch, IRON);
-        t.drawFastHLine(lx, cy, lw, IRON_HI);
+        Paint::rect(t, lx - 1, cy - 1, lw + 2, ch + 2, Theme::BLACK);
+        Paint::rect(t, lx, cy, lw, ch, IRON);
+        Paint::horizontal(t, lx, cy, lw, IRON_HI);
         const int rw = S(1) > 1 ? S(1) : 2;
-        t.fillRect(lx + lw, cy - 1, rw + 1, ch + 2, Theme::BLACK);
-        t.fillRect(lx + lw, cy, rw, ch, IRON_HI);
+        Paint::rect(t, lx + lw, cy - 1, rw + 1, ch + 2, Theme::BLACK);
+        Paint::rect(t, lx + lw, cy, rw, ch, IRON_HI);
         if (own) { s_chainX = lx + lw + rw / 2; s_chainY = cy + ch / 2; s_chainAt = millis(); }
     }
 }
@@ -6753,7 +6754,7 @@ static void drawBody(TFT_eSPI& t, int cx, int hy, int headTopY, uint32_t now, Mo
         inked(BLACK, pD, cape);
         for (int8_t sg = -1; sg <= 1; sg += 2)
             for (int k = 0; k < 3; k++)
-                t.drawLine(cx2 + sg * S(15 + k * 2), hy + S(28 + k * 3), cx2 + sg * S(17 + k * 2), hy + S(34 + k * 3), pM);
+                Paint::line(t, cx2 + sg * S(15 + k * 2), hy + S(28 + k * 3), cx2 + sg * S(17 + k * 2), hy + S(34 + k * 3), pM);
     }
 
     // ---- TANOOKI's tail ---------------------------------------------------
@@ -6902,13 +6903,13 @@ static void drawBody(TFT_eSPI& t, int cx, int hy, int headTopY, uint32_t now, Mo
         int y0 = y - kb;
         const int y1 = y + h + kb;
         if (y0 < robeEnd) y0 = robeEnd;
-        if (y1 > y0) t.fillRect(x - kb, y0, w + 2 * kb, y1 - y0, keyCol);
+        if (y1 > y0) Paint::rect(t, x - kb, y0, w + 2 * kb, y1 - y0, keyCol);
     };
     auto keyRR = [&](int x, int y, int w, int h, int r) {
         if (SQUACHY_KEYLINE) t.fillRoundRect(x - kb, y - kb, w + 2 * kb, h + 2 * kb, r, keyCol);
     };
     auto keyR = [&](int x, int y, int w, int h) {
-        if (SQUACHY_KEYLINE) t.fillRect(x - kb, y - kb, w + 2 * kb, h + 2 * kb, keyCol);
+        if (SQUACHY_KEYLINE) Paint::rect(t, x - kb, y - kb, w + 2 * kb, h + 2 * kb, keyCol);
     };
     auto keyW = [&](int x0, int y0, int x1, int y1, int w) {
         if (SQUACHY_KEYLINE) wideLine(t, x0, y0, x1, y1, w + 2 * kb, keyCol);
@@ -7047,7 +7048,7 @@ static void drawBody(TFT_eSPI& t, int cx, int hy, int headTopY, uint32_t now, Mo
         int y0 = y;
         const int y1 = y + h;
         if (y0 < robeEnd) y0 = robeEnd;
-        if (y1 > y0) t.fillRect(x, y0, w, y1 - y0, legCol);
+        if (y1 > y0) Paint::rect(t, x, y0, w, y1 - y0, legCol);
     };
 
     // Legs + big bigfoot feet — a simple alternating step lift while
@@ -7065,8 +7066,8 @@ static void drawBody(TFT_eSPI& t, int cx, int hy, int headTopY, uint32_t now, Mo
         keyR(cx2 + S(2) + kR,  hy + S(40), S(8), S(12));
         keyRR(cx2 - S(13) + kL, hy + S(51), S(12), S(6), 2);
         keyRR(cx2 + S(1) + kR,  hy + S(51), S(12), S(6), 2);
-        t.fillRect(cx2 - S(10) + kL, hy + S(40), S(8), S(12), legCol);
-        t.fillRect(cx2 + S(2) + kR,  hy + S(40), S(8), S(12), legCol);
+        Paint::rect(t, cx2 - S(10) + kL, hy + S(40), S(8), S(12), legCol);
+        Paint::rect(t, cx2 + S(2) + kR,  hy + S(40), S(8), S(12), legCol);
         s_footLx = cx2 - S(13) + kL; s_footLy = hy + S(51);
         s_footRx = cx2 + S(1)  + kR; s_footRy = hy + S(51);
         if (!feetHidden) {
@@ -7145,12 +7146,12 @@ static void drawBody(TFT_eSPI& t, int cx, int hy, int headTopY, uint32_t now, Mo
     // nothing from across a room.
     if (outfitNow == OutfitId::SPACE) {
         t.fillRoundRect(cx2 - S(torsoHalf()), hy + S(23), S(2 * torsoHalf()), S(18), S(5), (uint16_t)0xE71D);
-        t.fillRect(cx2 - S(torsoHalf()), hy + S(30), S(2 * torsoHalf()), S(2), (uint16_t)0x6BB0);
+        Paint::rect(t, cx2 - S(torsoHalf()), hy + S(30), S(2 * torsoHalf()), S(2), (uint16_t)0x6BB0);
         t.fillRoundRect(cx2 - S(5), hy + S(33), S(10), S(6), 2, (uint16_t)0x2967);
         // The two lights take turns, so the panel is doing something.
         const bool tick = ((now / 500) & 1u) != 0;
-        t.fillRect(cx2 - S(3), hy + S(35), S(2), S(2), tick ? (uint16_t)0x07F1 : (uint16_t)0x0240);
-        t.fillRect(cx2 + S(1), hy + S(35), S(2), S(2), tick ? (uint16_t)0x6800 : (uint16_t)0xF9E7);
+        Paint::rect(t, cx2 - S(3), hy + S(35), S(2), S(2), tick ? (uint16_t)0x07F1 : (uint16_t)0x0240);
+        Paint::rect(t, cx2 + S(1), hy + S(35), S(2), S(2), tick ? (uint16_t)0x6800 : (uint16_t)0xF9E7);
     } else if (bros) {
         // Shirt the cap's colour, then the bib and straps over it, lit on the
         // left and shaded on the right like the cap.
@@ -7164,10 +7165,10 @@ static void drawBody(TFT_eSPI& t, int cx, int hy, int headTopY, uint32_t now, Mo
         t.fillRoundRect(cx2 - S(th), hy + S(23), S(2 * th), S(18), S(5), shirt);
         t.fillRoundRect(cx2 - S(th), hy + S(33), S(2 * th), S(8), S(4), den);    // the seat
         t.fillRoundRect(cx2 - S(8), hy + S(27), S(16), S(10), S(2), den);        // the bib
-        t.fillRect(cx2 - S(9), hy + S(23), S(3), S(5), den);                     // straps
-        t.fillRect(cx2 + S(6), hy + S(23), S(3), S(5), den);
-        t.fillRect(cx2 - S(8), hy + S(27), S(1) > 0 ? S(1) : 1, S(8), denHi);
-        t.fillRect(cx2 + S(7), hy + S(28), S(1) > 0 ? S(1) : 1, S(12), denDk);
+        Paint::rect(t, cx2 - S(9), hy + S(23), S(3), S(5), den);                     // straps
+        Paint::rect(t, cx2 + S(6), hy + S(23), S(3), S(5), den);
+        Paint::rect(t, cx2 - S(8), hy + S(27), S(1) > 0 ? S(1) : 1, S(8), denHi);
+        Paint::rect(t, cx2 + S(7), hy + S(28), S(1) > 0 ? S(1) : 1, S(12), denDk);
         t.fillRoundRect(cx2 - S(3), hy + S(29), S(6), S(4), 1, denDk);          // pocket
         for (int8_t sg = -1; sg <= 1; sg += 2) {
             const int bx = cx2 + sg * S(6) - (sg > 0 ? S(1) : 0);
@@ -7185,9 +7186,9 @@ static void drawBody(TFT_eSPI& t, int cx, int hy, int headTopY, uint32_t now, Mo
         t.fillTriangle(cx2 - S(5), hy + S(23), cx2 + S(5), hy + S(23), cx2, hy + S(32), WHITE);
         t.fillTriangle(cx2 - S(5), hy + S(23), cx2 - S(9), hy + S(23), cx2 - S(1), hy + S(33), coatDk);
         t.fillTriangle(cx2 + S(5), hy + S(23), cx2 + S(9), hy + S(23), cx2 + S(1), hy + S(33), coatDk);
-        t.fillRect(cx2 - S(th), hy + S(35), S(2 * th), S(3), BLACK);
-        t.fillRect(cx2 - S(2), hy + S(35), S(4), S(3), gold);
-        t.fillRect(cx2 - S(1), hy + S(36), S(2) > 1 ? S(2) - 1 : 1, 1, BLACK);
+        Paint::rect(t, cx2 - S(th), hy + S(35), S(2 * th), S(3), BLACK);
+        Paint::rect(t, cx2 - S(2), hy + S(35), S(4), S(3), gold);
+        Paint::rect(t, cx2 - S(1), hy + S(36), S(2) > 1 ? S(2) - 1 : 1, 1, BLACK);
         for (int8_t sg = -1; sg <= 1; sg += 2)
             for (int k = 0; k < 2; k++) t.fillCircle(cx2 + sg * S(6), hy + S(27) + k * S(4), S(1), gold);
     } else if (outfitNow == OutfitId::YZZERD) {
@@ -7209,11 +7210,11 @@ static void drawBody(TFT_eSPI& t, int cx, int hy, int headTopY, uint32_t now, Mo
         t.fillRoundRect(cx2 - S(torsoHalf() + 1), hy + S(22), S(2 * torsoHalf() + 2), S(22), S(6), (uint16_t)0xFC43);
         // Hem HERE, before the arms, so the sleeves cover its ends and it
         // stays on the coat instead of running across his hands.
-        t.fillRect(cx2 - S(torsoHalf() - 1), hy + S(40), S(2 * torsoHalf() - 2), 1, seam);
+        Paint::rect(t, cx2 - S(torsoHalf() - 1), hy + S(40), S(2 * torsoHalf() - 2), 1, seam);
         // The zip runs from the top of his chest to the hem. It used to start
         // nine units down, which left the whole upper chest blank and made the
         // coat read as a smock.
-        t.fillRect(cx2 - 1, hy + S(24), 2, S(16), seam);
+        Paint::rect(t, cx2 - 1, hy + S(24), 2, S(16), seam);
         // Boots ON his feet, not near them, and on them in every pose: these
         // take the rectangle the legs above actually drew rather than the
         // resting one. Hard-coded to the rest position they stayed put while
@@ -7366,7 +7367,7 @@ static void drawBody(TFT_eSPI& t, int cx, int hy, int headTopY, uint32_t now, Mo
             const int px = cx2 + sd * S(22), py = hy - S(4);
             limbTo(cx2 + sd * S(11), hy + S(26), px, py);
             t.fillRoundRect(px - S(3), py - S(6), S(6), S(9), 1, BLACK);
-            t.fillRect(px - S(2), py - S(5), S(4), S(6), blend(CYAN, BLACK, 90));
+            Paint::rect(t, px - S(2), py - S(5), S(4), S(6), blend(CYAN, BLACK, 90));
             break;
         }
         case VisitPose::HOWL:                   // hands cupped either side of his mouth
@@ -7604,7 +7605,7 @@ static void drawBody(TFT_eSPI& t, int cx, int hy, int headTopY, uint32_t now, Mo
                                cx2 + S(Q[i][4]) + O[pass][0], hh + S(Q[i][5]) + O[pass][1], c);
         }
         for (uint8_t i = 0; i < 5; i++)
-            t.drawLine(cx2 + S(Q[i][0]), hh + S(Q[i][1]), cx2 + S(Q[i][4]), hh + S(Q[i][5]), qHi);
+            Paint::line(t, cx2 + S(Q[i][0]), hh + S(Q[i][1]), cx2 + S(Q[i][4]), hh + S(Q[i][5]), qHi);
     }
 
     // TANOOKI's pointed ears, behind his head for the same reason as the
@@ -7749,8 +7750,8 @@ static void drawBody(TFT_eSPI& t, int cx, int hy, int headTopY, uint32_t now, Mo
     } else if (m == Mood::STRETCH) {
         // Eyes still shut and one enormous yawn -- he is not awake yet,
         // he is waking up, and those are different poses.
-        t.drawLine(cx2 - S(9), hh + S(9), cx2 - S(2), hh + S(11), furLight);
-        t.drawLine(cx2 + S(2), hh + S(11), cx2 + S(9), hh + S(9), furLight);
+        Paint::line(t, cx2 - S(9), hh + S(9), cx2 - S(2), hh + S(11), furLight);
+        Paint::line(t, cx2 + S(2), hh + S(11), cx2 + S(9), hh + S(9), furLight);
         const uint32_t se2 = (now > s_stretchStart) ? (now - s_stretchStart) : 0;
         // Peaks at 0.85, not 1.25: the face patch is only S(11) tall, and
         // a yawn drawn any bigger than this covers the closed eyes that
@@ -7764,8 +7765,8 @@ static void drawBody(TFT_eSPI& t, int cx, int hy, int headTopY, uint32_t now, Mo
     } else if (m == Mood::SLEEPY) {
         // Closed, content eyes — soft downward arcs instead of shades —
         // plus a little "o" mouth and a drifting Z to sell the nap.
-        t.drawLine(cx2 - S(9), hh + S(9), cx2 - S(2), hh + S(11), furLight);
-        t.drawLine(cx2 + S(2), hh + S(11), cx2 + S(9), hh + S(9), furLight);
+        Paint::line(t, cx2 - S(9), hh + S(9), cx2 - S(2), hh + S(11), furLight);
+        Paint::line(t, cx2 + S(2), hh + S(11), cx2 + S(9), hh + S(9), furLight);
         if (!noMouth) t.fillCircle(cx2, hh + S(18), S(2), BLACK);
 
         float zPhase = (float)(now % 1600) / 1600.0f;
@@ -7838,7 +7839,7 @@ static void drawBody(TFT_eSPI& t, int cx, int hy, int headTopY, uint32_t now, Mo
         {
             const int bx0 = cx2 - S(12) + S(10) - 1;       // the left frame's last column
             const int bx1 = cx2 + S(2);                    // the right frame's first
-            t.fillRect(bx0, hh + S(8) + sd, bx1 - bx0 + 1, S(2), BLACK);
+            Paint::rect(t, bx0, hh + S(8) + sd, bx1 - bx0 + 1, S(2), BLACK);
         }
         t.fillRoundRect(cx2 - S(11), hh + S(7) + sd, S(8), S(5), 1, lensL);
         t.fillRoundRect(cx2 + S(3),  hh + S(7) + sd, S(8), S(5), 1, lensR);
@@ -7857,8 +7858,8 @@ static void drawBody(TFT_eSPI& t, int cx, int hy, int headTopY, uint32_t now, Mo
         // the shades read as reflective glass instead of a flat fill.
         float sweep = (float)(now % 2400) / 2400.0f;
         int gx = (int)(sweep * 6.0f);
-        if (lensL != BLACK) t.drawFastVLine(cx2 - S(11) + S(1 + gx), hh + S(7) + sd, S(4), WHITE);
-        if (lensR != BLACK) t.drawFastVLine(cx2 + S(3)  + S(1 + gx), hh + S(7) + sd, S(4), WHITE);
+        if (lensL != BLACK) Paint::vertical(t, cx2 - S(11) + S(1 + gx), hh + S(7) + sd, S(4), WHITE);
+        if (lensR != BLACK) Paint::vertical(t, cx2 + S(3)  + S(1 + gx), hh + S(7) + sd, S(4), WHITE);
         }   // end of his own shades (TH3 0N3 swaps them)
 
         // Angry brows, down in the middle, over the top of the frames.
@@ -7873,8 +7874,8 @@ static void drawBody(TFT_eSPI& t, int cx, int hy, int headTopY, uint32_t now, Mo
         // frame.
         if (winking) {
             int sx = cx2 - S(16), sy = hh + S(3);
-            t.drawLine(sx - S(2), sy, sx + S(2), sy, WHITE);
-            t.drawLine(sx, sy - S(2), sx, sy + S(2), WHITE);
+            Paint::line(t, sx - S(2), sy, sx + S(2), sy, WHITE);
+            Paint::line(t, sx, sy - S(2), sx, sy + S(2), WHITE);
         }
 
         // Mouth: resting smile most of the time, or an open/close
@@ -7898,19 +7899,19 @@ static void drawBody(TFT_eSPI& t, int cx, int hy, int headTopY, uint32_t now, Mo
         } else if (act == VisitPose::GRR || act == VisitPose::STRAIN) {
             // Gritted teeth.
             t.fillRoundRect(cx2 - S(7), hh + S(16), S(14), S(6), S(2), BLACK);
-            t.fillRect(cx2 - S(6), hh + S(17), S(12), S(4), WHITE);
-            for (int k = -1; k <= 1; k++) t.drawFastVLine(cx2 + k * S(3), hh + S(17), S(4), BLACK);
+            Paint::rect(t, cx2 - S(6), hh + S(17), S(12), S(4), WHITE);
+            for (int k = -1; k <= 1; k++) Paint::vertical(t, cx2 + k * S(3), hh + S(17), S(4), BLACK);
         } else if (m == Mood::GUM) {
             // Pursed, because there is a bubble coming out of it.
             t.fillCircle(cx2, hh + S(18), S(2), BLACK);
         } else if (talking && ((now / 160) % 2) == 0) {
             t.fillRoundRect(cx2 - S(8), hh + S(15), S(16), S(9), S(3), BLACK);
-            t.fillRect(cx2 - S(6), hh + S(16), S(12), S(2), WHITE);
+            Paint::rect(t, cx2 - S(6), hh + S(16), S(12), S(2), WHITE);
             t.fillEllipse(cx2, hh + S(21), S(5), S(3), PINK);
         } else {
             t.fillRoundRect(cx2 - S(8), hh + S(16), S(16), S(7), S(3), BLACK);
-            t.fillRect(cx2 - S(6), hh + S(17), S(12), S(2), WHITE);
-            t.fillRect(cx2 - S(6), hh + S(19), S(12), S(3), PINK);
+            Paint::rect(t, cx2 - S(6), hh + S(17), S(12), S(2), WHITE);
+            Paint::rect(t, cx2 - S(6), hh + S(19), S(12), S(3), PINK);
         }
     }
     }   // end if (!hideFace)
@@ -7949,7 +7950,7 @@ static void drawBody(TFT_eSPI& t, int cx, int hy, int headTopY, uint32_t now, Mo
             const int x = cx2 + sg * S(16) - S(3);
             t.fillRoundRect(x - 1, hh + S(8) - 1, S(6) + 2, S(10) + 2, S(2), ink);
             t.fillRoundRect(x, hh + S(8), S(6), S(10), S(2), cup);
-            t.drawFastVLine(x + (sg < 0 ? 1 : S(6) - 2), hh + S(10), S(6), band);
+            Paint::vertical(t, x + (sg < 0 ? 1 : S(6) - 2), hh + S(10), S(6), band);
         }
     }
 
@@ -8016,8 +8017,8 @@ static void drawBody(TFT_eSPI& t, int cx, int hy, int headTopY, uint32_t now, Mo
             // Peaks at hy - S(14), level with the tip of his crest, so
             // the packets pass over his head rather than across his eyes.
             const int py = hy + S(26) - (int)(sinf(u * 3.14159265f) * S(40));
-            t.fillRect(px - S(3) - kb, py - S(3) - kb, S(6) + 2 * kb, S(6) + 2 * kb, keyCol);
-            t.fillRect(px - S(3), py - S(3), S(6), S(6), Theme::colorFor(s_recentTypes[i]));
+            Paint::rect(t, px - S(3) - kb, py - S(3) - kb, S(6) + 2 * kb, S(6) + 2 * kb, keyCol);
+            Paint::rect(t, px - S(3), py - S(3), S(6), S(6), Theme::colorFor(s_recentTypes[i]));
         }
     }
 
@@ -8055,7 +8056,7 @@ static void drawBody(TFT_eSPI& t, int cx, int hy, int headTopY, uint32_t now, Mo
         const uint16_t paper = (uint16_t)0xF79D;
         t.fillRoundRect(bx - 1, by - 1, bw + 2, bh + 2, 3, keyCol);
         t.fillRoundRect(bx, by, bw, bh, 2, paper);
-        t.fillRect(bx, by, bw, 2, (uint16_t)0xD945);   // the red band along the top
+        Paint::rect(t, bx, by, bw, 2, (uint16_t)0xD945);   // the red band along the top
         t.setTextColor(BLACK, paper);
         t.setCursor(bx + 3, by + 3);
         t.print(s_nameTag);
@@ -8307,7 +8308,7 @@ static void drawPartyFx(TFT_eSPI& t, uint32_t now, int topY, int availHeight, bo
         float huePos = fmodf((float)now / 260.0f + (float)(yy - topY) * 0.05f, 6.0f);
         int i0 = (int)huePos % 6, i1 = (i0 + 1) % 6;
         uint16_t col = blend(stops[i0], stops[i1], (uint16_t)((huePos - (int)huePos) * 255));
-        t.drawFastHLine(0, yy, w, blend(BG, col, 110));
+        Paint::horizontal(t, 0, yy, w, blend(BG, col, 110));
     }
     // Position update gated: called once per band per banded-render
     // board, and advancing it on every call would fall confetti at N
@@ -8320,7 +8321,7 @@ static void drawPartyFx(TFT_eSPI& t, uint32_t now, int topY, int availHeight, bo
         }
     }
     for (uint8_t i = 0; i < CONFETTI_N; i++) {
-        t.fillRect((int)s_cfx[i], (int)s_cfy[i], 3, 3, stops[s_cfcol[i]]);
+        Paint::rect(t, (int)s_cfx[i], (int)s_cfy[i], 3, 3, stops[s_cfcol[i]]);
     }
 }
 
@@ -9399,7 +9400,7 @@ void tick(TFT_eSPI& t, int cx, int topY, int availHeight, uint32_t now,
     static int16_t ownX = 0, ownY = 0, ownW = 0, ownH = 0;
     bool showBubble = renderedSpeech && renderedSpeech[0] && (int32_t)(bubbleUntil-now)>0;
     if (hadBubble && !s_sceneRepainted) {
-        t.fillRect(ownX, ownY, ownW, ownH, Theme::BG);
+        Paint::rect(t, ownX, ownY, ownW, ownH, Theme::BG);
     }
     if (showBubble) {
         lastBubbleW = 0; lastBubbleH = 0;

@@ -34,9 +34,9 @@ assert manifest['files']['DNSP Content/v2.0/extended-text.bin']==hashlib.sha256(
 # Every compact speech reference identifies its original bank/item. Formatting
 # banks and onboarding remain built in; references never enter the RF parsers.
 s='\n'.join((root/n).read_text() for n in ['src/squachy.cpp','src/pet.cpp','src/pet_toaster.inc','src/pet_meaty.inc','src/pet_jail.inc','src/th3_0n3.inc'])
-refs=re.findall(r'"\\036D([0-9A-F]{4})"',s)
-assert len(refs)==sum(r['key'].startswith(('speech/','pet-speech/')) for r in rows)
-for ref in refs:assert rows[int(ref,16)]['key'].startswith(('speech/','pet-speech/'))
+refs=re.findall(r'ExtendedText::Ref<0x([0-9A-F]{4})>::text',s)
+assert sorted(int(ref,16) for ref in refs)==[i for i,r in enumerate(rows) if r['key'].startswith(('speech/','pet-speech/'))]
+assert '\\036D' not in s
 for n in ['src/signatures.cpp','src/detection.cpp','src/research.cpp','src/remote_id.cpp']:
-    assert '\\036D' not in (root/n).read_text(),n
+    assert 'ExtendedText::Ref<' not in (root/n).read_text(),n
 print(f'{count} authored paragraphs and dialogue records exactly preserved; indices, checksums, bounds, layouts and speech references PASS')

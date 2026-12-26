@@ -23,6 +23,14 @@ static Page current=Page::BACKUP;static uint8_t step=0;static bool dirty=true,co
 static char notice[72]{};
 static uint8_t textPage=0,textPages=1;static int textBottom=88;
 static bool backupPending=false, pendingRendered=false;
+static uint32_t wifiStart,bleStart;
+static uint16_t lightMin,lightMax;
+static uint8_t touches;
+static const char* cardTest;
+void sampleLight(uint16_t v){
+ if(v<lightMin) lightMin=v;
+ if(v>lightMax) lightMax=v;
+}
 static uint8_t sdAction=0;static bool sdRendered=false;
 static bool recoveryBusy(){return Backup::busy()||BackupMaintenance::busy()||!Research::settled()||!DroneWatch::settled()||DroneWatch::focused()||Field::telemetryActive()||!OtaWifi::settled();}
 static uint8_t sdConfirm=0;static uint8_t maintenanceConfirm=0;
@@ -31,9 +39,11 @@ void runPending(bool visible,uint32_t now,DetectionEngine& eng){
  if(!visible){backupPending=false;sdAction=0;sdRendered=false;return;}
  if(sdAction&&sdRendered){
   const uint8_t action=sdAction;sdAction=0;sdRendered=false;
+  if(current==Page::BOARD)cardTest="busy";
   if(recoveryBusy())Theme::showToast("STORAGE BUSY","Finish active tools before recovery",Theme::AMBER);
   else {ReadableLogs::cancel();CardContent::reset();
    const bool ok=action==1?eng.sd().recoveryRemount():action==2?eng.sd().recoveryTest():eng.sd().recoveryFormat();
+   if(current==Page::BOARD)cardTest=ok?"passed":"failed";
    Theme::showToast(ok?"MICROSD RECOVERY OK":"MICROSD RECOVERY FAILED",eng.sd().recoveryStatus(),ok?Theme::CYAN:Theme::AMBER);
   }
   textPage=0;dirty=true;
@@ -55,11 +65,16 @@ void drawBackupProgress(TFT_eSPI& t,unsigned percent,const char* phase,uint32_t 
  }else Lang::draw(t,"Keep power on. Please wait.",12,82,w-24,28,Theme::WHITE,false);
 }
 
-void open(Page p){sdAction=0;sdRendered=false;backupPending=false;pendingRendered=false;current=p;step=0;textPage=0;textPages=1;confirm=false;sdConfirm=0;maintenanceConfirm=0;notice[0]=0;dirty=true;}
+void open(Page p){
+ if(p==Page::BOARD){
+  wifiStart=wifiFramesSeen();bleStart=advertsSeen();touches=0;
+  lightMin=UINT16_MAX;lightMax=0;cardTest="untested";
+ }
+ sdAction=0;sdRendered=false;backupPending=false;pendingRendered=false;current=p;step=0;textPage=0;textPages=1;confirm=false;sdConfirm=0;maintenanceConfirm=0;notice[0]=0;dirty=true;}
 Page page(){return current;}
 bool needsDraw(uint32_t now,int width,int height){static int oldW=0,oldH=0;static uint8_t oldLang=255;
  if(oldW!=width||oldH!=height||oldLang!=Field::config.language){dirty=true;oldW=width;oldH=height;oldLang=Field::config.language;textPage=0;}
- bool live=current==Page::BACKUP||current==Page::STATUS||current==Page::HEALTH||current==Page::REPORT||current==Page::READABLE_LOGS||current==Page::BACKUP_FILES;if(!dirty&&(!live||uint32_t(now-drawnAt)<(working()?250u:1000u)))return false;dirty=false;drawnAt=now;return true;}
+ bool live=current>=Page::LAB||current==Page::BACKUP||current==Page::STATUS||current==Page::HEALTH||current==Page::REPORT||current==Page::READABLE_LOGS||current==Page::BACKUP_FILES;if(!dirty&&(!live||uint32_t(now-drawnAt)<(working()?250u:1000u)))return false;dirty=false;drawnAt=now;return true;}
 static void prose(TFT_eSPI& t,const char* s,int bottom=88){
  textBottom=bottom;int cols=(t.width()-24)/8,lines=(t.height()-58-bottom)/18;if(lines<1)lines=1;
  // These bounded help strings are English ASCII. Wrap into pages rather
@@ -84,10 +99,61 @@ static const char* const demos[]={
  "SIMULATED: Drone / FPV. Remote ID can describe a broadcasting aircraft. An ELRS setup name only suggests equipment; it does not prove flight.",
  "SIMULATED: Meta equipment clue. Bluetooth does not reveal whether glasses are recording. No signal is not an all-clear. This is a practice card."
 };
+static int padX(int i,int w){return i&1?w-54:8;}
+static int padY(int i,int h){return i&2?h-88:42;}
+static void drawBook(TFT_eSPI& t,DetectionEngine& eng,char* b,size_t cap){
+ const int w=t.width(),h=t.height();
+ auto line=[&](int y,const char* s){Lang::draw(t,s,10,y,w-20,20,Theme::WHITE,false,true);};
+ const char* right="NEXT";
+ if(current==Page::BOARD){
+  if(!step){
+   for(int i=0;i<4;++i)
+    Lang::button(t,padX(i,w),padY(i,h),46,40,touches&(1<<i)?"OK":"+");
+   const uint16_t colors[]={0xf800,0x07e0,0x001f,0xffff,0};
+   for(int i=0;i<5;i++)t.fillRect(10+i*((w-20)/5),h/2-32,(w-20)/5,18,colors[i]);
+   line(h/2-12,"Tap + pads / cover sensor");
+   snprintf(b,cap,"Light %u - %u",lightMin==UINT16_MAX?0:lightMin,lightMax);
+   line(h/2+9,b);
+  }else{
+   snprintf(b,cap,"WiFi frames %lu",(unsigned long)(wifiFramesSeen()-wifiStart));line(41,b);
+   snprintf(b,cap,"BLE adverts %lu",(unsigned long)(advertsSeen()-bleStart));line(62,b);
+   snprintf(b,cap,"Touch %u/4   SD %s",unsigned(__builtin_popcount(touches)),eng.sd().ready()?"mounted":"offline");
+   line(83,b);
+   snprintf(b,cap,"Card test %s",sdAction?"working":cardTest);line(104,b);
+   line(125,Backup::verifiedThisBoot()?"Backup verified":"Backup unverified");
+   Lang::button(t,8,h-84,w-16,34,sdAction?"PLEASE WAIT":"TEST CARD");
+   if(sdAction)sdRendered=true;
+   right="PADS";
+  }
+ }else{
+  bool lab=current==Page::LAB;
+  auto& book=eng.book;
+  auto& v=lab?book.lab:book.journal;
+  line(41,lab?(book.running?"RECORDING  DD:DD:DD":"STOPPED  DD:DD:DD"):"Unmarked this boot");
+  snprintf(b,cap,"Events %lu",(unsigned long)v.total);line(62,b);
+  if(v.total || step==FieldBook::types){
+   if(step==FieldBook::types){
+    snprintf(b,cap,"WiFi %lu",(unsigned long)v.wifi);line(83,b);
+    snprintf(b,cap,"BLE / no channel %lu",(unsigned long)(v.total-v.wifi));line(104,b);
+   }else{
+    unsigned i=step?step:v.top;
+    snprintf(b,cap,"%s %s  %lu",step?"Type":"Top",detectionTypeName(DetectionType(i)),(unsigned long)v.byType[i]);
+    line(83,b);
+    snprintf(b,cap,"Latest %s",detectionTypeName(DetectionType(v.last)));line(104,b);
+   }
+   if(!lab&&v.total)line(125,v.total<3?"Fresh tracks":v.total<10?"Forest chorus":"Cryptid convention");
+   if(v.total&&(lab||step!=FieldBook::types))Lang::button(t,8,h-84,w-16,34,step==FieldBook::types?"SUMMARY":v.next(step)?"NEXT TYPE":lab?"RADIOS":"SUMMARY");
+  }else line(98,lab?"Use marked test profiles":"Quiet in the woods");
+  if(lab)right=book.running?"STOP":"NEW RUN";
+  else right=step==FieldBook::types?"SUMMARY":"RADIOS";
+ }
+ footer(t,right);
+}
 void draw(TFT_eSPI& t,uint32_t now,DetectionEngine& eng){
  int w=t.width(),h=t.height();t.fillRect(0,0,w,h,Theme::BG);Theme::drawTitleBar(t,"DNSP");
- const char* titles[]={"BACKUP & RECOVERY","PRACTICE - SIMULATED","WHY NO MATCH?","GIFT PREPARATION","SESSION REPORT","DEVICE HEALTH","A GIFT FROM DNSP","MICROSD RECOVERY","READABLE LOG EXPORT","BACKUP FILES"};
+ const char* titles[]={"BACKUP & RECOVERY","PRACTICE - SIMULATED","WHY NO MATCH?","GIFT PREPARATION","SESSION REPORT","DEVICE HEALTH","A GIFT FROM DNSP","MICROSD RECOVERY","READABLE LOG EXPORT","BACKUP FILES","LAB MODE","BOARD CHECK","FIELD JOURNAL"};
  Lang::draw(t,titles[(uint8_t)current],22,20,w-44,18,Theme::CYAN,true,true);char b[620];
+ if(current>=Page::LAB){drawBook(t,eng,b,sizeof b);return;}
  if(current==Page::BACKUP){
   snprintf(b,sizeof b,"%s\nSlot %u. %s",confirm?"Restore settings, labels, rules, ignores and operational choices? Historical logs remain readable and are not replayed.":Backup::status(),Backup::slot(),Backup::busy()?"Cancel leaves an incomplete slot.":"Includes firmware, flash-only user state and complete readable history. PIN and Duress data are never included.");if(working()){if(backupPending)pendingRendered=true;textPages=1;drawBackupProgress(t,backupPending?0:Backup::percent(),backupPending?"PREPARING":Backup::phaseLabel(),now);}else prose(t,b,132);
   Lang::button(t,8,h-126,w-16,36,working()?"CANCEL BACKUP":confirm?"CONFIRM RESTORE":"BACK UP TO MICROSD");
@@ -124,6 +190,31 @@ void draw(TFT_eSPI& t,uint32_t now,DetectionEngine& eng){
 }
 SettingsRow tap(int x,int y,int w,int h,uint32_t now,DetectionEngine& eng){
  if(x<8||x>=w-8||y<40)return SettingsRow::NONE;dirty=true;
+ if(current>=Page::LAB){
+  if(y>=h-40){
+   if(x<w/2){sdAction=0;return SettingsRow::BACK;}
+   if(current==Page::BOARD){if(!sdAction)step^=1;}
+   else{
+    if(current==Page::LAB){step=0;eng.book.toggle();}
+    else step=step==FieldBook::types?0:FieldBook::types;
+   }
+  }else if(current==Page::BOARD&&!step){
+   for(int i=0;i<4;++i)
+    if(unsigned(x-padX(i,w))<46 && unsigned(y-padY(i,h))<40)touches|=1<<i;
+  }else if(y>=h-84&&y<h-50){
+   if(current==Page::BOARD){sdAction=2;sdRendered=false;}
+   else{
+    const auto& tally=current==Page::LAB?eng.book.lab:eng.book.journal;
+    if(tally.total){
+     const unsigned next=tally.next(step);
+     if(step!=FieldBook::types)step=next||current!=Page::LAB?next:FieldBook::types;
+     else if(current==Page::LAB)step=0;
+    }
+   }
+  }
+  return SettingsRow::NONE;
+ }
+
  if(current==Page::SD_RECOVERY){
   // Navigation never needs storage ownership, including while a tool is busy.
   if(y>=h-40){sdAction=0;sdRendered=false;return SettingsRow::BACK;}

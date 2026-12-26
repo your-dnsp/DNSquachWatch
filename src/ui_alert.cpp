@@ -1,3 +1,4 @@
+#include "paint.h"
 // SquachWatch-CYD — ALERT screen: the Trail card (see ui_alert.h).
 //
 // Laid out in a 320x240 design space and mapped onto the panel: a landscape
@@ -136,7 +137,7 @@ void uiAlertInit(TFT_eSPI& t, const Detection& d) {
     s_skinned = false;
     s_byHand = false;
     AlertSkin::forget();
-    t.fillRect(0, 0, t.width(), t.height(), Theme::BG);
+    Paint::rect(t, 0, 0, t.width(), t.height(), Theme::BG);
 }
 
 // ---- layout -------------------------------------------------------------
@@ -311,7 +312,7 @@ static void sysTextR(TFT_eSPI& t, int rx, int y, const char* s, uint16_t col, ui
 // A little filled chip with a label; returns its width.
 static int chip(TFT_eSPI& t, int x, int y, const char* s, uint16_t fill, uint16_t ink, int size, int h) {
     const int w = sysW(t, s, size) + 8;
-    t.fillRect(x, y, w, h, fill);
+    Paint::rect(t, x, y, w, h, fill);
     sysText(t, x + 4, y + (h - 8 * size) / 2, s, ink, fill, size);
     return w;
 }
@@ -319,10 +320,10 @@ static int chip(TFT_eSPI& t, int x, int y, const char* s, uint16_t fill, uint16_
 static int tick(TFT_eSPI& t, int x, int y, const char* s, bool on, int size) {
     const int b = 7 * size;
     const uint16_t box = on ? Theme::GREEN : (uint16_t)0x4208;
-    t.fillRect(x, y, b, b, box);
+    Paint::rect(t, x, y, b, b, box);
     if (on) {
-        t.drawLine(x + 1 * size, y + 3 * size, x + 3 * size, y + 5 * size, Theme::BLACK);
-        t.drawLine(x + 3 * size, y + 5 * size, x + 6 * size, y + 1 * size, Theme::BLACK);
+        Paint::line(t, x + 1 * size, y + 3 * size, x + 3 * size, y + 5 * size, Theme::BLACK);
+        Paint::line(t, x + 3 * size, y + 5 * size, x + 6 * size, y + 1 * size, Theme::BLACK);
     }
     sysText(t, x + b + 3 * size, y, s, on ? Theme::WHITE : (uint16_t)0x8410, Theme::BG, size);
     return x + b + 3 * size + sysW(t, s, size) + 9 * size;
@@ -370,8 +371,8 @@ static void drawHeader(TFT_eSPI& t, const Lay& L, Verdict v, uint16_t typeCol) {
         if (vwid + twid > w) { vwid = sysW(t, vw, 1) + 8; twid = sysW(t, tl, 1) + 8; }
     }
     // The verdict tab, then the type tab.
-    t.fillRect(0, 0, vwid, H, vcol);
-    t.fillRect(vwid, 0, twid, H, typeCol);
+    Paint::rect(t, 0, 0, vwid, H, vcol);
+    Paint::rect(t, vwid, 0, twid, H, typeCol);
     if (bang) {
         Theme::drawBangersText(t, 7, (H - 27) / 2, vw, Theme::labelOn(vcol), Theme::BangersSize::MD);
         Theme::drawBangersText(t, vwid + 7, (H - 27) / 2, tl, Theme::labelOn(typeCol), Theme::BangersSize::MD);
@@ -386,7 +387,7 @@ static void drawHeader(TFT_eSPI& t, const Lay& L, Verdict v, uint16_t typeCol) {
         sysText(t, 4, (H - 8 * sz) / 2, vw, Theme::labelOn(vcol), vcol, sz);
         sysText(t, vwid + 4, (H - 8 * sz) / 2, tl, Theme::labelOn(typeCol), typeCol, sz);
     }
-    t.drawFastHLine(0, H, w, typeCol);
+    Paint::horizontal(t, 0, H, w, typeCol);
 
     // The chips: owner state, met before, how many wait. Beside the tabs on a
     // wide panel, on their own row under them when narrow.
@@ -430,7 +431,7 @@ static void drawHeader(TFT_eSPI& t, const Lay& L, Verdict v, uint16_t typeCol) {
     }
     if (s_queue) {
         char q[12]; snprintf(q, sizeof q, "SKIP +%u", (unsigned)s_queue);
-        t.fillRect(qx, qy, qw, qh, Theme::BLACK);
+        Paint::rect(t, qx, qy, qw, qh, Theme::BLACK);
         t.drawRect(qx, qy, qw, qh, Theme::WHITE);
         sysTextC(t, qx + qw / 2, qy + (qh - 8) / 2, q, Theme::WHITE, Theme::BLACK, 1);
 
@@ -465,9 +466,9 @@ static void drawTrail(TFT_eSPI& t, const Lay& L, uint32_t now, uint16_t typeCol,
     }
     const int lx1 = n ? xs[n - 1] + X(L, 6) : x0;
     // The line, and the dotted way on past the last stop.
-    t.fillRect(left, ly - 2, lx1 - left, 5, typeCol);
-    t.fillRect(left, ly - 2, lx1 - left, 1, Theme::blend(typeCol, Theme::WHITE, 100));
-    for (int xx = lx1 + 2; xx < right; xx += 5) t.fillRect(xx, ly, 2, 1, (uint16_t)0x8410);
+    Paint::rect(t, left, ly - 2, lx1 - left, 5, typeCol);
+    Paint::rect(t, left, ly - 2, lx1 - left, 1, Theme::blend(typeCol, Theme::WHITE, 100));
+    for (int xx = lx1 + 2; xx < right; xx += 5) Paint::rect(t, xx, ly, 2, 1, (uint16_t)0x8410);
     const int ts = L.ts;
     if (!n) {
         // Nothing heard anywhere yet: just the line and a word.
@@ -538,7 +539,7 @@ static void drawWhy(TFT_eSPI& t, const Lay& L, int y) {
 // ---- the ladder ----------------------------------------------------------------
 static void drawLadder(TFT_eSPI& t, const Lay& L) {
     const int sx = X(L, 246), sy = Y(L, 34), sw = L.w - sx - 4, sh = Y(L, 96);
-    t.fillRect(sx, sy, sw, sh, (uint16_t)0x1108);
+    Paint::rect(t, sx, sy, sw, sh, (uint16_t)0x1108);
     sysText(t, sx + 3, sy + 2, "LAST 60 S", (uint16_t)0x8410, (uint16_t)0x1108, 1);
     const uint8_t n = s_last.sparkCount;
     const int rowH = (sh - 48) / Detection::SPARK_N > 4 ? (sh - 48) / Detection::SPARK_N : 4;
@@ -550,7 +551,7 @@ static void drawLadder(TFT_eSPI& t, const Lay& L) {
         if (len > sw - 8) len = sw - 8;
         const bool newest = i == n - 1;
         const uint16_t col = newest ? Theme::PINK : Theme::blend((uint16_t)0x1108, Theme::CYAN, (uint16_t)(60 + 190 * (i + 1) / n));
-        t.fillRect(sx + 4, sy + 12 + i * rowH, len, rowH > 3 ? 2 : 1, col);
+        Paint::rect(t, sx + 4, sy + 12 + i * rowH, len, rowH > 3 ? 2 : 1, col);
     }
     char db[8]; snprintf(db, sizeof db, "%d", (int)s_last.rssi);
     const int dy = sy + sh - 38;
@@ -563,7 +564,7 @@ static void drawLadder(TFT_eSPI& t, const Lay& L) {
 static void drawFacts(TFT_eSPI& t, const Lay& L, int y, int maxY) {
     const int ts = L.ts, rh = 10 * ts;
     const int kx = X(L, 6), vx = kx + 5 * 6 * ts + 4;
-    t.drawFastHLine(kx, y - 4, L.w - 2 * kx, (uint16_t)0x2945);
+    Paint::horizontal(t, kx, y - 4, L.w - 2 * kx, (uint16_t)0x2945);
     char who[48], up[20];
     char privateVendor[24];
     const char* src = s_redacted ? "LOCKED" : s_last.type==DetectionType::MINE
@@ -612,7 +613,7 @@ static void drawFacts(TFT_eSPI& t, const Lay& L, int y, int maxY) {
 
 static void drawSnoozeChips(TFT_eSPI& t, const Lay& L) {
     int bx, by, bw, bh; chipRect(L, 0, bx, by, bw, bh);
-    t.fillRect(0, by - 14, L.w, bh + 18, Theme::BG);
+    Paint::rect(t, 0, by - 14, L.w, bh + 18, Theme::BG);
     sysText(t, bx, by - 11, "QUIET THIS ONE FOR:", Theme::AMBER, Theme::BG, 1);
     for (int i = 0; i < 4; i++) {
         chipRect(L, i, bx, by, bw, bh);
@@ -631,7 +632,7 @@ static void drawButtons(TFT_eSPI& t, const Lay& L, uint16_t typeCol) {
         if (i == 0 && !sunk) {
             // The first slot in the type's own colour: it is the one that does
             // something to the device out there.
-            t.fillRect(bx + 2, by + 2, bw - 4, bh - 4, typeCol);
+            Paint::rect(t, bx + 2, by + 2, bw - 4, bh - 4, typeCol);
             const uint16_t ink = Theme::labelOn(typeCol);
             t.setTextFont(1); t.setTextSize(1); t.setTextColor(ink, typeCol);
             const int tw = t.textWidth(lab);
@@ -800,8 +801,8 @@ void uiAlertMakeSample(Detection& d) {
 static int browseH(int h) { return h >= 300 ? 48 : 36; }
 static void drawBrowseStrip(TFT_eSPI& t, int w, int h) {
     const int fh = browseH(h), y = h - fh;
-    t.fillRect(0, y, w, fh, Theme::BG);
-    t.drawFastHLine(0, y, w, Theme::CYAN);
+    Paint::rect(t, 0, y, w, fh, Theme::BG);
+    Paint::horizontal(t, 0, y, w, Theme::CYAN);
     const uint8_t id = Settings::alertSkin();
     const char* name = AlertSkin::name(id);
     t.setTextFont(1); t.setTextSize(2); t.setTextColor(Theme::WHITE, Theme::BG);
@@ -856,7 +857,7 @@ void uiAlertTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng,
         return;
     }
     s_skinned = false;
-    t.fillRect(0, 0, w, h, Theme::BG);
+    Paint::rect(t, 0, 0, w, h, Theme::BG);
     const uint16_t typeCol = Theme::colorFor(s_last.type);
     drawHeader(t, L, v, typeCol);
 

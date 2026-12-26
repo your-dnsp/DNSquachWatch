@@ -1590,6 +1590,7 @@ bool DetectionEngine::hop5(uint32_t now) {
 #endif
 
 void DetectionEngine::clearLog() {
+    book={};
     alerts.clear();
     _blePending.clear();
     _logCount = 0;

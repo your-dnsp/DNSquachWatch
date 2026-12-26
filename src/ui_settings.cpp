@@ -89,7 +89,7 @@ static const SettingsRow FUN_ROWS[] = {
     SettingsRow::CRYPTID_GUIDE, SettingsRow::JOURNAL, SettingsRow::BINGO, SettingsRow::DEX, SettingsRow::VIEW_DIARY,
     SettingsRow::SHOW_OFF, SettingsRow::REPLAY_INTRO, SettingsRow::BORING_MODE,
 };
-static const SettingsRow DNSP_ROWS[] = {SettingsRow::BREAKOUT, SettingsRow::SCREEN_LIGHT, SettingsRow::RANDOMIZER, SettingsRow::TIMER_COUNTER, SettingsRow::POCKET_READER, SettingsRow::READABLE_LOGS, SettingsRow::DNSP_GUIDE, SettingsRow::PRACTICE, SettingsRow::GIFT_PREP, SettingsRow::REMINGTON};
+static const SettingsRow DNSP_ROWS[] = {SettingsRow::BREAKOUT, SettingsRow::SCREEN_LIGHT, SettingsRow::RANDOMIZER, SettingsRow::TIMER_COUNTER, SettingsRow::POCKET_READER, SettingsRow::READABLE_LOGS, SettingsRow::DNSP_GUIDE, SettingsRow::LAB_MODE, SettingsRow::BOARD_CHECK, SettingsRow::FIELD_JOURNAL, SettingsRow::PRACTICE, SettingsRow::GIFT_PREP, SettingsRow::REMINGTON};
 static const SettingsRow FPV_ROWS[] = {SettingsRow::FPV_PIT, SettingsRow::DRONE_READINGS, SettingsRow::DRONE_SEARCH, SettingsRow::DRONE_DIAG, SettingsRow::DRONE_CAPTURE, SettingsRow::DRONE_LIMITS};
 static const SettingsRow DATA_ROWS[] = {SettingsRow::RESEARCH, SettingsRow::DEVICE_RESEARCH, SettingsRow::RADIO_ACTIVITY,
 #if defined(SENSE_CYD_APP)
@@ -1266,6 +1266,9 @@ static void rowContent(SettingsRow r, const DetectionEngine& eng, char* valBuf, 
         case SettingsRow::RADIO_ACTIVITY: label="RADIO ACTIVITY MAP"; value=">"; break;
         case SettingsRow::PRACTICE: label="PRACTICE DEMOS"; value=">"; break;
         case SettingsRow::TROUBLESHOOT: label="WHY NO MATCH?"; value=">"; break;
+        case SettingsRow::LAB_MODE: label="LAB MODE"; value=">"; break;
+        case SettingsRow::BOARD_CHECK: label="BOARD CHECK"; value=">"; break;
+        case SettingsRow::FIELD_JOURNAL: label="FIELD JOURNAL"; value=">"; break;
         case SettingsRow::GIFT_PREP: label="GIFT PREPARATION"; value=">"; break;
         case SettingsRow::FIELD_REPORT: label="SESSION REPORT"; value=">"; break;
         case SettingsRow::DEVICE_HEALTH: label="DEVICE HEALTH"; value=">"; break;

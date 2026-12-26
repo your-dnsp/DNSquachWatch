@@ -1,3 +1,4 @@
+#include "paint.h"
 #include "firmware_version.h"
 #include "language.h"
 #include "crash_reports.h"
@@ -93,24 +94,24 @@ int checkboxY(const Geom& g) { return g.py + g.ph - LINE - 3; }
 
 // A raised Win95 surface: the window itself and the tabs are both this.
 void raised(TFT_eSPI& t, int x, int y, int w, int h) {
-    t.fillRect(x + 2, y + 2, w - 4, h - 4, Theme::W95_FACE);
-    t.drawFastHLine(x, y, w, Theme::W95_HILITE);
-    t.drawFastVLine(x, y, h, Theme::W95_HILITE);
-    t.drawFastHLine(x, y + h - 1, w, Theme::W95_DKSHADOW);
-    t.drawFastVLine(x + w - 1, y, h, Theme::W95_DKSHADOW);
-    t.drawFastHLine(x + 1, y + 1, w - 2, Theme::W95_LIGHT);
-    t.drawFastVLine(x + 1, y + 1, h - 2, Theme::W95_LIGHT);
-    t.drawFastHLine(x + 1, y + h - 2, w - 2, Theme::W95_SHADOW);
-    t.drawFastVLine(x + w - 2, y + 1, h - 2, Theme::W95_SHADOW);
+    Paint::rect(t, x + 2, y + 2, w - 4, h - 4, Theme::W95_FACE);
+    Paint::horizontal(t, x, y, w, Theme::W95_HILITE);
+    Paint::vertical(t, x, y, h, Theme::W95_HILITE);
+    Paint::horizontal(t, x, y + h - 1, w, Theme::W95_DKSHADOW);
+    Paint::vertical(t, x + w - 1, y, h, Theme::W95_DKSHADOW);
+    Paint::horizontal(t, x + 1, y + 1, w - 2, Theme::W95_LIGHT);
+    Paint::vertical(t, x + 1, y + 1, h - 2, Theme::W95_LIGHT);
+    Paint::horizontal(t, x + 1, y + h - 2, w - 2, Theme::W95_SHADOW);
+    Paint::vertical(t, x + w - 2, y + 1, h - 2, Theme::W95_SHADOW);
 }
 
 // ...and a sunken one: the panel the tabs open onto.
 void sunken(TFT_eSPI& t, int x, int y, int w, int h) {
-    t.fillRect(x + 2, y + 2, w - 4, h - 4, Theme::W95_FACE);
-    t.drawFastHLine(x, y, w, Theme::W95_SHADOW);
-    t.drawFastVLine(x, y, h, Theme::W95_SHADOW);
-    t.drawFastHLine(x, y + h - 1, w, Theme::W95_HILITE);
-    t.drawFastVLine(x + w - 1, y, h, Theme::W95_HILITE);
+    Paint::rect(t, x + 2, y + 2, w - 4, h - 4, Theme::W95_FACE);
+    Paint::horizontal(t, x, y, w, Theme::W95_SHADOW);
+    Paint::vertical(t, x, y, h, Theme::W95_SHADOW);
+    Paint::horizontal(t, x, y + h - 1, w, Theme::W95_HILITE);
+    Paint::vertical(t, x + w - 1, y, h, Theme::W95_HILITE);
 }
 
 void text(TFT_eSPI& t, int x, int y, const char* s, uint16_t c = Theme::W95_DKSHADOW) {
@@ -183,16 +184,16 @@ int para(TFT_eSPI& t, int x, int y, int maxW, int limit, const char* s,
 
 void checkbox(TFT_eSPI& t, int x, int y, bool on, const char* label) {
     const int by = y + 3;
-    t.fillRect(x, by, 11, 11, Theme::W95_HILITE);
-    t.drawFastHLine(x, by, 11, Theme::W95_SHADOW);
-    t.drawFastVLine(x, by, 11, Theme::W95_SHADOW);
-    t.drawFastHLine(x + 1, by + 1, 9, Theme::W95_DKSHADOW);
-    t.drawFastVLine(x + 1, by + 1, 9, Theme::W95_DKSHADOW);
+    Paint::rect(t, x, by, 11, 11, Theme::W95_HILITE);
+    Paint::horizontal(t, x, by, 11, Theme::W95_SHADOW);
+    Paint::vertical(t, x, by, 11, Theme::W95_SHADOW);
+    Paint::horizontal(t, x + 1, by + 1, 9, Theme::W95_DKSHADOW);
+    Paint::vertical(t, x + 1, by + 1, 9, Theme::W95_DKSHADOW);
     if (on) {
         // A tick, drawn rather than typed: the board's fonts have no check.
         for (int d = 0; d < 2; d++) {
-            t.drawLine(x + 3, by + 5 + d, x + 5, by + 7 + d, Theme::W95_DKSHADOW);
-            t.drawLine(x + 5, by + 7 + d, x + 9, by + 3 + d, Theme::W95_DKSHADOW);
+            Paint::line(t, x + 3, by + 5 + d, x + 5, by + 7 + d, Theme::W95_DKSHADOW);
+            Paint::line(t, x + 5, by + 7 + d, x + 9, by + 3 + d, Theme::W95_DKSHADOW);
         }
     }
     text(t, x + 17, y, label);
@@ -228,8 +229,8 @@ void drawUpdateTab(TFT_eSPI& t, const Geom& g) {
     s_creditScrollMax=count>visible?count-visible:0;
     if(s_creditScroll>s_creditScrollMax)s_creditScroll=s_creditScrollMax;
     if(s_creditScrollMax){int track=visible*LINE,thumb=track*visible/count;if(thumb<6)thumb=6;
-        t.fillRect(g.px+g.pw-9,g.py+5,4,track,Theme::W95_SHADOW);
-        t.fillRect(g.px+g.pw-9,g.py+5+(track-thumb)*s_creditScroll/s_creditScrollMax,4,thumb,NAVY);}
+        Paint::rect(t, g.px+g.pw-9,g.py+5,4,track,Theme::W95_SHADOW);
+        Paint::rect(t, g.px+g.pw-9,g.py+5+(track-thumb)*s_creditScroll/s_creditScrollMax,4,thumb,NAVY);}
     checkbox(t,g.px+8,checkboxY(g),Settings::updateCheck(),"Check at boot");
 }
 
@@ -263,8 +264,8 @@ void drawCreditsTab(TFT_eSPI& t, const Geom& g) {
         const int track = visible * LINE;
         int thumb = track * visible / count;
         if (thumb < 6) thumb = 6;
-        t.fillRect(g.px + g.pw - 9, g.py + 5, 4, track, Theme::W95_SHADOW);
-        t.fillRect(g.px + g.pw - 9, g.py + 5 + (track - thumb) * s_creditScroll / s_creditScrollMax, 4, thumb, NAVY);
+        Paint::rect(t, g.px + g.pw - 9, g.py + 5, 4, track, Theme::W95_SHADOW);
+        Paint::rect(t, g.px + g.pw - 9, g.py + 5 + (track - thumb) * s_creditScroll / s_creditScrollMax, 4, thumb, NAVY);
     }
 }
 
@@ -315,14 +316,14 @@ void uiSysPropsInit(TFT_eSPI& t) {
     s_tab = TAB_UPDATE;
     s_creditScroll = 0;
     OtaCore::refreshOther();     // the BOARD tab reads the other slot
-    t.fillRect(0, 0, t.width(), t.height(), Theme::BG);
+    Paint::rect(t, 0, 0, t.width(), t.height(), Theme::BG);
 }
 
 void uiSysPropsTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool advance) {
     const int w = t.width(), h = t.height();
 
     (void)now;(void)eng;(void)advance;
-    t.fillRect(0,0,w,h,Theme::BG);
+    Paint::rect(t, 0,0,w,h,Theme::BG);
 
     const Geom g = geom(t);
     const Buttons b = buttons(t, g);   // also switches to font 2
@@ -331,17 +332,17 @@ void uiSysPropsTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool 
     raised(t, g.x, g.y, g.w, g.h);
 
     // Title bar, with the close box at its right end.
-    t.fillRect(g.x + 3, g.y + 3, g.w - 6, TITLE_H, NAVY);
+    Paint::rect(t, g.x + 3, g.y + 3, g.w - 6, TITLE_H, NAVY);
     t.setTextColor(Theme::WHITE, NAVY);
     t.setCursor(g.x + 8, g.y + 3 + (TITLE_H - 16) / 2);
     t.print("System Properties");
     const int cx = g.x + g.w - 6 - 16;
     Theme::bubbleFontOff(t);                        // the box holds no word
     Theme::drawWin95Button(t, cx, g.y + 5, 16, TITLE_H - 4, "", false);
-    t.drawLine(cx + 5, g.y + 8, cx + 10, g.y + 13, Theme::W95_DKSHADOW);
-    t.drawLine(cx + 10, g.y + 8, cx + 5, g.y + 13, Theme::W95_DKSHADOW);
-    t.drawLine(cx + 6, g.y + 8, cx + 11, g.y + 13, Theme::W95_DKSHADOW);
-    t.drawLine(cx + 11, g.y + 8, cx + 6, g.y + 13, Theme::W95_DKSHADOW);
+    Paint::line(t, cx + 5, g.y + 8, cx + 10, g.y + 13, Theme::W95_DKSHADOW);
+    Paint::line(t, cx + 10, g.y + 8, cx + 5, g.y + 13, Theme::W95_DKSHADOW);
+    Paint::line(t, cx + 6, g.y + 8, cx + 11, g.y + 13, Theme::W95_DKSHADOW);
+    Paint::line(t, cx + 11, g.y + 8, cx + 6, g.y + 13, Theme::W95_DKSHADOW);
     Theme::bubbleFontOn(t);
 
     // The tabs. The open one is a row taller and joins the panel below it,
@@ -357,7 +358,7 @@ void uiSysPropsTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool 
     sunken(t, g.px, g.py, g.pw, g.ph);
     // The open tab's bottom edge is the panel's top edge: paint over the
     // seam so the two read as one surface.
-    t.fillRect(g.x + 5 + s_tab * g.tabW, g.py, g.tabW - 2, 2, Theme::W95_FACE);
+    Paint::rect(t, g.x + 5 + s_tab * g.tabW, g.py, g.tabW - 2, 2, Theme::W95_FACE);
 
     if      (s_tab == TAB_UPDATE) drawUpdateTab(t, g);
     else if(s_tab==TAB_CREDITS) drawCreditsTab(t, g);

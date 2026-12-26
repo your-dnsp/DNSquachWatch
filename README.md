@@ -1,148 +1,61 @@
-# DNSquachWatch v2.1.0
+# DNSquachWatch v2.2.0
 
-DNSquachWatch is **dnsprincess's friends-and-family edition of SquachWatch** for the classic 2.8-inch ESP32 Cheap Yellow Display (CYD), based on **SquachWatch v1.56.0**. It keeps Squachy, the original visual identity, and the spirit of the project while adding device & microSD recovery, additional OUI and device research, labeling and OUI research contribution mechanisms, accessibility tools, security enhancements, additional scanning and logging capabilities, additional drone detection & support for FPV pilots, and whimsical additions.
+DNSquachWatch is dnsprincess’s friends-and-family edition of [SquachWatch v1.56.0](https://github.com/skizzophrenic/SquachWatch-CYD) by **Talking Sasquach / skizzophrenic**. Squachy watches for Bluetooth and Wi-Fi clues. You can see why an alert fired, label your own gear, and review saved alerts offline.
 
-**SquachWatch was created by Talking Sasquach / skizzophrenic.** This edition builds on that work; DNSP is responsible for the modifications. For the original firmware, visit [squachwatch.com](https://squachwatch.com/) or [the upstream project](https://github.com/skizzophrenic/SquachWatch-CYD).
+**Receiver hardware** · Classic 2.8-inch ESP32 Cheap Yellow Display (CYD) with an **ST7789** screen. [Check your board](docs/user/HARDWARE.md) before flashing.
 
-**Label devices and contribute research:** open **Research & Data > Device Research**, then hold a LOG row to label or tag an individual device. **RESEARCH REPORT...** creates **REDACTED** and **PRIVATE** copies. Keep PRIVATE locally and submit only REDACTED through [the research form](https://github.com/your-dnsp/DNSquachWatch/issues/new?template=device_research.yml). Reports start unverified; others can comment with corroborating observations. A personal label does not identify every device sharing its manufacturer prefix. See [the contribution guide](CONTRIBUTING.md).
+[Download v2.2.0 · ST7789-80MHz](firmware/v2.2.0/ST7789-80MHz/DNSquachWatch-v2.2.0-ST7789-80MHz.zip) · [Get the v2.0 microSD files](firmware/v2.0.0/DNSquachWatch-v2.0.0-microSD-content.zip) · [Installation guide](docs/user/INSTALLATION.md) · [Releases and checksums](https://github.com/your-dnsp/DNSquachWatch/releases)
 
-## Hardware scope and WiGLE
+> **Upgrading an older microSD?** If your card only has 1.x content, or you’re starting with a blank card, extract the card download and copy its **DNSP Content** folder to the card root. You should see `/DNSP Content/v2.0/packs/` alongside the other v2.0 files. Keep your logs and backups. Flashing the board doesn’t update the card.
+>
+> **Already have the complete v2.0 folder?** You’re set. If the receiver is still on 1.x, upgrade by USB. No routine erase or reformat is needed.
 
-The original [SquachWatch project](https://github.com/skizzophrenic/SquachWatch-CYD) now supports a much broader range of hardware. **DNSquachWatch receiver support is limited to the classic 2.8-inch ESP32 CYD with an ST7789 display.** **ILI9341 receiver support has been removed.** DNSP has never gifted an ILI9341 version and now uses those boards for simulation testing. DNSP plans to gift only classic 2.8-inch ST7789 CYDs, specifically selecting boards with both microUSB and USB-C ports. The simulation transmitter is a separate project. Other upstream boards, including ESP32-S3 variants, are not DNSP targets. Focusing on these affordable 2.8-inch CYDs allows dnsprincess to prepare and gift devices at scale.
+## Label a device and share OUI research
 
-**dnsprincess loves WiGLE—and that is why WiGLE support is deferred.** This edition does not yet have a dependable, supported GPS setup, and DNSP does not want to contribute inaccurate location data. WiGLE uploads and GPS-backed wardriving exports are not included at this time. Manual location labels help organize your own findings; they are not GPS fixes and are never converted into coordinates for submission.
+1. Open **Research & Data → Device Research**. Press and hold a **LOG** row to add a label or tag to that device.
+2. Choose **Research Report → Export Both**. Keep the **PRIVATE** copy. Review **REDACTED** for sensitive location labels, tags and notes. The last three MAC bytes should read `XX:XX:XX`.
+3. Paste **only the REDACTED text** into the [DNSP research form](https://github.com/your-dnsp/DNSquachWatch/issues/new?template=device_research.yml). Keep any simulation flags intact. The form is public.
 
-## Downloads and hardware
+An OUI is a manufacturer prefix. Several products can share one, so a label applies to the observed address. Reports start unverified. Independent observations in the comments help confirm or challenge a match. [How to review and share a report](CONTRIBUTING.md)
 
-| Your display | Firmware |
+## New in v2.2.0
+
+Open **DNSP’s Tools** on the receiver.
+
+| Tool | Try it |
 |---|---|
-| ST7789, newer CYD batches | [ST7789-80MHz kit (v2.1.0)](firmware/v2.1.0/ST7789-80MHz/DNSquachWatch-v2.1.0-ST7789-80MHz.zip) |
+| **Lab Mode** | Tap **New Run**, use your separate tester, then **Stop** to review marked events by type and radio. **Back** leaves the run active. Normal alert filters still apply. |
+| **Board Check** | Check the color bars, tap all four corners and cover the light sensor. Tap **Next** for Wi-Fi and Bluetooth activity, card status and backup verification. **Test Card** writes, reads back and removes a temporary file. |
+| **Field Journal** | See the latest and most frequent unmarked findings since startup. Tap **Next Type** for category counts or **Radios** for the Wi-Fi and Bluetooth/no-channel split. |
 
-The current kit targets the **classic 2.8-inch ST7789 CYD** and starts with an **80 MHz display clock**. System settings can switch the display to 40 MHz; the flash clock stays at 40 MHz. Confirm your display controller before flashing: an ST7789 image is not suitable for an ILI9341 panel. Keep the kit's four flashing binaries together.
+Lab Mode and Field Journal count eligible events. A returning device can count again. Both tallies clear on restart or when you clear history. **SIMULATED** marks the [DNSP test-address convention](docs/development/RECEIVER-SIMULATION.md) ending in `DD:DD:DD`. Real hardware can use that suffix too.
 
-**Already using the v2.0 card? Keep it as is.** For a new card, download the [card content](firmware/v2.0.0/DNSquachWatch-v2.0.0-microSD-content.zip) and copy the complete **DNSP Content/v2.0/** folder, including `packs/`, to the card root. From 1.x, update by USB without erasing settings. Flashing does not copy card files.
+**On your computer**, open **Field Desk.html** from the firmware ZIP. Try the sample or open `DNSP Readable Logs/Current/ALERT-HISTORY-v1.5.3.csv` from the card. Compare two boots, print field notes or enter `CAMERA=1, SKIMMER=2` to check category minimums. The scorecard uses all marked records from the selected boot and radio, which may span several Lab Mode runs. The file stays local.
 
-Each firmware ZIP includes all four flashing binaries, image checksums, an optional offline installer, and recovery instructions. See [installation guide](docs/user/INSTALLATION.md) for installation and manual card copying, or [GitHub Releases](https://github.com/your-dnsp/DNSquachWatch/releases) for published kits and download checksums.
-
-## Latest update
-
-**v2.1.0** adds a minute of live radio history, an offline Field Desk for reviewing alerts and priority handling for crowded rooms. [See what changed from upstream](docs/development/history/UPSTREAM-v1.56.0-REVIEW.md).
-
-Copy the updated card content, then flash normally **without erasing**. See the [changelog](CHANGELOG.md) for history.
-
-The Alley Cat companion is included with its versioned microSD art pack. The unlock and selection remain on the device; card content is validated before use.
+[Release notes and hardware checks](.github/release-notes/v2.2.0.md) · [Changelog](CHANGELOG.md)
 
 ## What DNSquachWatch adds
 
-These are the additions and refinements in DNSP's edition. The original Squachy features remain available in their own menu; compatible upstream improvements are retained alongside DNSP's menus, research rules, and recovery choices.
+- **Understand an alert.** Open **Why This Matched** to inspect the evidence behind a camera, tracker, smart glasses or other finding. **Sketchy Environment** pairs an ALPR clue with a deauthentication burst observed within 90 seconds for review. Timing alone can’t establish a connection.
+- **Make a busy room manageable.** Set Wi-Fi name patterns in **My Alerts**, snooze popups while logging continues, or use **Terminal Mode** for a sortable home log. **Radio Activity Map → History** shows the last minute of channel peaks.
+- **Remember an outing.** Use **Alerts & Detections → Set Location** for a manual label. A saved Wi-Fi network can recall it by network name, so check the label when travelling. Boot-time Wi-Fi can sync the clock without checking for firmware updates.
+- **Explore the radio environment.** Human Sensing uses a saved router to estimate motion along a radio path. The [FPV tools](docs/user/FIELD-TOOLS.md) cover Remote ID, ExpressLRS clues and pit planning. The classic CYD receives 2.4 GHz Wi-Fi and legacy BLE. It cannot receive 5.8 GHz video. Signal strength alone can’t tell you distance or direction.
+- **Make Squachy yours.** Try high contrast, larger controls, reduced motion or adjustable glitch effects. There’s also Pocket Reader, a timer, Squach Snacks and an Alley Cat companion.
 
-### Detection with evidence you can inspect
+## Keep your data safe
 
-Expanded research covers **Flock, Raven, Axon, other ALPR clues, Meta glasses, trackers, Remote ID, and FPV/ExpressLRS equipment**. **Why This Matched**, qualitative confidence, and contextual help explain the observation rather than assigning a definite identity from one manufacturer prefix. ALPR guidance points users toward further information and independent verification.
+**Finish backups before Safe Shutdown.** Wait for the safe-to-power-off message before unplugging or removing the card. Charge Mode only reduces activity. Keep a separate computer copy of important files. For a card or boot problem, start with [Recovery](docs/user/RECOVERY.md).
 
-Device popups can last **15, 30, 45, or 60 seconds**, with 30 seconds as the default. Queued alerts show **X more**, and **Snooze All** helps when sightings arrive back-to-back. Stored Alert History includes every retained detection event, rather than just special rule incidents; boot, crash, and system records have separate views.
+**Masked Mode** hides identifiers on supported screens. Logs, backups and reader files can still contain private information. The PIN locks the interface without encrypting storage. Read the [Duress guide](docs/user/DURESS.md) before enabling cleanup.
 
-Wi-Fi **DEAUTH** findings require 12 observed deauthentication/disassociation frames, or six frames addressed to the broadcast destination, from the **same claimed transmitter** within three seconds, with a separate 15-second cooldown for each source. Evidence can include BSSID, receiver targets, reason code, protection status, channel, signal strength, and burst details. Addresses can be spoofed; this is an observation of repeated traffic, not identification of an attacker.
+## Hardware, gifts and credits
 
-The **Sketchy Environment** rule adds a caution when an ALPR clue and a deauthentication burst occur within **90 seconds**. It retains the paired evidence and exports an incident record to microSD, without claiming that the events are causally connected.
+[Upstream SquachWatch](https://squachwatch.com/) supports many more boards. DNSP chooses affordable ST7789 boards with both microUSB and USB-C so it’s practical to prepare gifts in batches. DNSP uses ILI9341 boards for a separate simulator and has never gifted an ILI9341 receiver.
 
-Scanning profiles include **Stationary, Balanced, Fast Sweep, Maximum, and Custom**. Maximum returns to Balanced after 30 minutes and on reboot. Radio Activity provides a view of observed activity within the ESP32's reception limits.
+dnsprincess loves WiGLE and wants to contribute accurate data. Until there’s a dependable GPS setup for these boards, this edition leaves WiGLE uploads out. Manual location labels are never converted into GPS coordinates.
 
-### Optional sensing and viewing tools
+**DNSP gives these devices as gifts only.** Prepared kits aren’t for sale. If you received one, reach out to DNSP for help or modifications.
 
-**Research & Data > Human Sensing** uses a saved Wi-Fi router and sends pings to estimate motion along that radio path. It cannot identify a person, count people, or locate them. On the classic CYD, starting it closes storage work and restarts with Bluetooth paused; leaving it restarts normal scanning. PIN access still applies.
+**Talking Sasquach / skizzophrenic** created Squachy, the original interface and the core detector. DNSP is responsible for this edition. Thanks to [FlipDeFlock](https://github.com/ReconGrunt/FlipDeFlock) for signature and visual verification guidance, [flock-detection](https://github.com/zmattmanz/flock-detection) for accessory and supplier research, [Ringmast4r/FLOCK](https://github.com/Ringmast4r/FLOCK) for OUI research and mapping, and the [Flock public records toolkit](https://github.com/rpriven/flock-public-records-toolkit) for records guidance. These projects are independent. No endorsement is implied.
 
-**Display & Appearance > Terminal Mode** provides a sortable home log without changing the separate Boring Mode preference. Select a finding to use the normal Log actions; its font control is separate from the clock and main display. **Hunt** can suggest a new address for certain unnamed phone hints; following requires confirmation and starts a fresh signal history. It is a guess, not proof of a shared identity.
-
-**Alerts & Detections > My Alerts** provides up to eight Wi-Fi name patterns. These match text you supply, not a verified device identity. Wi-Fi-estimated stops are session-only observations, separate from the manual location labels described below; repeated stops do not prove someone is following you. Optional alert skins, encounter scenes, the cryptid guide and companion additions are included. After dismissing an ordinary alert, a 15-second breather makes menus usable; acquisition and logging continue, and explicitly watched devices can still interrupt.
-
-### Device labels, location context, and research contributions
-
-Give individual devices names and tags so repeated observations are easier to interpret. **Alerts & Detections > Set Location** adds a manual label of up to **24 characters**, with Home, Work, Driving, Con, and Clear choices. Events retain the location active when they were stored; unset locations say `no-label-set`.
-
-A location assigned to verified Wi-Fi can be recalled when that saved network is joined again. The interface distinguishes manual labels from recalled labels. Recall uses the network name, so check it when travelling or encountering another network with the same name. Saved Wi-Fi is attempted at normal boot, including PIN-locked boots, to synchronize time and recall a label before returning the radio to detection. **Wi-Fi Networks > CONNECT** opens a separate connection screen without checking for updates. Firmware checks require the explicit update action.
-
-Research sessions offer **Balanced, Bluetooth-only, and Wi-Fi-only** profiles, explicit RAW/redacted choices, elapsed time, activity and coverage information, and visible save progress. Exported findings can support independent research instead of disappearing with an on-screen popup.
-
-Research reports come in paired **REDACTED / PRIVATE** files with a shared report ID. REDACTED keeps the observed prefix, replaces the device-specific MAC suffix with `XX:XX:XX`, and omits advertised names. **Location labels remain visible: avoid sensitive location names when sharing.** The offline checker and GitHub submission workflow flag complete MAC addresses in pasted reports; they cannot prevent arbitrary attachments from being uploaded. Submissions are unverified until supported by independent observations. See [contribution guide](CONTRIBUTING.md).
-
-Receiver test observations use the **DNSP test-address convention**: the original manufacturer prefix followed by `DD:DD:DD`. Matching detections retain their normal classification and receive a **SIMULATED** subtag, including in history and redacted research reports. This convention is neither reserved nor authenticated; real hardware can use the same suffix. Combined rules distinguish fully simulated incidents from incidents containing one simulated endpoint. See [receiver simulation notes](docs/development/RECEIVER-SIMULATION.md).
-
-### Readable history, backups, and card recovery
-
-**Refresh Files** incrementally maintains text copies of retained findings for **Pocket Reader**. Automatic refresh is enabled by default when microSD is mounted. **Export & Organize** creates a permanent numbered snapshot for later review. Session log filenames distinguish outings even without Wi-Fi or a clock; trusted time is included when available.
-
-**Backup & Restore** saves the running firmware, retained readable history, current log, labels, Ignore entries, rule state, scanning profile, public preferences, and active Watch/Hunt targets. Completed backups include the installation guide and a **COMPLETE.txt** marker. Progress remains visible during long operations, and an authorized backup continues behind PIN auto-lock; unlock to access or cancel it. Files already on the same card are not redundantly copied into every backup, and PINs, Duress state, Wi-Fi passwords, private My Alerts matching rules, and authentication secrets are excluded.
-
-microSD information shows card type, filesystem, capacity, usage, and mount health where the card and filesystem expose them. **Storage & Recovery** and Safe Mode offer remount/find, read/write testing, and a deliberately confirmed format operation. Storage failures produce warnings and bounded retries. Crash records can be exported separately; Device Health exports report their destination.
-
-**Safe Shutdown** stops acquisition, saves pending records, synchronizes microSD, and unmounts it. Wait for the safe-to-power-down confirmation. It does not create a new full backup or organized export; a running backup is canceled and remains incomplete. **Charge Mode** lowers activity and power use but does not replace Safe Shutdown. Keep a computer copy of the card: a backup on that same card cannot protect against losing or damaging it.
-
-### PIN security, Duress, and recovery
-
-An optional interface PIN includes clearer setup, removal, retry, and wipe confirmations. The separate **Duress PIN** works only at the lock screen, attempts cleanup of DNSP-owned internal and card data, and enters the persistent **Pixel Tide** decoy.
-
-The PIN does **not** encrypt flash or microSD. Duress cleanup is best effort, not secure whole-card erasure or a guarantee against forensic recovery. Ordinary reflashing can preserve Pixel Tide and other settings; use [the recovery guide](docs/user/RECOVERY.md) when a full erase is needed. See [DURESS.md](docs/user/DURESS.md) before enabling it.
-
-**Safe Mode** can be requested by holding the touchscreen through startup, or entered automatically after qualifying repeated short boots or crashes. Recovery remains available when optional services fail. **Gift Preparation** restores the touch/color setup flow. Updates use DNSP's repository and signatures bound to the correct display target.
-
-### A friendlier interface, FPV tools, and some whimsy
-
-The skippable **DNSP walkthrough** covers the menus, labels, research submissions, storage, and security. Contextual help and progress feedback explain what is happening. Menus group Alerts, Research, FPV, Squachy, DNSP tools, Storage & Recovery, Appearance, and System by purpose.
-
-Appearance options include **Auto Brightness**, high contrast, larger common controls, reduced motion, left-handed footer placement, optional Latin fantasy-style fonts, and a switch for transition/glitch effects. Landscape orientation defaults to USB-C on the left with rotation lock on. English is built in; Spanish, French, German, Japanese, Simplified Chinese, and hidden Hebrew have preview catalogs awaiting human review. Hold the **English** language choice for three seconds to reveal Hebrew; Hebrew, Japanese, and Chinese use compatible glyphs.
-
-The **FPV** menu gathers drone/Remote ID information and capture, pit/frequency planning, ExpressLRS clues, and supported own-equipment telemetry. These tools do not make non-Remote-ID aircraft universally identifiable.
-
-**DNSP tools** include Pocket Reader, Timer & Counter, Coin Flip, Dowsing Rod, Screen Light, Morse, and SOS/rainbow/caution patterns. **Squach Snacks** adds a whimsical Breakout game. RuneScape-inspired touches and extra easter eggs sit alongside the original Squachy features.
-
-
-## Limits and validation
-
-Radio matches are clues, not proof of a particular device or owner. Manufacturer prefixes can be shared, signal strength is not distance or direction, and received Remote ID is not authenticated. Counts reflect frames observed during channel dwell, not every packet on a network. The classic ESP32 receives legacy BLE and **2.4 GHz Wi-Fi**; it cannot receive **5.8 GHz FPV video or BLE Coded PHY**. Radio coexistence, timing, and interference can cause missed sightings.
-
-**Masked Mode** hides identifiers on supported screens; it does not anonymize logs, backups, or Pocket Reader files. Treat those files as private data.
-
-Release validation covers the complete image size, native tests, focused memory-safety checks, selected desktop interface tests and the pinned ESP32 runtime. These checks do not replace physical testing of sensing, Wi-Fi rejoining, display timing or prolonged microSD use on this exact build. Earlier Test Card, backup, Safe Shutdown and reset/remount checks passed on DNSP’s tested v1.8.3 device/card. Avata 2 field testing and human translation review remain pending. The active receiver build target is `cyd-fast`.
-
-## Credits and thanks
-
-**Talking Sasquach** on YouTube, **skizzophrenic** on GitHub, created SquachWatch and did the work that made this entire project possible. The device concept, Squachy, core detector, interface, and continuing upstream improvements come from that project. Please give the original creator the credit and kudos they deserve. The original firmware and web flasher are available at [squachwatch.com](https://squachwatch.com/), and the upstream source is [skizzophrenic/SquachWatch-CYD](https://github.com/skizzophrenic/SquachWatch-CYD).
-
-The expanded Flock and ALPR work benefited from four independent public projects:
-
-- [ReconGrunt/FlipDeFlock](https://github.com/ReconGrunt/FlipDeFlock) informed conservative signature handling, visual-verification guidance, and offline research ideas.
-- [zmattmanz/flock-detection](https://github.com/zmattmanz/flock-detection) supplied research leads for accessory names, supplier clues, and combined evidence.
-- [Ringmast4r/FLOCK](https://github.com/Ringmast4r/FLOCK) deserves particular thanks for the collected Flock and OUI intelligence and its public map resource. That research materially improved DNSP coverage while the firmware continues to treat shared hardware prefixes as clues rather than proof.
-- [rpriven/flock-public-records-toolkit](https://github.com/rpriven/flock-public-records-toolkit) provides the public-records resource referenced by the firmware.
-
-Those projects remain independent. DNSquachWatch does not imply their endorsement and does not treat any third-party dataset as proof that a live radio belongs to a specific device.
-
-Additional protocol references and third-party notices are preserved in the source tree and release documentation. Bundled font source and licenses remain with the corresponding language assets.
-
-## License
-
-DNSquachWatch retains the project’s **GNU General Public License v3.0** licensing. See [LICENSE](LICENSE).
-
-## Gifts and support
-
-**dnsprincess only gives out devices running DNSquachWatch as gifts. You cannot buy a prepared device kit from DNSP.** If you received one as a gift, you can reach out to DNSP for help or modifications.
-
-The card-content download also contains the extended font and translated text. English recovery text remains built in; missing or corrupt translation records fall back to English. Copy the version-matched content before using other languages.
-
-## Finding your way around the project
-
-| Location | Contents |
-|---|---|
-| [Documentation](docs/README.md) | User guides, research guidance, recovery, validation and translation material |
-| [Firmware](firmware/README.md) | Versioned flashing kits for the supported ST7789 CYD |
-| `microSD-content/` | Files to copy to your card, with an integrity manifest |
-| `src/` and `include/` | Firmware implementation and headers |
-| `config/` | Flash partition layouts |
-| `tools/` | Build checks, offline installation, backup verification and research submission tools |
-| `test/` and `sim/` | Regression tests and desktop UI simulator |
-| `examples/` | Optional research and telemetry configuration templates |
-| `assets/` | Original artwork and supporting asset sources |
-| `ota/` | Signed, board-specific DNSP update images and manifests |
-
-For source builds, see [Build instructions](docs/BUILD.md). For using a device, start with [Documentation](docs/README.md).
+[User guides](docs/README.md) · [Build from source](docs/BUILD.md) · [GNU GPL v3.0](LICENSE)

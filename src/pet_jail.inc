@@ -10,54 +10,54 @@
 //
 // Lines are three balloon lines of 24 characters at most, 72 in all.
 static const char* const BALL_LINES[] = {
-    "\036D02EC",
-    "\036D02ED",
-    "\036D02EE",
-    "\036D02EF",
-    "\036D02F0",
-    "\036D02F1",
-    "\036D02F2",
-    "\036D02F3",
-    "\036D02F4",
-    "\036D02F5",
-    "\036D02F6",
-    "\036D02F7",
-    "\036D02F8",
-    "\036D02F9",
-    "\036D02FA",
+    ExtendedText::Ref<0x02EC>::text,
+    ExtendedText::Ref<0x02ED>::text,
+    ExtendedText::Ref<0x02EE>::text,
+    ExtendedText::Ref<0x02EF>::text,
+    ExtendedText::Ref<0x02F0>::text,
+    ExtendedText::Ref<0x02F1>::text,
+    ExtendedText::Ref<0x02F2>::text,
+    ExtendedText::Ref<0x02F3>::text,
+    ExtendedText::Ref<0x02F4>::text,
+    ExtendedText::Ref<0x02F5>::text,
+    ExtendedText::Ref<0x02F6>::text,
+    ExtendedText::Ref<0x02F7>::text,
+    ExtendedText::Ref<0x02F8>::text,
+    ExtendedText::Ref<0x02F9>::text,
+    ExtendedText::Ref<0x02FA>::text,
 };
 static const uint8_t BALL_LINES_N = sizeof(BALL_LINES) / sizeof(BALL_LINES[0]);
 static const char* const BALL_ARREST = "Ten throws in one minute? You're under arrest.";
 static const char* const BALL_YANK[3] = { "Nope.", "Where do you think you're going?", "Sit." };
-static const char* const BALL_POKE[3] = { "\036D02FB", "\036D02FC", "\036D02FD" };
+static const char* const BALL_POKE[3] = { ExtendedText::Ref<0x02FB>::text, ExtendedText::Ref<0x02FC>::text, ExtendedText::Ref<0x02FD>::text };
 static const char* const BALL_FREE = "Time served. Try petting them this time.";
 // Out of custody, chosen as the pet. Same ball, different outlook.
 static const char* const BALL_PET_LINES[] = {
-    "\036D02FE",
-    "\036D02FF",
-    "\036D0300",
-    "\036D0301",
-    "\036D0302",
-    "\036D0303",
-    "\036D0304",
-    "\036D0305",
-    "\036D0306",
-    "\036D0307",
-    "\036D0308",
-    "\036D0309",
+    ExtendedText::Ref<0x02FE>::text,
+    ExtendedText::Ref<0x02FF>::text,
+    ExtendedText::Ref<0x0300>::text,
+    ExtendedText::Ref<0x0301>::text,
+    ExtendedText::Ref<0x0302>::text,
+    ExtendedText::Ref<0x0303>::text,
+    ExtendedText::Ref<0x0304>::text,
+    ExtendedText::Ref<0x0305>::text,
+    ExtendedText::Ref<0x0306>::text,
+    ExtendedText::Ref<0x0307>::text,
+    ExtendedText::Ref<0x0308>::text,
+    ExtendedText::Ref<0x0309>::text,
 };
 static const uint8_t BALL_PET_LINES_N = sizeof(BALL_PET_LINES) / sizeof(BALL_PET_LINES[0]);
-static const char* const BALL_PET_POKE[3] = { "Pet. Not poke. Pet.", "\036D030A", "\036D030B" };
+static const char* const BALL_PET_POKE[3] = { "Pet. Not poke. Pet.", ExtendedText::Ref<0x030A>::text, ExtendedText::Ref<0x030B>::text };
 static const char* const BALL_PET_YANK[3] = { "Leash law.", "Short chain. Long memory.", "We go where I go." };
 // Squachy, on his choice of companion.
 static const char* const PET_SQ[4] = {
-    "He followed me home.", "\036D030C",
-    "\036D030D", "\036D030E",
+    "He followed me home.", ExtendedText::Ref<0x030C>::text,
+    ExtendedText::Ref<0x030D>::text, ExtendedText::Ref<0x030E>::text,
 };
 // Squachy, doing his time.
 static const char* const JAIL_SQ[4] = {
-    "\036D030F", "\036D0310",
-    "\036D0311", "\036D0312",
+    ExtendedText::Ref<0x030F>::text, ExtendedText::Ref<0x0310>::text,
+    ExtendedText::Ref<0x0311>::text, ExtendedText::Ref<0x0312>::text,
 };
 
 // ---- the throws ---------------------------------------------------------------

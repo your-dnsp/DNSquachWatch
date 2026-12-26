@@ -71,6 +71,7 @@ void     setScanInterval(uint16_t, uint8_t) {}
 void     setScanPin(uint8_t)    {}
 
 void DetectionEngine::clearLog() {
+    book={};
     alerts.clear();
     _logCount = 0;
     _logHead = 0;

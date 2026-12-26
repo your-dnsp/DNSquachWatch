@@ -1,5 +1,11 @@
 # DNSquachWatch changelog
 
+## v2.2.0
+
+- Count marked test events in Lab Mode, check a board before gifting and review unmarked events in Field Journal.
+- Compare boots, print field notes and check minimum counts per category in the offline Field Desk.
+- Share drawing code and compact internal text references. The existing v2.0 card, artwork and flash layout stay unchanged.
+
 ## v2.1.0
 
 - Explore live Radio Activity history and review exported alert summaries locally with Field Desk.

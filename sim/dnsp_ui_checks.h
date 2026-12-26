@@ -71,6 +71,67 @@ static void testDetection(DetectionType type,unsigned id) {
     d.active=true;d.hits=1;d.firstSeen=d.lastSeen=millis();engine.postBle(d);
 }
 static int runDnspUiChecks() {
+    if(getenv("DNSP_FIELD_BOOK_TEST")) {
+        suite("DNSP Lab, Journal and Board Check");
+        for(bool portrait:{false,true}){
+            TFT_eSPI panel(portrait?240:320,portrait?320:240);
+            const int w=panel.width(),h=panel.height();
+            auto tap=[&](int x,int y){return CareUI::tap(x,y,w,h,millis(),engine);};
+            auto shot=[&](const char* name){
+                CareUI::draw(panel,millis(),engine);
+                if(const char* dir=getenv("DNSP_TEST_SHOTS")){
+                    std::vector<uint8_t> rgb;
+                    for(auto v:panel.pixelsRGB565()){rgb.push_back(((v>>11)&31)*255/31);rgb.push_back(((v>>5)&63)*255/63);rgb.push_back((v&31)*255/31);}
+                    char path[1024];snprintf(path,sizeof path,"%s/%s-%s.png",dir,name,portrait?"portrait":"landscape");
+                    ck(name,PngWriter::write(path,w,h,rgb.data()));
+                }
+            };
+            uiSettingsInit(panel);uiSettingsOpenPage(SettingsPage::DNSP);
+            unsigned mask=0;
+            for(int k=0;k<18;k++){
+                uiSettingsTick(panel,millis(),engine);
+                for(int y=32;y<h;y+=3){
+                    auto row=uiSettingsHitTest(panel,40,y,w,h);
+                    if(row==SettingsRow::LAB_MODE)mask|=1;
+                    if(row==SettingsRow::BOARD_CHECK)mask|=2;
+                    if(row==SettingsRow::FIELD_JOURNAL)mask|=4;
+                    if(row==SettingsRow::REMINGTON)mask|=8;
+                }
+                uiSettingsScroll(1);
+            }
+            ck("tools reachable",mask==15);
+            engine.clearLog();
+            ck("clearing history resets both tallies",!engine.book.running&&!engine.book.lab.total&&!engine.book.journal.total);
+            CareUI::open(CareUI::Page::LAB);
+            tap(w-30,h-21);
+            ck("lab recording",engine.book.running);
+            Detection d{};
+            d.type=DetectionType::SAMSUNG_TAG;d.mac[3]=d.mac[4]=d.mac[5]=0xdd;
+            engine.postBle(d);
+            shot("lab");tap(35,h-66);tap(35,h-66);shot("radios");
+            ck("lab back",tap(25,h-21)==SettingsRow::BACK);
+            CareUI::open(CareUI::Page::FIELD_NOTES);
+            engine.postBle(d);
+            d.mac[5]=0;d.channel=1;
+            engine.postBle(d);
+            tap(35,h-66);
+            shot("journal");
+            ck("continue behind journal",engine.book.lab.total==2&&engine.book.journal.total==1);
+            CareUI::open(CareUI::Page::LAB);
+            tap(w-30,h-21);
+            ck("stopped run retained",!engine.book.running&&engine.book.lab.total==2);
+            CareUI::open(CareUI::Page::BOARD);
+            CareUI::sampleLight(121);CareUI::sampleLight(3463);
+            for(int x:{26,w-26})for(int y:{62,h-69})tap(x,y);
+            shot("board");
+            tap(w-30,h-21);tap(30,h-68);
+            shot("testing");
+            CareUI::runPending(true,millis(),engine);
+            shot("result");
+            ck("board exit",tap(25,h-21)==SettingsRow::BACK);
+        }
+        return report();
+    }
     if(getenv("DNSP_WEATHER_TEST")) {
         suite("Radio Weather and RECORDER in both orientations");
         for (bool portrait:{false,true}) {

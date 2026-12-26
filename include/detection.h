@@ -7,6 +7,7 @@
 #endif
 #include "state.h"
 #include "alert_queue.h"
+#include "field_book.h"
 #include "sd_log.h"
 #include "remote_id.h"
 #include "spam_watch.h"
@@ -189,6 +190,7 @@ public:
     static bool bleUp();
     void     loop();
     void     clearLog();
+    FieldBook book;
     uint8_t  logCount() const { return _logCount; }
     const Detection* logAt(uint8_t idx) const;     // 0 = newest
     const Detection* latest() const { return _latest; }
@@ -658,6 +660,7 @@ private:
 #if defined(ARDUINO_ARCH_ESP32)
         if (!eligibleForQueue(d)) return;
 #endif
+        book.note(d);
         alerts.push(d);
     }
     static bool eligibleForQueue(const Detection& d);
