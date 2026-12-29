@@ -25,6 +25,22 @@ static DetectionType oui(uint8_t a, uint8_t b, uint8_t c, Confidence* conf) {
 int main() {
     Confidence conf = Confidence::LOW_CONF;
 
+    suite("Bluetooth name versus service evidence");
+    ck("Axon equipment names", isAxonEquipmentName("Axon Body 4") && isAxonEquipmentName("Axon Signal"));
+    ck("phone models are not body cameras", lookupBtName("ZTE Axon") == DetectionType::UNKNOWN &&
+       lookupBtName("AXON 7") == DetectionType::UNKNOWN && lookupBtName("Axon-40") == DetectionType::UNKNOWN);
+    ck("nyanBOX name prefix", lookupBtName("nyanBOX-A4BC") == DetectionType::HACKER &&
+       lookupBtName("other nyanBOX-1234") == DetectionType::UNKNOWN);
+    uint8_t uuid[] = {17, 7, '!', 'e','c','i','v','r','e','s','-','X','O','B','n','a','y','n'};
+    ck("nyanBOX service", isNyanBoxPayload(uuid, sizeof uuid));
+    uuid[1] = 6;
+    ck("partial list with a complete ID", isNyanBoxPayload(uuid, sizeof uuid));
+    ck("truncated ID", !isNyanBoxPayload(uuid, sizeof uuid - 1));
+    uuid[1] = 0xff;
+    ck("unrelated manufacturer bytes", !isNyanBoxPayload(uuid, sizeof uuid));
+    uuid[1] = 7; uuid[17] ^= 1;
+    ck("one bit off", !isNyanBoxPayload(uuid, sizeof uuid));
+
     suite("Flipper Zero");
 
     ck("BUSY Bar Wi-Fi prefix does not identify a Flipper Zero", oui(0x0C, 0xFA, 0x22, &conf) == DetectionType::UNKNOWN);

@@ -1,3 +1,4 @@
+#include "due.h"
 #include "paint.h"
 #include "animation_time.h"
 // SquachWatch-CYD — Squachy implementation
@@ -999,7 +1000,7 @@ static void say(const char* line, uint32_t ms) {
     }
     bubbleText = s_ownedBubble;
     bubbleStart = millis();
-    bubbleUntil = bubbleStart + tempo(ms);
+    bubbleUntil = bubbleStart + Settings::readingMs(tempo(ms));
     s_bubbleTone = s_nextTone;
     s_nextTone   = 0;
 }
@@ -2019,7 +2020,7 @@ void release() {
 void toasterNear(int x, int y) {
     if (s_lastCx <= -9999) return;              // never drawn yet
     const uint32_t now = millis();
-    if (now < s_duckCooldown) return;
+    if (Schedule::pending(now, s_duckCooldown)) return;
     const float sc = s_lastScale;
     if (abs(x - s_lastCx) > (int)(30.0f * sc)) return;
     const int headY = s_lastHeadTopY;
@@ -2533,7 +2534,7 @@ static void finishOnboarding() {
 static void advanceOnboarding() {
     if (s_onboardNext>s_onboardOffset) {
         s_onboardOffset=s_onboardNext;s_onboardNext=0;
-        bubbleUntil=millis()+ONBOARD_STEP_MS;
+        bubbleUntil=millis()+Settings::readingMs(ONBOARD_STEP_MS);
         return;
     }
     s_onboardOffset=s_onboardNext=0;
@@ -2543,7 +2544,7 @@ static void advanceOnboarding() {
         return;
     }
     bubbleText  = ONBOARD_LINES[s_onboardStep];
-    bubbleUntil = millis() + ONBOARD_STEP_MS;
+    bubbleUntil = millis() + Settings::readingMs(ONBOARD_STEP_MS);
 }
 
 static void startOnboardingInternal() {
@@ -2553,7 +2554,7 @@ static void startOnboardingInternal() {
     s_onboardOffset=s_onboardNext=0;
     mood            = Mood::IDLE;
     bubbleText      = ONBOARD_LINES[0];
-    bubbleUntil     = millis() + ONBOARD_STEP_MS;
+    bubbleUntil     = millis() + Settings::readingMs(ONBOARD_STEP_MS);
 }
 
 void replayIntro() {
@@ -3103,7 +3104,10 @@ void togglePet() {
     s_petPrefs.putUChar("petSel", s_petSel);
 }
 
-bool isHeld() { return s_grabbed || s_dangle; }
+bool isHeld() {
+    // A hidden character cannot finish a drag or landing to release the menu.
+    return (s_grabbed || s_dangle) && !Settings::terminalMode() && !Settings::boringMode();
+}
 
 // The owl on the FIRE background asked WHAT REEKS?! and got tapped for it.
 // Like the shark, not silent the second time: the owl is always right.
@@ -4146,17 +4150,17 @@ void scanReaction(ScanMoment moment, uint8_t count) {
             // Mood still reacts (visual feedback that something was
             // found); only the bubble text is held back so it can't
             // cut the hint off early.
-            if (now >= s_scanHintUntil) say(pick(SCAN_HIT_LINES, 3), 2200);
+            if (Schedule::due(now, s_scanHintUntil)) say(pick(SCAN_HIT_LINES, 3), 2200);
             break;
         case ScanMoment::DONE_EMPTY:
             mood = Mood::SLEEPY;
             moodUntil = now + tempo(2000);
-            if (now >= s_scanHintUntil) say(pick(SCAN_EMPTY_LINES, 3), 4000);
+            if (Schedule::due(now, s_scanHintUntil)) say(pick(SCAN_EMPTY_LINES, 3), 4000);
             break;
         case ScanMoment::DONE_FOUND:
             mood = Mood::BOUNCE;
             moodUntil = now + tempo(2000);
-            if (now >= s_scanHintUntil) say(pick(SCAN_FOUND_LINES, 3), 4500);
+            if (Schedule::due(now, s_scanHintUntil)) say(pick(SCAN_FOUND_LINES, 3), 4500);
             // "A lot" flourish -- same rare party-confetti mechanism
             // milestone detections and the outfit-unlock easter egg
             // use (see unlockAllOutfits() above), not a separate
@@ -4191,12 +4195,12 @@ void huntReaction(HuntMoment moment) {
             s_reactType = DetectionType::UNKNOWN;
             mood = Mood::SHOCKED;
             moodUntil = now + tempo(700);
-            if (now >= s_huntHintUntil) say(pick(HUNT_FIRST_SIGNAL_LINES, 3), 2200);
+            if (Schedule::due(now, s_huntHintUntil)) say(pick(HUNT_FIRST_SIGNAL_LINES, 3), 2200);
             break;
         case HuntMoment::WARMER:
             mood = Mood::BOUNCE;
             moodUntil = now + tempo(800);
-            if (now >= s_huntHintUntil) say(pick(HUNT_WARMER_LINES, 4), 2200);
+            if (Schedule::due(now, s_huntHintUntil)) say(pick(HUNT_WARMER_LINES, 4), 2200);
             break;
         case HuntMoment::COLDER:
             // Borrows LOOK_AROUND (normally a tracker's "something's
@@ -4206,7 +4210,7 @@ void huntReaction(HuntMoment moment) {
             s_reactType = DetectionType::AIRTAG;
             mood = Mood::SHOCKED;
             moodUntil = now + tempo(900);
-            if (now >= s_huntHintUntil) say(pick(HUNT_COLDER_LINES, 4), 2200);
+            if (Schedule::due(now, s_huntHintUntil)) say(pick(HUNT_COLDER_LINES, 4), 2200);
             break;
         case HuntMoment::HOT:
             // BOUNCE, not SHOCKED -- matches the same "found something
@@ -4214,7 +4218,7 @@ void huntReaction(HuntMoment moment) {
             // uses, rather than an alarmed startle.
             mood = Mood::BOUNCE;
             moodUntil = now + tempo(1500);
-            if (now >= s_huntHintUntil) say(pick(HUNT_HOT_LINES, 3), 3500);
+            if (Schedule::due(now, s_huntHintUntil)) say(pick(HUNT_HOT_LINES, 3), 3500);
             // Same rare party-confetti flourish milestone detections
             // and a big scan haul use -- a successful hunt earns it.
             s_legendary      = true;
@@ -4229,7 +4233,7 @@ void huntReaction(HuntMoment moment) {
         case HuntMoment::STALLED:
             mood = Mood::SLEEPY;
             moodUntil = now + tempo(2000);
-            if (now >= s_huntHintUntil) say(pick(HUNT_STALLED_LINES, 3), 4000);
+            if (Schedule::due(now, s_huntHintUntil)) say(pick(HUNT_STALLED_LINES, 3), 4000);
             break;
     }
 }
@@ -6659,7 +6663,7 @@ static void drawBody(TFT_eSPI& t, int cx, int hy, int headTopY, uint32_t now, Mo
     // legs and leaves them a different colour from the coat above them.
     // YZZERD too: the sleeves' bells and cuffs are fixed colours the same way.
     SQ_LAP(X2);
-    if (s_legendary && now < s_legendaryUntil && outfitNow != OutfitId::PARKA && outfitNow != OutfitId::YZZERD && outfitNow != OutfitId::OVER9000) {
+    if (s_legendary && Schedule::pending(now, s_legendaryUntil) && outfitNow != OutfitId::PARKA && outfitNow != OutfitId::YZZERD && outfitNow != OutfitId::OVER9000) {
         float ph = (float)(now % 900) / 900.0f;
         furMain  = blend(CYAN, VAPOR_PINK, (uint16_t)(ph * 256.0f));
         furLight = blend(VAPOR_PINK, VAPOR_PURPLE, (uint16_t)(ph * 256.0f));
@@ -6692,7 +6696,7 @@ static void drawBody(TFT_eSPI& t, int cx, int hy, int headTopY, uint32_t now, Mo
         // the lift is added to opposite base angles -- which is what
         // makes one sign move them together rather than apart.
         static uint32_t flapAt = 0, flapNext = 0;
-        if (now >= flapNext) {
+        if (Schedule::due(now, flapNext)) {
             flapAt   = now;
             flapNext = now + 3200u + (uint32_t)random(0, 4200);
         }
@@ -7279,7 +7283,7 @@ static void drawBody(TFT_eSPI& t, int cx, int hy, int headTopY, uint32_t now, Mo
         const int fw = (int)(sinf(AnimationTime::cycleRadians(now, 220)) * S(6));
         shoulderTo(-1, cx2 - S(20), hy - S(2) + fw);
         shoulderTo(1, cx2 + S(20), hy - S(2) - fw);
-    } else if (now < s_duckUntil) {
+    } else if (Schedule::pending(now, s_duckUntil)) {
         // Ducking, then swatting after whatever just buzzed him. The
         // second half is the better half: a duck alone reads as fear,
         // and a duck followed by a swipe reads as annoyance, which is
@@ -7878,7 +7882,7 @@ static void drawBody(TFT_eSPI& t, int cx, int hy, int headTopY, uint32_t now, Mo
         // Reported as "only the right one should be moving his mouth", and
         // the fix is that a body which does not own the bubble does not get
         // to read it.
-        bool talking = forceTalking || (ownsBubble && bubbleText && now < bubbleUntil);
+        bool talking = forceTalking || (ownsBubble && bubbleText && Schedule::pending(now, bubbleUntil));
         if (noMouth) {
             // nothing: this costume has no mouth in any mood
         } else if (act == VisitPose::HOWL) {
@@ -8419,7 +8423,7 @@ void tick(TFT_eSPI& t, int cx, int topY, int availHeight, uint32_t now,
     // which it also suppresses entirely while active — his voice is
     // reserved for the script, not random chatter, until it's done.
     { static bool loaded = false; if (!loaded) { setTempo(Settings::mascotTempoPct()); loaded = true; } }
-    if (s_onboardActive && now >= bubbleUntil) {
+    if (s_onboardActive && Schedule::due(now, bubbleUntil)) {
         advanceOnboarding();
     }
 
@@ -8433,8 +8437,8 @@ void tick(TFT_eSPI& t, int cx, int topY, int availHeight, uint32_t now,
     }
 
     // Expire a triggered mood back to idle
-    if (mood != Mood::IDLE && now > moodUntil) mood = Mood::IDLE;
-    if (s_legendary && now >= s_legendaryUntil) s_legendary = false;
+    if (mood != Mood::IDLE && Schedule::due(now, moodUntil)) mood = Mood::IDLE;
+    if (s_legendary && Schedule::due(now, s_legendaryUntil)) s_legendary = false;
 
     // Random idle fun: bounce/wave + a quip, only when nothing else
     // triggered a reaction recently, and never while the walkthrough
@@ -8449,25 +8453,25 @@ void tick(TFT_eSPI& t, int cx, int topY, int availHeight, uint32_t now,
 #if SQUACH_MESH
         !s_visiting &&                      // he is in the middle of a chat
 #endif
-        now >= s_nextWatchAt && now >= bubbleUntil) {
+        Schedule::due(now, s_nextWatchAt) && Schedule::due(now, bubbleUntil)) {
         say(pick(WATCHING_LINES, WATCHING_N), 4000);
         s_nextWatchAt = now + WATCH_EVERY_MS;
         // Hold the random idle roll off so the two do not stack into one
         // bubble replacing another mid-read.
-        if (nextIdleAt < now + 8000) nextIdleAt = now + tempo(8000);
+        if ((int32_t)(nextIdleAt - now) < 8000) nextIdleAt = now + tempo(8000);
     }
 
     // BANTER scales the gap the roll set for itself: LESS waits two and a
     // half times as long, MORE half. Measured from the last roll, so a gap
     // set by something else (a catch, the watch line) scales the same way.
     static uint32_t s_idleRolledAt = 0;
-    const uint32_t  idleGap  = nextIdleAt > s_idleRolledAt ? nextIdleAt - s_idleRolledAt : 0;
+    const uint32_t  idleGap  = Schedule::pending(s_idleRolledAt, nextIdleAt) ? nextIdleAt - s_idleRolledAt : 0;
     const uint32_t  idleDue  = s_idleRolledAt + (uint32_t)(idleGap * Settings::banterScale());
     if (!s_onboardActive && !s_showOff && mood == Mood::IDLE && !s_hush &&
 #if SQUACH_MESH
         !s_visiting &&
 #endif
-        now >= idleDue) {
+        Schedule::due(now, idleDue)) {
         s_idleRolledAt = now;
         s_idleRoll = true;
         uint32_t idleFor = now - lastInteraction;
@@ -8475,7 +8479,7 @@ void tick(TFT_eSPI& t, int cx, int topY, int availHeight, uint32_t now,
         // idleFor only ever grows while nothing happens, so without the
         // cooldown+cap this would stay true (and keep re-triggering the
         // nap below) forever once tripped -- see NAP_DURATION_MS.
-        bool verySleepy = idleFor > SLEEPY_AFTER_MS && now >= s_napCooldownUntil
+        bool verySleepy = idleFor > SLEEPY_AFTER_MS && Schedule::due(now, s_napCooldownUntil)
                           && (s_napStart == 0 || now - s_napStart < NAP_DURATION_MS);
         if (verySleepy) {
             // A nap, not just another quip — persists for a while and
@@ -9287,7 +9291,7 @@ void tick(TFT_eSPI& t, int cx, int topY, int availHeight, uint32_t now,
 
     // A duck is a whole-body crouch, not just an arm pose -- see the
     // arm chain in drawBody() for the other half of it.
-    if (!s_dangle && now < s_duckUntil && s_duckUntil - now > 380u) {
+    if (!s_dangle && Schedule::pending(now, s_duckUntil) && s_duckUntil - now > 380u) {
         s_headDrop += (int)(7.0f * scale);
         hy         += (int)(6.0f * scale);
     }
@@ -9364,7 +9368,7 @@ void tick(TFT_eSPI& t, int cx, int topY, int availHeight, uint32_t now,
     s_socketHandX = s_armR1x;
     s_socketHandY = s_armR1y;
     s_actReact   = -1;
-    if (now < s_petFxUntil) drawHeartFx(t, bodyCx, headTopY, now);
+    if (Schedule::pending(now, s_petFxUntil)) drawHeartFx(t, bodyCx, headTopY, now);
     if (scanningFx) drawScanFx(t, bodyCx, headTopY, now, scale);
 
     // Remember where/how big he actually was this frame — hitTest()

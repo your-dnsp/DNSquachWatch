@@ -14,6 +14,8 @@
 #include "clock.h"
 #include <Preferences.h>
 #include <cstdlib>
+#include <filesystem>
+#include <unistd.h>
 
 // The two things settings.cpp reaches for that are not under test.
 namespace Theme { void applyPalette(uint8_t) {} }
@@ -27,9 +29,9 @@ void        applyZone(uint8_t) {}
 using Settings::Background;
 
 int main() {
-    // A real file behind the store, so "a restart" means what it says.
-    setenv("SQUACHSIM_NVS", "out", 1);
-    remove("out/settings.nvs");
+    // Each parallel test needs its own file across simulated reboots.
+    char store[] = "out/bgretire-XXXXXX";
+    if (!mkdtemp(store) || setenv("SQUACHSIM_NVS", store, 1) != 0) return 1;
 
     Settings::load();
 
@@ -97,6 +99,7 @@ int main() {
     }
     ck("every other saved background survives a reboot", true);
 
+    std::filesystem::remove_all(store);
     return report();
 }
 

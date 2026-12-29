@@ -156,6 +156,7 @@ inline const SimDetectionProfile kSimProfiles[] = {
     { DetectionType::MINE,        {0x02, 0x76, 0x45}, "CITY PD",     "veh912",         -64, true,  "My alert (car WiFi)" },
     { DetectionType::LISTENER,    {0x34, 0x7E, 0x5C}, "Sonos",       "",               -58, true,  "Sonos speaker" },
     { DetectionType::LISTENER,    {0x02, 0x00, 0x4C}, "HomePod",     "",               -63, false, "HomePod" },
+    { DetectionType::HACKER,      {0x02, 0x00, 0x59}, "nyanBOX",     "nyanBOX-A4BC",  -51, true, "nyanBOX" },
 };
 inline const size_t kSimProfileCount = sizeof(kSimProfiles) / sizeof(kSimProfiles[0]);
 

@@ -3694,6 +3694,7 @@ static void openSettingsRow(SettingsRow row,uint32_t now,int gestureStartX,int g
                             break;
                         case SettingsRow::CHECK_COLORS: enterColorCheck(true); break;
                         case SettingsRow::AMBIENT_LIGHT: Settings::toggleAmbientLight(); break;
+                        case SettingsRow::TEXT_SPEED: Settings::cycleTextSpeed(); break;
                         case SettingsRow::GLITCH_EFFECTS:
                             Settings::toggleGlitchEffects();
                             Theme::showToast("GLITCH EFFECTS", Settings::glitchEffects()?"ON":"OFF - celebrations stay", Theme::CYAN);
@@ -4048,6 +4049,8 @@ void loop() {
         touchJustDown = false;
         touchJustUp = false;
     }
+    uiDeskTimerTick(now, state == AppState::DESK, !Security::locked() &&
+        (state == AppState::CLEAR || state == AppState::SETTINGS || state == AppState::LOG));
     const bool alleyScene = state == AppState::CLEAR && !s_scanPickerOpen && !Security::locked();
     AlleyMode::page(alleyScene, now);
     if (!s_swallowTouch && alleyScene && AlleyMode::captures(tp.valid,tp.x,tp.y,now,false)) {
@@ -5522,7 +5525,7 @@ void loop() {
                 }
                 break;
             }
-            bool done = s_rawScanIsBle ? engine.rawBleScanDone() : engine.rawWifiScanDone();
+            const bool done = engine.finishManualScan();
             drawTwoBand([&](TFT_eSPI& t, bool advance) {
                 UserLabels::Label userLabel{};
                 const bool userLabeled = UserLabels::lookup(s_confirmMac, userLabel);
@@ -6606,7 +6609,11 @@ void loop() {
                 case PinFlow::CHANGE_AGAIN: {
                     const bool first = (s_pinFlow == PinFlow::SET_AGAIN);
                     if (!same) { startPinFlow(first ? PinFlow::SET_NEW : PinFlow::CHANGE_NEW, "DIDN'T MATCH - AGAIN"); break; }
-                    Security::setPin(s_pinFirst);
+                    if (!Security::setPin(s_pinFirst)) {
+                        Theme::showToast("PIN NOT SAVED", "Check device storage", Theme::RED);
+                        done = true;
+                        break;
+                    }
                     // Said once, where it is set: what the lock is for, and
                     // what it is not.
                     if (first) Theme::showToast("PIN LOCK ON", "Snoops, not USB cables", Theme::AMBER);

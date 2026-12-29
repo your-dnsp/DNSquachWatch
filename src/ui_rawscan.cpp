@@ -221,7 +221,7 @@ void uiRawScanTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool i
         if (n > g_lastBleCount) Squachy::scanReaction(Squachy::ScanMoment::HIT);
         g_lastBleCount = n;
     }
-    if (done && !g_reportedDone) {
+    if (done && !eng.manualScanFailed() && !g_reportedDone) {
         g_reportedDone = true;
         uint8_t n = isBle ? eng.rawBleCount() : eng.rawWifiCount();
         Squachy::scanReaction(n > 0 ? Squachy::ScanMoment::DONE_FOUND : Squachy::ScanMoment::DONE_EMPTY, n);
@@ -267,7 +267,7 @@ void uiRawScanTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, bool i
     if (count == 0) {
         t.setTextSize(3);
         t.setTextColor(Theme::VAPOR_PINK, Theme::BG);
-        const char* msg = "NOTHING FOUND";
+        const char* msg = eng.manualScanFailed() ? "SCAN FAILED" : "NOTHING FOUND";
         int mw = t.textWidth(msg);
         Paint::text(t, (w - mw) / 2, bodyTop + bodyH / 3, msg);
 

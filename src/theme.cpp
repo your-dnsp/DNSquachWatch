@@ -1,3 +1,4 @@
+#include "due.h"
 #include "paint.h"
 #include "model_units.h"
 // SquachWatch-CYD — theme implementation
@@ -2954,7 +2955,7 @@ void drawFlyingToasters(TFT_eSPI& t, uint32_t now, int yStart, int yEnd) {
     // Fast, short-lived, and gone. Drawn as three segments behind the head,
     // each dimmer than the last, so the streak tapers off instead of
     // ending in a hard stop.
-    if (ssLife == 0 && now >= ssNext) {
+    if (ssLife == 0 && Schedule::due(now, ssNext)) {
         ssX    = (float)random(w / 4, w);
         ssY    = (float)random(yStart, yStart + bandH / 3);
         const float sp = 5.0f + (float)random(0, 40) / 10.0f;
@@ -2994,7 +2995,7 @@ void drawFlyingToasters(TFT_eSPI& t, uint32_t now, int yStart, int yEnd) {
     // Slower and much rarer than the shooting star, and built the other way
     // round: a solid head with a glow, and a trail that follows the path it
     // actually flew.
-    if (!cmLive && now >= cmNext) {
+    if (!cmLive && Schedule::due(now, cmNext)) {
         cmLive = true;
         cmX    = (float)(w + 30);
         cmY    = (float)random(yStart + 4, yEnd - bandH / 3);
@@ -3126,7 +3127,7 @@ void drawFlyingToasters(TFT_eSPI& t, uint32_t now, int yStart, int yEnd) {
     }
 
     // ---- Boris -----------------------------------------------------------
-    if (!boLive && now >= boNext) {
+    if (!boLive && Schedule::due(now, boNext)) {
         boLive = true;
         boX    = (float)(-70);
         boY    = (float)random(yStart + 10, yEnd - 46);
@@ -3153,11 +3154,11 @@ void drawFlyingToasters(TFT_eSPI& t, uint32_t now, int yStart, int yEnd) {
     // and is gone once he leaves, so the band is plain black the rest of
     // the time -- a permanent lawn under a flock of toasters is a different
     // screensaver.
-    if (!mmLive && lgLive && now >= mmNext) {
+    if (!mmLive && lgLive && Schedule::due(now, mmNext)) {
         // The lil guy has the line. Come back for it shortly rather than
         // give up the slot: he is off it inside fourteen seconds.
         mmNext = now + 5000u;
-    } else if (!mmLive && now >= mmNext) {
+    } else if (!mmLive && Schedule::due(now, mmNext)) {
         mmLive = true;
         mmX    = -50.0f;
         // Starts bare. Seeding the whole strip at once put a full-width
@@ -3215,11 +3216,11 @@ void drawFlyingToasters(TFT_eSPI& t, uint32_t now, int yStart, int yEnd) {
     // three quarter minutes.
     {
         if (!lgNext) lgNext = now + 20000u;          // first one soon after boot
-        if (!lgLive && mmLive && now >= lgNext) {
+        if (!lgLive && mmLive && Schedule::due(now, lgNext)) {
             // Mowin' Man has the line. Same deal in reverse -- wait rather
             // than skip a whole five minute cycle.
             lgNext = now + 5000u;
-        } else if (!lgLive && now >= lgNext) {
+        } else if (!lgLive && Schedule::due(now, lgNext)) {
             lgLive = true;
             lgX = -(float)(LILGUY_W * 2) - 4.0f;
             lgLast = now;
@@ -5020,7 +5021,7 @@ void showToast(const char* head, const char* sub, uint16_t accent, uint32_t ms) 
     strncpy(s_toastSub, sub ? sub : "", sizeof(s_toastSub) - 1);
     s_toastSub[sizeof(s_toastSub) - 1] = 0;
     s_toastAccent = accent;
-    s_toastUntil  = millis() + ms;
+    s_toastUntil  = millis() + Settings::readingMs(ms);
 }
 
 bool toastUp(uint32_t now) { return s_toastUntil && (int32_t)(now - s_toastUntil) < 0; }

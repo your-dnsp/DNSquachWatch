@@ -112,21 +112,40 @@ void    lock()      { if (s_enabled) s_locked = true; }
 
 void setPinLength(PinLen n) {
     if (s_enabled) return;                 // length is fixed once a PIN exists
-    s_len = (uint8_t)n;
-    s_prefs.putUChar("len", s_len);
+    if (s_prefs.putUChar("len", (uint8_t)n)) s_len = (uint8_t)n;
 }
 
 bool setPin(const char* digits) {
     if (!digits || strlen(digits) != s_len) return false;
-    freshSalt(s_salt);
-    hashPin(s_salt, digits, s_hash);
-    s_prefs.putBytes("salt", s_salt, 8);
-    s_prefs.putBytes("hash", s_hash, 32);
-    s_prefs.putBool("on", true);
-    // A first PIN locks at boot too: otherwise RST, or pulling the cable,
-    // brings the board back unlocked, which is the snoop at the table the
-    // lock is for. Changing an existing PIN leaves the choice as it was.
-    if (!s_enabled) setLockAtBoot(true);
+    if (isDuress(digits)) return false;
+    // Keep the existing, per-device random salt on changes. A replacement
+    // then commits just one NVS blob. A full store cannot pair a new salt
+    // with the previous PIN, including on firmware rollback.
+    uint8_t salt[8], hash[32], back[32];
+    if (s_enabled) memcpy(salt, s_salt, sizeof salt);
+    else freshSalt(salt);
+    hashPin(salt, digits, hash);
+    if (!s_enabled) {
+        // Enable last. Incomplete first-time setup must not create a lock.
+        if (!s_prefs.putUChar("len", s_len) || s_prefs.getUChar("len", 0) != s_len ||
+            s_prefs.putBytes("salt", salt, sizeof salt) != sizeof salt ||
+            s_prefs.getBytes("salt", back, sizeof salt) != sizeof salt || memcmp(back, salt, sizeof salt) ||
+            !s_prefs.putBool("boot", true) || !s_prefs.getBool("boot", false)) return false;
+    }
+    if (s_prefs.putBytes("hash", hash, sizeof hash) != sizeof hash) return false;
+    if (s_prefs.getBytes("hash", back, sizeof back) != sizeof back || memcmp(back, hash, sizeof hash)) {
+        if (s_enabled) s_prefs.putBytes("hash", s_hash, sizeof s_hash);
+        return false;
+    }
+    if (!s_enabled) {
+        if (!s_prefs.putBool("on", true) || !s_prefs.getBool("on", false)) {
+            s_prefs.remove("on");
+            return false;
+        }
+        s_lockAtBoot = true;
+    }
+    memcpy(s_salt, salt, sizeof salt);
+    memcpy(s_hash, hash, sizeof hash);
     s_enabled = true;
     s_fails = 0; s_prefs.putUChar("fails", 0);
     return true;

@@ -192,6 +192,17 @@ static int runDnspUiChecks() {
                 if(!found)uiSettingsScroll(1);
             }
             ck("Terminal font control reachable in both orientations",found);
+            for (auto page : {SettingsPage::APPEARANCE, SettingsPage::ACCESS}) {
+                uiSettingsOpenPage(page);
+                bool speedFound = false;
+                for (int step=0; step<24 && !speedFound; ++step) {
+                    uiSettingsTick(panel, millis(), engine);
+                    for (int y=30; y<h-30; ++y)
+                        if (uiSettingsHitTest(panel, 20, y, w, h)==SettingsRow::TEXT_SPEED) speedFound = true;
+                    if (!speedFound) uiSettingsScroll(1);
+                }
+                ck("text speed reachable in both menus and orientations", speedFound);
+            }
         }
         Settings::setFontStep(Settings::FontKind::TERMINAL,3);Settings::load();
         ck("Terminal font preference survives reload",Settings::fontStep(Settings::FontKind::TERMINAL)==3);

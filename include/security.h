@@ -47,7 +47,7 @@ void lock();
 
 // ---- setup, all guarded by the UI behind the current PIN ----
 void setPinLength(PinLen n);        // only meaningful before a PIN is set
-bool setPin(const char* digits);    // hashes, stores, enables; false if wrong length
+bool setPin(const char* digits);    // hashes, stores, enables; false for invalid input or storage failure
 void disable();                     // clears the PIN and duress; unlocks
 
 bool hasDuress();

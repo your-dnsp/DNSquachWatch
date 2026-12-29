@@ -18,6 +18,7 @@ const Device kDevices[] = {
     { DetectionType::AXON, "BODY CAMERA", "VIEVU|PRO-VISION|Zepcam|DigitalBarr", nullptr, 0xffff },
     { DetectionType::ALPR, "ROAD CAMERA", "Redflex|ALPR-Carmen", nullptr, 0xffff },
     { DetectionType::CAMERA, "ACTION CAMERA", "Insta360", nullptr, 0xffff },
+    { DetectionType::HACKER, "NYANBOX", "nyanBOX", nullptr, 0xffff },
     { DetectionType::HACKER, "RADIO BRIDGE", "WardriveESP|Biscuit", nullptr, 0xffff },
     {DetectionType::FPV,"FPV EQUIPMENT","ELRS receiver setup|ELRS transmitter setup|ELRS TX Backpack",nullptr, 0 },
     // ---- HACKER -------------------------------------------------------------

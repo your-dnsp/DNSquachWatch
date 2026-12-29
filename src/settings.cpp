@@ -143,6 +143,7 @@ static constexpr uint8_t DEFAULT_DISPLAY_MHZ = 40;
 static Confidence  s_minConf    = Confidence::LOW_CONF;
 static bool        s_boringMode = false;
 static bool s_terminalMode = false;
+static uint8_t s_textSpeed = 0;
 static bool        s_glitchEffects = true;
 static bool        s_alleyUnlocked = false;   // ALLEY CAT earned (the deja vu cat)
 
@@ -631,6 +632,8 @@ void load() {
     if ((uint8_t)s_minConf > (uint8_t)Confidence::HIGH_CONF) s_minConf = Confidence::LOW_CONF;
     s_boringMode = s_prefs.getBool("boring", false);
     s_terminalMode = s_prefs.getBool("terminal", false);
+    s_textSpeed = s_prefs.getUChar("txtspd", 0);
+    if (s_textSpeed > 2) s_textSpeed = 0;
     s_glitchEffects = s_prefs.getBool("glitchfx", true);
     s_alleyUnlocked = s_prefs.getBool("alleyCat", false);
     // BLACK only exists while boring mode does. A board that saved it and
@@ -1125,6 +1128,16 @@ void toggleBoringMode() {
         s_prefs.putUChar("bg", (uint8_t)s_background);
     }
 }
+
+const char* textSpeedName() {
+    static const char* const names[] = {"NORMAL", "SLOW", "SLOWER"};
+    return names[s_textSpeed];
+}
+void cycleTextSpeed() {
+    const uint8_t next = (s_textSpeed + 1) % 3;
+    if (s_prefs.putUChar("txtspd", next)) s_textSpeed = next;
+}
+uint32_t readingMs(uint32_t ms) { return ms + ms * s_textSpeed / 2; }
 
 bool glitchEffects() { return s_glitchEffects; }
 void toggleGlitchEffects() {

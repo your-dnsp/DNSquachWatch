@@ -1,5 +1,13 @@
 # DNSquachWatch changelog
 
+## v2.3.0
+
+- Set Text Speed independently of Alert Length. Desk keeps time across screens, and Terminal Mode keeps the menu accessible.
+- Resume detection while viewing scan results. Recognize nyanBOX and split Pwnagotchi beacons, and reduce false Axon matches on ZTE phones.
+- Verify PIN saves before reporting success. Keep the v2.0 card files.
+
+[Selected upstream changes since v1.56.0](https://github.com/skizzophrenic/SquachWatch-CYD/compare/v1.56.0...511aa2296ab43d5769bd9c8f2d5e98972d075728)
+
 ## v2.2.2
 
 - Verify the companion artwork sequentially at startup and spread readable-history checks across frames. Skip idle refreshes when nothing changed.

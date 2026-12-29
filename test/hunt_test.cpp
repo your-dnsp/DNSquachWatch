@@ -13,6 +13,8 @@
 #include "clock.h"
 #include <Preferences.h>
 #include <cstdlib>
+#include <filesystem>
+#include <unistd.h>
 
 // The two things settings.cpp reaches for that are not under test.
 namespace Theme { void applyPalette(uint8_t) {} }
@@ -24,9 +26,9 @@ void        applyZone(uint8_t) {}
 }
 
 int main() {
-    // A real file behind the store, so "a restart" means what it says.
-    setenv("SQUACHSIM_NVS", "out", 1);
-    remove("out/settings.nvs");
+    // Each parallel test needs its own file across simulated reboots.
+    char store[] = "out/hunt-XXXXXX";
+    if (!mkdtemp(store) || setenv("SQUACHSIM_NVS", store, 1) != 0) return 1;
 
     suite("A fresh device");
     Settings::load();
@@ -56,6 +58,7 @@ int main() {
        Settings::huntProgress(Settings::Hunt::EYE_STREAK) == 2 &&
        Settings::huntProgress(Settings::Hunt::COUNT) == 0);
 
+    std::filesystem::remove_all(store);
     return report();
 }
 

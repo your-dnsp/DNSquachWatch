@@ -10,8 +10,7 @@
 
 void uiRawScanInit(TFT_eSPI& t, bool isBle);
 
-// done: pass DetectionEngine::rawBleScanDone()/rawWifiScanDone() for
-// whichever mode isBle selects -- draws a "SCANNING..." state until
+// done: pass DetectionEngine::finishManualScan(). Draw "SCANNING..." until
 // then, the results list after.
 // confirmPending/confirmLabel: draws a modal "TRACK THIS TARGET?"
 // panel with WATCH/HUNT/CANCEL over everything else instead of the

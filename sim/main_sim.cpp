@@ -611,7 +611,7 @@ int main(int argc, char** argv) {
         else if (screen == "ignorelist") uiIgnoreListTick(frame, t);
         else if (screen == "light")    uiLightTick(frame, t, engine);
         else if (screen == "diary")    uiDiaryTick(frame, t, engine);
-        else if (screen == "desk")     uiDeskTick(frame, t, engine);
+        else if (screen == "desk") { uiDeskTimerTick(t, true, false); uiDeskTick(frame, t, engine); }
         else if (screen == "zonecard") { uiClearTick(frame, t, engine, true, false); uiZoneCardDraw(frame, t); }
         else if (screen == "hunt")     uiHuntTick(frame, t, engine);
         else if (screen == "rawscan")  uiRawScanTick(frame, t, engine, true, true, false, "", false, false, false, false);

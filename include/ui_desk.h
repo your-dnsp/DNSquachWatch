@@ -31,6 +31,7 @@ int  uiDeskHitClockEdge(int x, int y);
 // The gear at the bottom left: the DESK MODE page in Settings.
 bool uiDeskHitSettings(int x, int y, int screenW, int screenH);
 void uiDeskTapTimer(uint32_t now);
+void uiDeskTimerTick(uint32_t now, bool onDesk, bool notify);
 
 // A detection while the desk is up: a small card beside the clock for a
 // few seconds instead of the full-screen ALERT, so the clock stays a clock.

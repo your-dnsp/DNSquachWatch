@@ -252,6 +252,10 @@ namespace Settings {
     // accessibility promise: no incidental screen tears, static, jitter or
     // colour ghosts are drawn anywhere. Reward celebrations still run, but
     // use their clean animation path.
+    // Reading time is independent of animation tempo and the user's alert length.
+    const char* textSpeedName();
+    void cycleTextSpeed();
+    uint32_t readingMs(uint32_t ms);
     bool       glitchEffects();
     void       toggleGlitchEffects();
 

@@ -138,6 +138,8 @@ int8_t DetectionEngine::rawWifiRssi(uint8_t) const { return 0; }
 uint8_t DetectionEngine::rawWifiChannel(uint8_t) const { return 0; }
 bool DetectionEngine::rawWifiOpen(uint8_t) const { return false; }
 const uint8_t* DetectionEngine::rawWifiBssid(uint8_t) const { return nullptr; }
+bool DetectionEngine::finishManualScan() { return true; }
+bool DetectionEngine::manualScanFailed() const { return false; }
 void DetectionEngine::stopRawScan() {}
 void DetectionEngine::startUpdateRadio() {}
 void DetectionEngine::stopUpdateRadio() {}

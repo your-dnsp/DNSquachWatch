@@ -97,7 +97,7 @@ static const SettingsRow DATA_ROWS[] = {SettingsRow::RESEARCH, SettingsRow::DEVI
     SettingsRow::HUMAN_SENSING,
 #endif
     SettingsRow::FIELD_REPORT, SettingsRow::TELEMETRY, SettingsRow::SENSORS};
-static const SettingsRow ACCESS_ROWS[] = {SettingsRow::ACCESSIBILITY, SettingsRow::LANGUAGE};
+static const SettingsRow ACCESS_ROWS[] = {SettingsRow::ACCESSIBILITY, SettingsRow::TEXT_SPEED, SettingsRow::LANGUAGE};
 static const SettingsRow STORAGE_ROWS[] = {SettingsRow::SD_STATUS, SettingsRow::AUTO_HISTORY, SettingsRow::BACKUP, SettingsRow::MICROSD_RECOVERY};
 static const uint8_t ALL_ROWS_N = sizeof(ALL_ROWS) / sizeof(ALL_ROWS[0]);
 
@@ -106,7 +106,7 @@ static const uint8_t ALL_ROWS_N = sizeof(ALL_ROWS) / sizeof(ALL_ROWS[0]);
 // to put out.
 static const SettingsRow APPEARANCE_ROWS[] = {
     SettingsRow::THEME, SettingsRow::BACKGROUND, SettingsRow::BACKGROUND_LOCK, SettingsRow::BRIGHTNESS, SettingsRow::AMBIENT_LIGHT,
-    SettingsRow::SEASONAL, SettingsRow::ALERT_CARD, SettingsRow::TERMINAL_MODE, SettingsRow::GLITCH_EFFECTS, SettingsRow::DET_STYLE, SettingsRow::INVERT, SettingsRow::RGB_SWAP, SettingsRow::ROTATION_LOCK,
+    SettingsRow::SEASONAL, SettingsRow::ALERT_CARD, SettingsRow::TERMINAL_MODE, SettingsRow::GLITCH_EFFECTS, SettingsRow::TEXT_SPEED, SettingsRow::DET_STYLE, SettingsRow::INVERT, SettingsRow::RGB_SWAP, SettingsRow::ROTATION_LOCK,
     // And the one light that is not on the screen at all.
     SettingsRow::STATUS_LIGHT,
     // How big the words are, on a page of its own.
@@ -268,6 +268,7 @@ static RowGroupId groupFor(SettingsRow r) {
         case SettingsRow::BRIGHTNESS:
         case SettingsRow::AMBIENT_LIGHT:
         case SettingsRow::GLITCH_EFFECTS:
+        case SettingsRow::TEXT_SPEED:
         case SettingsRow::INVERT:
         case SettingsRow::RGB_SWAP:
         case SettingsRow::ROTATION_LOCK:
@@ -1214,6 +1215,7 @@ static void rowContent(SettingsRow r, const DetectionEngine& eng, char* valBuf, 
             snprintf(valBuf, valBufN, "%u / %u SHINY", (unsigned)Encounters::met(k), (unsigned)Encounters::shinies(k));
             value = valBuf; break;
         }
+        case SettingsRow::TEXT_SPEED: label="TEXT SPEED"; value=Settings::textSpeedName(); break;
         case SettingsRow::TERMINAL_MODE: label="TERMINAL MODE"; value=Settings::terminalMode()?"ON":"OFF"; break;
         case SettingsRow::HUMAN_SENSING: label="HUMAN SENSING"; value=">"; break;
         case SettingsRow::DNSP_MENU: label="DNSP'S TOOLS"; value=">"; break;

@@ -148,7 +148,7 @@ void tick(uint32_t now){
 }
 Match matchBle(const uint8_t* p,size_t n){
     Fields f=fields(p,n);Match m;if(f.malformed){m.bits=MALFORMED;return m;}
-    bool axName=contains(f.name,"Axon"), glasses=contains(f.name,"Ray-Ban")||contains(f.name,"RayBan")||contains(f.name,"Oakley Meta");
+    bool axName=isAxonEquipmentName(f.name), glasses=contains(f.name,"Ray-Ban")||contains(f.name,"RayBan")||contains(f.name,"Oakley Meta");
     bool numeric=strlen(f.name)==10;for(size_t i=0;i<strlen(f.name);i++)if(!isdigit((unsigned char)f.name[i]))numeric=false;
     bool penguin=contains(f.name,"Penguin-")||contains(f.name,"FS Ext Battery")||contains(f.name,"FSExtBattery");
     if(f.axonCompany||f.axonService||axName){m.type=DetectionType::AXON;m.label="Axon-equip";m.bits=(f.axonCompany?COMPANY:0)|(f.axonService?SERVICE:0)|(axName?NAME:0);m.rule=100;m.conf=(f.axonCompany&&f.axonService)?Confidence::MED_CONF:Confidence::LOW_CONF;}

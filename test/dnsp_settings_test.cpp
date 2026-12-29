@@ -25,6 +25,12 @@ int main() {
     ck("explicit orientation survives upgrade/reload",Settings::rotation()==1&&!Settings::rotationLocked());
     Settings::prepareGiftDisplay();Settings::load();
     ck("gift setup repeats color config and locked landscape",!Settings::colorChecked()&&Settings::rotation()==3&&Settings::rotationLocked());
+    for(unsigned expected : {1000,1500,2000}) {
+        Settings::load();
+        ck("reading speed persists independently of alert length",
+           Settings::readingMs(1000)==expected && Settings::alertSeconds()==30);
+        Settings::cycleTextSpeed();
+    }
     for(unsigned expected : {45,60,15,30}) {
         Settings::cycleAlertSeconds();Settings::load();
         ck("chosen duration survives reload",Settings::alertSeconds()==expected);

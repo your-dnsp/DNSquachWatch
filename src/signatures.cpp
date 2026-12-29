@@ -806,6 +806,16 @@ const char* bridgeService(const uint8_t* u, const char* name) {
     return !memcmp(u,ids[2],16) && name && !strcmp(name,"Biscuit") ? "Biscuit" : nullptr;
 }
 
+// Shared by the normal and research matchers. ZTE's Axon phones include
+// numeric model names. This exclusion applies only to the name evidence.
+bool isAxonEquipmentName(const char* name) {
+    const char* ax = name ? strcasestr(name, "Axon") : nullptr;
+    if (!ax || strcasestr(name, "ZTE")) return false;
+    const char* model = ax + 4;
+    while (*model == ' ' || *model == '-') ++model;
+    return *model < '0' || *model > '9';
+}
+
 DetectionType lookupBtName(const char* name) {
     if (!name) return DetectionType::UNKNOWN;
     for (uint16_t i = 0; i < kBtClassicCount; i++) {
@@ -822,7 +832,7 @@ DetectionType lookupBtName(const char* name) {
     // ten-digit serial (Flock-You). Graded LOW where it is used.
     if (isBareSerialName(name))       return DetectionType::FLOCK;
     if (isFlockFsName(name))          return DetectionType::FLOCK;
-    if (strcasestr(name, "Axon"))     return DetectionType::AXON;
+    if (isAxonEquipmentName(name))    return DetectionType::AXON;
     // Utility Inc.'s BodyWorn body cam: its activation remote advertises this
     // (nite-oui-collection field capture, via all-cameras-are-beacons).
     if (strcasestr(name, "BodyWorn")) return DetectionType::AXON;
@@ -831,6 +841,7 @@ DetectionType lookupBtName(const char* name) {
     // down where it is used -- it is a string, not a signature. Left in
     // because the default is what most of them are still called, and it
     // costs nothing next to three exact signatures that cannot be typed.
+    if (!strncmp(name, "nyanBOX-", 8)) return DetectionType::HACKER;
     if (strcasestr(name, "Flipper"))  return DetectionType::HACKER;
     return DetectionType::UNKNOWN;
 }
@@ -1076,6 +1087,17 @@ uint8_t fmdnFrameType(const uint8_t* payload, uint8_t len) {
     return ft;
 }
 
+// Upstream nyanBOX service 6e79616e-424f-582d-7365-727669636521 in BLE byte order.
+// Only a complete UUID in a service list counts as service evidence.
+bool isNyanBoxPayload(const uint8_t* payload, uint8_t len) {
+    static const char ID[] = "!ecivres-XOBnayn";
+    return forEachAd(payload, len, [&](uint8_t type, const uint8_t* d, uint8_t n) {
+        if ((type != 0x06 && type != 0x07) || n % 16) return false;
+        for (uint8_t i = 0; i + 16 <= n; i = (uint8_t)(i + 16)) if (!memcmp(d + i, ID, 16)) return true;
+        return false;
+    });
+}
+
 bool isFmdnPayload(const uint8_t* payload, uint8_t len) {
     return fmdnFrameType(payload, len) != 0;
 }
@@ -1176,65 +1198,62 @@ uint8_t confidencePercent(Confidence c) {
     }
 }
 
-// A pwnagotchi finds other pwnagotchis by stuffing a JSON blob into a
-// vendor information element in its own beacon frames -- a private
-// protocol riding inside a standard frame. It is not obfuscated in any
-// way: the blob is plain ASCII and carries the unit's name, version,
-// uptime, handshake count and whether deauth is switched on.
-//
-// So this does not parse JSON. Pulling in a parser to run inside the
-// promiscuous callback would cost heap and time on every beacon in the
-// air, and there are two things worth having: whether the blob is there,
-// and the name. Both are byte scans.
-//
-// "pwnd_tot" is the key that makes this a pwnagotchi rather than any
-// other JSON-in-a-beacon: it is the handshake counter, and nothing else
-// advertises one. Requiring it means a beacon that merely contains a
-// brace cannot match.
-//
-// Returns false and leaves `out` untouched unless both are found.
-bool pwnagotchiName(const uint8_t* frame, uint32_t len,
-                           char* out, size_t outSz) {
-    if (!frame || !out || outSz < 2) return false;
-    // 24-byte header plus the 12 fixed beacon parameters; the information
-    // elements, and so anything a pwnagotchi added, start after that.
-    const uint32_t start = 36;
-    if (len <= start) return false;
-    // Cap the scan. A beacon has no business being longer than this, and a
-    // malformed sig_len must not walk this loop off the end of the buffer.
-    if (len > 512) len = 512;
-    const char* body = (const char*)frame;
-
-    bool haveTot = false;
-    static const char KEY_TOT[] = "pwnd_tot";
-    const uint32_t totLen = sizeof(KEY_TOT) - 1;
-    for (uint32_t i = start; i + totLen <= len; i++) {
-        if (memcmp(body + i, KEY_TOT, totLen) == 0) { haveTot = true; break; }
-    }
-    if (!haveTot) return false;
-
-    // Then the name, which is a quoted string value: "name":"foo". The
-    // spacing varies between pwnagotchi versions, so this walks to the
-    // colon and then to the opening quote rather than assuming a layout.
-    static const char KEY_NAME[] = "\"name\"";
-    const uint32_t nameLen = sizeof(KEY_NAME) - 1;
-    for (uint32_t i = start; i + nameLen <= len; i++) {
-        if (memcmp(body + i, KEY_NAME, nameLen) != 0) continue;
-        uint32_t j = i + nameLen;
-        while (j < len && (body[j] == ' ' || body[j] == ':')) j++;
-        if (j >= len || body[j] != '"') return false;
-        j++;
-        size_t o = 0;
-        while (j < len && body[j] != '"' && o + 1 < outSz) {
-            // Printable ASCII only. This string is attacker-controlled and
-            // lands in a field the log renders; a control character in it
-            // would be somebody else deciding what our screen does.
-            if (body[j] < 0x20 || body[j] > 0x7E) return false;
-            out[o++] = body[j++];
+// Adapted from upstream's split-element reader. Keep the actual beacon
+// transmitter for labels, Ignore and simulation provenance. An identity in
+// the JSON is not a source address. No heap allocation on the radio task.
+namespace {
+struct BeaconText {
+    const uint8_t* data;
+    uint32_t size;
+    // Only a full 255-byte element may continue in another element.
+    uint8_t at(uint32_t i) const { return data[i + 2u * (i / 255u)]; }
+    int value(const char* key) const {
+        const uint32_t n = strlen(key);
+        for (uint32_t i = 0; i + n < size; ++i) {
+            if (at(i) != '"' || (i && at(i - 1) == '\\')) continue;
+            uint32_t j = 1;
+            while (j < n && at(i + j) == key[j]) ++j;
+            if (j != n) continue;
+            j += i;
+            while (j < size && at(j) == ' ') ++j;
+            if (j == size || at(j++) != ':') continue;
+            while (j < size && at(j) == ' ') ++j;
+            if (j < size) return (int)j;
         }
-        out[o] = '\0';
-        return o > 0;
+        return -1;
     }
-    return false;
+};
 }
 
+bool pwnagotchiName(const uint8_t* frame, uint32_t len, char* out, size_t outSz) {
+    if (!frame || !out || outSz < 2 || len > 2352) return false;
+    uint32_t p = 36;
+    while (p + 2 <= len && frame[p] != 222) p += 2u + frame[p+1];
+    if (p + 2 > len) return false;
+    BeaconText text{frame + p + 2, 0};
+    while (p + 2 <= len && frame[p] == 222) {
+        const uint32_t n = frame[p+1];
+        p += 2;
+        if (n > len - p) return false;
+        text.size += n;
+        p += n;
+        if (n != 255) break;
+    }
+    if (text.size < 2 || text.at(0) != '{' || text.at(text.size-1) != '}') return false;
+    const int counter = text.value("\"pwnd_tot\"");
+    const int name = text.value("\"name\"");
+    if (counter < 0 || text.at(counter) < '0' || text.at(counter) > '9' ||
+        name < 0 || text.at(name) != '"') return false;
+    const uint32_t start = name + 1;
+    uint32_t end = start;
+    while (end < text.size && text.at(end) != '"') {
+        const uint8_t c = text.at(end++);
+        if (c < 0x20 || c > 0x7e || c == '\\') return false;
+    }
+    if (end == start || end >= text.size) return false;
+    size_t n = end - start;
+    if (n >= outSz) n = outSz - 1;
+    for (size_t j = 0; j < n; ++j) out[j] = text.at(start+j);
+    out[n] = '\0';
+    return true;
+}

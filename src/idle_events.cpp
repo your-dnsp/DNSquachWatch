@@ -1,3 +1,4 @@
+#include "due.h"
 #include "paint.h"
 // SquachWatch-CYD — rare decorative idle-screen flourishes
 #include "idle_events.h"
@@ -139,7 +140,7 @@ void tick(TFT_eSPI& t, uint32_t now, int x0, int y0, int x1, int y1, bool advanc
             // First roll ever -- give the screen a little while to
             // settle before the very first surprise.
             s_nextAt = now + (uint32_t)random(45000, 120001);
-        } else if (now >= s_nextAt) {
+        } else if (Schedule::due(now, s_nextAt)) {
             s_kind   = (Kind)random(0, (int)Kind::COUNT);
             s_start  = now;
             s_active = true;

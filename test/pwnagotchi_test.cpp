@@ -19,13 +19,27 @@
 // information elements -- and anything a pwnagotchi added -- start at 36.
 // Everything before that is filled with a recognisable pattern rather than
 // left uninitialised.
-static uint8_t f[600];
+static uint8_t f[1550];
 
 static uint32_t build(const char* body, size_t n) {
     memset(f, 0xAA, sizeof(f));
-    if (36 + n > sizeof(f)) { fprintf(stderr, "test frame too big\n"); return 0; }
-    memcpy(f + 36, body, n);
-    return (uint32_t)(36 + n);
+    if (n > 1500) return 0;
+    size_t pos = 36;
+    if (n && body[0] == '{') {
+        while (n) {
+            const size_t part = n > 255 ? 255 : n;
+            f[pos++] = 222;
+            f[pos++] = (uint8_t)part;
+            memcpy(f+pos, body, part);
+            pos += part;
+            body += part;
+            n -= part;
+        }
+    } else {
+        memcpy(f+pos, body, n);
+        pos += n;
+    }
+    return (uint32_t)pos;
 }
 
 // Length from the literal, not from strlen. A real information element
@@ -35,10 +49,9 @@ static uint32_t build(const char* body, size_t n) {
 // test suite that passes while testing an empty buffer.
 #define BEACON(lit) build(lit, sizeof(lit) - 1)
 
-// Trimmed from a real grid advertisement: the vendor IE header, then the
+// Trimmed from a real grid advertisement: the
 // keys in the order they actually appear.
 #define REAL \
-    "\xde\x50\x00\x01" \
     "{\"epoch\":41,\"face\":\"(^-^)\",\"identity\":\"a1b2c3\"," \
     "\"name\":\"pwnimus\",\"policy\":{\"deauth\":true},\"pwnd_run\":2," \
     "\"pwnd_tot\":137,\"session_id\":\"de:ad:be:ef\",\"uptime\":90210," \
@@ -54,6 +67,21 @@ int main() {
     name[0] = '\0';
     ck("matches", pwnagotchiName(f, len, name, sizeof(name)));
     ck("and reads the name back", strcmp(name, "pwnimus") == 0);
+
+    suite("Split grid announcement");
+    char body[750];
+    // Split the name itself across two elements, counter after byte 512.
+    snprintf(body, sizeof body, "{\"pad\":\"%0233d\",\"name\":\"boundary\",\"tail\":\"%0340d\",\"pwnd_tot\":7}", 0, 0);
+    len = build(body, strlen(body));
+    ck("three elements", f[36] == 222 && f[293] == 222 && f[550] == 222);
+    ck("late counter with split name", pwnagotchiName(f,len,name,sizeof name) && !strcmp(name,"boundary"));
+    strcpy(name,"preserved");
+    ck("truncated last element", !pwnagotchiName(f,len-1,name,sizeof name) && !strcmp(name,"preserved"));
+    f[293] = 221;
+    ck("unrelated element cannot complete a name", !pwnagotchiName(f,len,name,sizeof name));
+    len = BEACON(REAL);
+    f[36] = 0;
+    ck("same text outside grid elements", !pwnagotchiName(f,len,name,sizeof name));
 
     suite("Both keys are required");
 

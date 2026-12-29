@@ -1,3 +1,4 @@
+#include "due.h"
 #include "paint.h"
 // SquachWatch-CYD — the pet. See pet.h.
 #include "pet.h"
@@ -569,7 +570,7 @@ void noteCatch(uint8_t type) {
 // was up, still gets its full time once it can be seen.
 static uint32_t s_cShownMs = 0, s_cLastNow = 0;
 static bool     s_cFlung = false;           // this flight began with a throw, not a drop
-static bool clipTalking() { return s_cLine && s_cShownMs < CLIP_TALK_MS; }
+static bool clipTalking() { return s_cLine && s_cShownMs < Settings::readingMs(CLIP_TALK_MS); }
 
 static void clipSay(const char* line, uint32_t now, bool caught) {
     s_cShownMs = 0;
@@ -1218,7 +1219,7 @@ static void yetiTick(TFT_eSPI& t, uint32_t now, int screenW, int cx, int halfW, 
     switch (s_yPhase) {
     case YPhase::AWAY: {
         if (!s_yNextAt) s_yNextAt = now + 9000u;
-        if (now < s_yNextAt) return;
+        if (Schedule::pending(now, s_yNextAt)) return;
         // What kind of visit this is gets decided before he sets off, so the
         // walk-on already knows where it is going.
         const uint8_t pick = (uint8_t)random(0, 100);
@@ -1267,7 +1268,7 @@ static void yetiTick(TFT_eSPI& t, uint32_t now, int screenW, int cx, int halfW, 
     case YPhase::TALK:
         // Squachy breaks into a dance next to him: he joins in. Badly.
         if (Squachy::dancing()) { s_yPhase = YPhase::DANCE; s_yDance = (uint8_t)random(0, 2); s_yAt = now; break; }
-        if (now - s_yAt >= YETI_TALK_MS) { s_yPhase = YPhase::OUT; s_yAt = now; }
+        if (now - s_yAt >= Settings::readingMs(YETI_TALK_MS)) { s_yPhase = YPhase::OUT; s_yAt = now; }
         break;
     case YPhase::DANCE:
         if (now - s_yAt >= (s_yDance ? YETI_FLOSS_MS : YETI_DISCO_MS)) { s_yPhase = YPhase::OUT; s_yAt = now; }
@@ -1480,7 +1481,7 @@ void tick(TFT_eSPI& t, uint32_t now, int screenW, int bandTop, int bandBottom) {
     switch (s_phase) {
     case Phase::AWAY: {
         if (!s_nextAt) s_nextAt = now + 8000u;      // first appearance, after a beat
-        if (now < s_nextAt) return;
+        if (Schedule::pending(now, s_nextAt)) return;
         // Random side every time, so he is not a metronome.
         s_fromLeft = (random(0, 2) == 0);
         s_quip     = (uint8_t)random(0, QUIPS_N);

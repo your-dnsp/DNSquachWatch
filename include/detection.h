@@ -283,8 +283,11 @@ public:
     // callback at postRawBle() instead of the signature matcher) for a
     // fixed focused dwell; WiFi runs a real one-shot WiFi.scanNetworks()
     // AP sweep instead of the continuous promiscuous-frame sniffer.
-    // stopRawScan() ends whichever is active and resumes the continuous
-    // scan; safe to call even when neither is running.
+    // The manual results page returns the radios to normal detection as
+    // soon as its sweep finishes. Retain the rows until switching or leaving.
+    // The saved-network picker and updater keep their existing ownership.
+    bool finishManualScan();
+    bool manualScanFailed() const;
     void     startRawBleScan();
     bool     rawBleScanDone() const;
     uint8_t  rawBleCount() const { return _rawBleCount; }
@@ -537,7 +540,7 @@ private:
     // in place, so this reads as "everything currently visible" rather
     // than a chronological history.
     RawBleResult _rawBle[RAW_BLE_CAP];
-    uint8_t      _rawBleCount = 0;
+    std::atomic<uint8_t> _rawBleCount{0};
 
     struct WiFiQEntry {
         uint8_t mac[6];

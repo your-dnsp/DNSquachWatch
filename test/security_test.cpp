@@ -53,10 +53,22 @@ int main() {
         Security::setPinLength(Security::PinLen::SIX);
         ck("the length is chosen first", Security::pinLength() == 6);
         ck("a PIN of another length is refused", !Security::setPin("1234"));
+        setenv("SQUACHSIM_NVS_MAX_BLOB_BYTES", "8", 1);
+        ck("hash write failure reported on setup", !Security::setPin("987654") && !Security::enabled());
+        unsetenv("SQUACHSIM_NVS_MAX_BLOB_BYTES");
+        Security::begin();
+        ck("partial first PIN never locks the board", !Security::enabled() && !Security::locked());
         ck("the chosen length is taken", Security::setPin("123456") && Security::enabled());
         ck("first PIN enables boot locking", Security::lockAtBoot());
         Security::setLockAtBoot(false);
         ck("changing an existing PIN preserves explicit boot choice", Security::setPin("123456") && !Security::lockAtBoot());
+        setenv("SQUACHSIM_NVS_MAX_BLOB_BYTES", "8", 1);
+        ck("failed replacement reported", !Security::setPin("654321"));
+        unsetenv("SQUACHSIM_NVS_MAX_BLOB_BYTES");
+        ck("previous PIN still works in memory", Security::verify("123456"));
+        Security::begin();
+        ck("previous PIN and boot option survive failed replacement",
+           Security::enabled() && !Security::lockAtBoot() && Security::verify("123456") && !Security::verify("654321"));
         Security::setPinLength(Security::PinLen::FOUR);
         ck("and the length is fixed once a PIN exists", Security::pinLength() == 6);
         ck("verify() accepts it", Security::verify("123456"));

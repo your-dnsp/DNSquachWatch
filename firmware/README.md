@@ -1,10 +1,10 @@
 # DNSP firmware downloads
 
-**Current: v2.2.2 (ST7789-80MHz)**, based on SquachWatch v1.56.0.
+**Current: v2.3.0 (ST7789-80MHz)**, based on SquachWatch v1.56.0.
 
-- [Complete USB flashing kit](v2.2.2/ST7789-80MHz/DNSquachWatch-v2.2.2-ST7789-80MHz.zip) · [SHA-256](v2.2.2/RELEASE-SHA256SUMS)
+- [Complete USB flashing kit](v2.3.0/ST7789-80MHz/DNSquachWatch-v2.3.0-ST7789-80MHz.zip) · [SHA-256](v2.3.0/RELEASE-SHA256SUMS)
 - [Separate v2.0 microSD content](v2.0.0/DNSquachWatch-v2.0.0-microSD-content.zip)
-- [Installation](../docs/user/INSTALLATION.md) · [Hardware](../docs/user/HARDWARE.md) · [Release notes and testing](../.github/release-notes/v2.2.2.md)
+- [Installation](../docs/user/INSTALLATION.md) · [Hardware](../docs/user/HARDWARE.md) · [Release notes and testing](../.github/release-notes/v2.3.0.md)
 
 Use this kit only on a classic 2.8-inch ST7789 ESP32 CYD. The display starts at 80 MHz and can switch to 40 MHz in System. Flash stays at 40 MHz.
 

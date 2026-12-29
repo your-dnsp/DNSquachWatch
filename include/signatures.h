@@ -53,6 +53,8 @@ bool isAirTagPairingPayload(const uint8_t* payload, uint8_t len);
 const char* bridgeService(const uint8_t* littleEndianUuid, const char* name);
 DetectionType lookupUuid(uint16_t uuid16);
 DetectionType lookupBtName(const char* name);
+bool isAxonEquipmentName(const char* name);
+bool isNyanBoxPayload(const uint8_t* payload, uint8_t len);
 // Exactly ten digits and nothing else: a Penguin battery pack's serial.
 bool isBareSerialName(const char* name);
 // "FS-" plus a hex serial: a Flock accessory's BLE name.

@@ -29,6 +29,10 @@ int main(){
  ck("new shared-supplier Flock candidate stays LOW",lookupOui(supplier,&grade)==DetectionType::FLOCK&&grade==Confidence::LOW_CONF);
 
  suite("Composite evidence and negative controls");
+ auto phone=ad(9,{'Z','T','E',' ','A','x','o','n'});
+ ck("phone name excluded from composite",match(phone).type==DetectionType::UNKNOWN);
+ join(phone,ad(0xff,{0x4d,3}));
+ ck("independent company evidence still counts",match(phone).type==DetectionType::AXON && !(match(phone).bits&NAME));
  auto ax=ad(0xff,{0x4d,3});ck("Axon company is equipment clue, not confirmed camera",match(ax).type==DetectionType::AXON&&match(ax).conf==Confidence::LOW_CONF);
  join(ax,ad(3,{0x81,0xfc}));auto m=match(ax);ck("Axon company and service both retained",m.bits==(COMPANY|SERVICE)&&m.conf==Confidence::MED_CONF);
  auto meta=ad(0xff,{0x53,0x0d});ck("Luxottica alone stays low",match(meta).conf==Confidence::LOW_CONF);join(meta,ad(3,{0x5f,0xfd}));ck("Meta combination supports possible glasses",match(meta).conf==Confidence::MED_CONF&&!strcmp(match(meta).label,"Glasses?"));
