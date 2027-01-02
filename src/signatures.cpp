@@ -925,68 +925,46 @@ DetectionType lookupMfgId(uint16_t mfgId) {
     return DetectionType::UNKNOWN;
 }
 
-// Ported from nyanBOX's airtag_detector.cpp (jbohack, MIT) -- known
-// good against a real tag, which the previous subtype-only check was
-// not. Scans the whole raw advertisement for either of two sequences.
-//
-// PATTERN 1: 1E FF 4C 00
-//   0x1E is an AD structure LENGTH byte (30), 0xFF is the AD type
-//   "manufacturer specific", 4C 00 is Apple. So this matches any Apple
-//   manufacturer advert that is exactly 30 bytes -- NOT a subtype test,
-//   which is what the old code here mistook it for. That is why this
-//   file used to accept a subtype of 0x1E: there is no such Apple
-//   subtype, and that branch never once fired.
-//
-// PATTERN 2: 4C 00 12 19
-//   Apple, type 0x12 (Find My), payload length 0x19. The beacon a tag
-//   sends once separated from its owner.
-//
-// PATTERN 3: 4C 00 12 02
-//   The same Find My type with a two-byte payload: the "nearby" frame a
-//   tag sends while its owner's phone is within reach. Found on the bench
-//   2026-11-20: an AirTag next to its phone sent nothing the first two
-//   patterns match, and was invisible until this one went in.
-//
-// PATTERN 4: 4C 00 07 19 xx 00 55
-//   Apple's Proximity Pairing block (type 0x07), which an AirTag sends
-//   while it is NOT set up with a phone: out of the box, or after being
-//   reset. The same block is what AirPods and the other headphones send,
-//   which is why 0x07 alone was a false positive for a long time; the
-//   two bytes after the prefix are the device model, and 00 55 is the
-//   AirTag's. Captured off a real tag on the bench, 2026-11-20:
-//   4c 00 07 19 05 00 55 10 00 00 01 17 17 ...
-//   AirPods send 01 and their own model there (0E 20, 0F 20, 02 20 ...).
+// Adapted from upstream 40214a7. Retain the nyanBOX (jbohack, MIT)
+// pairing signature, and check the device class inside the Apple field.
 static bool isAirTagPairing(const uint8_t* p, uint8_t left) {
     // p points at 4C; needs 4C 00 07 19 xx 00 55.
     return left >= 7 && p[0] == 0x4C && p[1] == 0x00 && p[2] == 0x07 && p[3] == 0x19 &&
            p[5] == 0x00 && p[6] == 0x55;
 }
 
-bool isAirTagPairingPayload(const uint8_t* payload, uint8_t len) {
-    for (int i=0; payload && i+7<=len; ++i)
-        if (isAirTagPairing(payload+i,len-i)) return true;
-    return false;
+AppleTag appleTag(const uint8_t* data, uint8_t len, uint8_t* frame, uint8_t* status) {
+    if (frame) *frame = 0;
+    if (status) *status = 0;
+    if (!data) return AppleTag::NONE;
+    // Some receivers expose only the beginning of the final AD field. Never
+    // cross its declared boundary or interpret a device name as manufacturer data.
+    for (unsigned i = 0; i + 1 < len && data[i]; i += data[i] + 1u) {
+        if (data[i+1] != 0xff) continue;
+        const uint8_t n = (i + 1u + data[i] > len) ? len - i - 2 : data[i] - 1;
+        const uint8_t* p = data + i + 2;
+        if (n < 5 || p[0] != 0x4c || p[1] != 0) continue;
+        AppleTag kind = AppleTag::NONE;
+        if (isAirTagPairing(p, n)) kind = AppleTag::NOT_SET_UP;
+        else if (p[2] == 0x12 && (p[3] == 0x19 || p[3] == 2)) {
+            const uint8_t device = (p[4] >> 4) & 3;
+            const bool audio = p[3] == 2 && n > 6 && p[6] == 7;
+            if (device == 1) kind = AppleTag::AIRTAG;
+            if (device == 2 && !audio) kind = AppleTag::FIND_MY;
+        }
+        if (kind == AppleTag::NONE) continue;
+        if (frame) *frame = p[2] == 7 ? 7 : p[3];
+        if (status) *status = p[4];
+        return kind;
+    }
+    return AppleTag::NONE;
 }
 
+bool isAirTagPairingPayload(const uint8_t* payload, uint8_t len) {
+    return (payload && isAirTagPairing(payload, len)) || appleTag(payload,len) == AppleTag::NOT_SET_UP;
+}
 bool isAirTagPayload(const uint8_t* payload, uint8_t len) {
-    if (!payload || len < 4) return false;
-    for (uint8_t i = 0; i + 3 < len; i++) {
-        if (payload[i] == 0x1E && payload[i + 1] == 0xFF &&
-            payload[i + 2] == 0x4C && payload[i + 3] == 0x00) {
-            // A 30-byte Apple block whose type byte is 0x07 is Proximity
-            // Pairing: an AirTag not yet set up (model 00 55), or AirPods and
-            // the other headphones, which used to come up as AIRTAG here.
-            // 0x12 is the offline-finding block a set-up tag sends. Anything
-            // else keeps the old loose match.
-            if (i + 4 < len && payload[i + 4] == 0x07)
-                return isAirTagPairing(payload + i + 2, (uint8_t)(len - i - 2));
-            return true;
-        }
-        if (payload[i] == 0x4C && payload[i + 1] == 0x00 && payload[i + 2] == 0x12 &&
-            (payload[i + 3] == 0x19 || payload[i + 3] == 0x02)) return true;
-        if (isAirTagPairing(payload + i, (uint8_t)(len - i))) return true;
-    }
-    return false;
+    return appleTag(payload,len) != AppleTag::NONE;
 }
 
 // Apple's Continuity "Hey Siri" message (furiousMAC/continuity, hey_siri.md):
@@ -1011,35 +989,17 @@ bool isHomePodSiri(const uint8_t* mfg, uint8_t len) {
 }
 
 uint8_t airTagFrame(const uint8_t* payload, uint8_t len, uint8_t* status) {
-    if (!payload || len < 4) return 0;
-    for (uint8_t i = 0; i + 3 < len; i++) {
-        if (payload[i] == 0x4C && payload[i + 1] == 0x00 && payload[i + 2] == 0x12 &&
-            (payload[i + 3] == 0x19 || payload[i + 3] == 0x02)) {
-            if (status) *status = (i + 4 < len) ? payload[i + 4] : 0;
-            return payload[i + 3];
-        }
-        // Not set up with a phone yet: 0x07, with the pairing prefix byte
-        // where the status would be.
-        if (isAirTagPairing(payload + i, (uint8_t)(len - i))) {
-            if (status) *status = payload[i + 4];
-            return 0x07;
-        }
-    }
-    return 0;
+    uint8_t frame;
+    appleTag(payload, len, &frame, status);
+    return frame;
 }
-
-// The offline-finding block's status byte, when the advert has one:
-// 4C 00 12 19 <status> <key...>. 0 when it is not there. Bits 7-6 are the
-// battery and bit 5 is set while the tag has been near its owner's phone
-// lately (the public Find My write-ups call it "maintained"); clear means
-// it has been apart from its owner, which is the state it beeps in and the
-// state worth knowing about. Read off real tags on the bench before the
-// card leans on it harder than a chip.
 uint8_t airTagStatusByte(const uint8_t* payload, uint8_t len) {
-    if (!payload || len < 5) return 0;
-    for (uint8_t i = 0; i + 4 < len; i++)
-        if (payload[i] == 0x4C && payload[i + 1] == 0x00 &&
-            payload[i + 2] == 0x12 && payload[i + 3] == 0x19) return payload[i + 4];
+    // Compatibility accessor for raw status, independently of the verdict.
+    // A status byte (including class 3) alone must never trigger detection.
+    for (unsigned i = 0; payload && i + 6 < len && payload[i]; i += payload[i] + 1u) {
+        const uint8_t* p = payload + i;
+        if (p[0] >= 6 && p[1] == 0xff && p[2] == 0x4c && !p[3] && p[4] == 0x12 && p[5] == 0x19) return p[6];
+    }
     return 0;
 }
 
@@ -1076,6 +1036,11 @@ bool isAxonBwcPayload(const uint8_t* payload, uint8_t len) {
 }
 
 uint8_t fmdnFrameType(const uint8_t* payload, uint8_t len) {
+    // A dual-mode phone also sends Find Hub service data. Inspect all flags
+    // before accepting the frame. A missing flags field remains inconclusive.
+    if (forEachAd(payload, len, [](uint8_t type, const uint8_t* d, uint8_t n) {
+        return type == 1 && n && !(d[0] & 4);
+    })) return 0;
     uint8_t ft = 0;
     forEachAd(payload, len, [&](uint8_t type, const uint8_t* d, uint8_t n) {
         if (type == 0x16 && n >= 3 && d[0] == 0xAA && d[1] == 0xFE && (d[2] == 0x40 || d[2] == 0x41)) {

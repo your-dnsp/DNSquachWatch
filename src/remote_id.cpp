@@ -236,15 +236,20 @@ bool present(const uint8_t *payload, uint8_t len) {
     return false;
 }
 
+// Standard and Parrot vendor elements use a five-byte prefix. Both must
+// still carry a valid, bounded Remote ID message pack after that prefix.
+static bool beaconHeader(const uint8_t* body, size_t n) {
+    return n >= 8 && ((!memcmp(body, "\xFA\x0B\xBC", 3) && body[3] == ODID_APP_CODE) ||
+                      !memcmp(body, "\x90\x3A\xE6", 3));
+}
+
 bool mergeBeacon(const uint8_t *ies, uint16_t len, Info &out, uint32_t now) {
     if (!ies) return false;
     for (uint16_t i = 0; (uint32_t)i + 2u <= len;) {
         const uint8_t id = ies[i], ieLen = ies[i + 1];
         if ((uint32_t)i + 2u + ieLen > len) return false;
         const uint8_t *body = ies + i + 2;
-        // Vendor element: ASD-STAN OUI, application type, counter, then pack.
-        if (id == 221 && ieLen >= 8 && !memcmp(body, "\xFA\x0B\xBC", 3) &&
-            body[3] == ODID_APP_CODE) {
+        if (id == 221 && beaconHeader(body,ieLen)) {
             const uint8_t *pack = body + 5;
             const size_t room = (size_t)ieLen - 5u;
             if ((pack[0] >> 4) != 15 || (pack[0] & 15) > 2 || pack[1] != MSG_SIZE || !pack[2])
@@ -289,7 +294,7 @@ bool wifiPayload(const uint8_t *f, size_t n, const uint8_t *&data, size_t &size)
             if (n - i < 2 || f[i + 1] > n - i - 2)
                 return false;
             const size_t z = f[i + 1];
-            if (f[i] == 221 && z >= 8 && memcmp(f + i + 2, "\xFA\x0B\xBC\x0D", 4) == 0) {
+            if (f[i] == 221 && beaconHeader(f+i+2,z)) {
                 data = f + i + 7;
                 size = z - 5; // OUI+type+counter precede message pack
             }

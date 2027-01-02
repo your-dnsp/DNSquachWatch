@@ -8,6 +8,7 @@
 // space (it was SPIFFS before v1.7.0) must not be mistaken for ours.
 #include "test_util.h"
 #include "blackbox.h"
+#include "field_recap.h"
 #include "clock.h"
 #include <cstring>
 #include <cstdlib>
@@ -172,6 +173,33 @@ int main() {
         for (uint32_t i = 0; i < 32u * 4096u; i++) if (f[i] != 0xFF) { blank = false; break; }
         ck("every byte erased", blank);
     }
+
+    suite("Field Journal 24-hour recap");
+    BlackBox::wipe();
+    FieldRecap day;
+    day.begin(0);
+    ck("no guesses without time",day.status==FieldRecap::Status::NoClock);
+    const uint32_t end = Clock::g_epoch;
+    Clock::g_epoch=end-86400; BlackBox::noteDetection(det(1),false);
+    Clock::g_epoch=end-86399; BlackBox::noteDetection(det(2),false);
+    Clock::g_epoch=0; BlackBox::noteDetection(det(3),false);
+    Clock::g_epoch=end+1; BlackBox::noteDetection(det(4),false);
+    Clock::g_epoch=end;
+    Detection marked=det(5);marked.mac[3]=marked.mac[4]=marked.mac[5]=0xdd;
+    BlackBox::noteDetection(marked,false);
+    Detection wlan=det(6,DetectionType::CAMERA);wlan.channel=1;
+    BlackBox::noteDetection(wlan,false);
+    day.begin(end);
+    BlackBox::noteDetection(det(7),false);
+    ck("large enough for multiple ticks",!day.tick());
+    for(int i=0;i<12 && day.status==FieldRecap::Status::Reading;i++)day.tick();
+    ck("only timed unmarked rows at the captured head",day.status==FieldRecap::Status::Ready && day.counts.total==2 && day.counts.wifi==1);
+    ck("types and newest",day.counts.last==unsigned(DetectionType::CAMERA) && day.counts.byType[unsigned(DetectionType::AIRTAG)]==1);
+    day.begin(end);day.close();
+    ck("cancel stops work",!day.tick()&&!day.open());
+    day.begin(end);
+    for(unsigned i=0;i<2200;i++)BlackBox::noteDetection(det(i+100),false);
+    ck("overwritten history never shown as complete",day.tick() && day.status==FieldRecap::Status::Unavailable && !day.counts.total);
 
     suite("Stable export head while live detections arrive");
     BlackBox::wipe();BlackBox::noteDetection(det(10),false);BlackBox::noteDetection(det(11),false);

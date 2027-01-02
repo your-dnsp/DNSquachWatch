@@ -186,9 +186,10 @@ void radioReport(bool withScan) {
     esp_wifi_set_promiscuous(true);
     esp_wifi_set_channel(ch ? ch : 1, WIFI_SECOND_CHAN_NONE);
 }
+static volatile uint16_t s_intervalReq = 0;
 static volatile uint8_t s_windowReq = 0;   // a WINDOW command waiting for the next restart
 static bool             s_windowPending = false;
-void setScanWindow(uint8_t w) { if (w >= 1 && w <= 100) { s_windowReq = w; s_windowPending = true; } }
+void setScanWindow(uint8_t w) { if (w >= 1 && w <= 100) { s_intervalReq = 0; s_windowReq = w; s_windowPending = true; } }
 static uint8_t s_baseWindow = 75;
 static bool s_scanBoosted = false;
 void setScanWindowBase(uint8_t w) {
@@ -201,7 +202,6 @@ void setScanBoost(bool on) {
     setScanWindow(on ? 99 : s_baseWindow);
 }
 // BENCH: INTERVAL N (ms), with the window in the same message; see scanFlushOnHost.
-static volatile uint16_t s_intervalReq = 0;
 void setScanInterval(uint16_t ms, uint8_t w) {
     if (ms < 20 || ms > 1000 || w < 1 || w > ms) return;
     s_intervalReq = ms; s_windowReq = w; s_windowPending = true;
@@ -358,6 +358,10 @@ class BleScanCallbacks : public NimBLEScanCallbacks {
         // The matched row's own label, for the types that cover several
         // devices -- see where the vendor is written, below.
         const char* label = nullptr;
+        const uint8_t* raw = adv->getPayload().data();
+        const uint8_t rawLen = (uint8_t)adv->getPayload().size();
+        uint8_t appleFrame;
+        const AppleTag apple = appleTag(raw, rawLen, &appleFrame);
         // Manufacturer data
         if (adv->haveManufacturerData()) {
             const auto mfg = advertField(adv, 0xff);
@@ -372,8 +376,7 @@ class BleScanCallbacks : public NimBLEScanCallbacks {
                 // runs against the RAW advert rather than this parsed
                 // field -- see isAirTagPayload().
                 if (det.type == DetectionType::AIRTAG) {
-                    if (!isAirTagPayload(adv->getPayload().data(),
-                                         (uint8_t)adv->getPayload().size())) {
+                    if (apple == AppleTag::NONE) {
                         det.type = DetectionType::UNKNOWN;
                         label    = nullptr;
                         // Apple's company ID is also how an iBeacon announces
@@ -412,12 +415,12 @@ class BleScanCallbacks : public NimBLEScanCallbacks {
         // carries the Find My structure behind another AD structure, or
         // in a scan response, reaches the detector only through here.
         if (det.type == DetectionType::UNKNOWN &&
-            isAirTagPayload(adv->getPayload().data(), (uint8_t)adv->getPayload().size())) {
+            apple != AppleTag::NONE) {
             det.type = DetectionType::AIRTAG;
         }
 
         if (det.type == DetectionType::AIRTAG && (det.mac[0] & 0xC0) != 0xC0 &&
-            !isAirTagPairingPayload(adv->getPayload().data(), (uint8_t)adv->getPayload().size())) {
+            apple != AppleTag::NOT_SET_UP) {
             det.type = DetectionType::UNKNOWN;
             det.signature = 0;
             label = nullptr;
@@ -432,8 +435,6 @@ class BleScanCallbacks : public NimBLEScanCallbacks {
         }
         // Axon's body-cam tag, "BWCDEVICE": the strongest Axon signature there
         // is, and independent of the address, which Axon randomises.
-        const uint8_t* raw = adv->getPayload().data();
-        const uint8_t rawLen = (uint8_t)adv->getPayload().size();
         if (det.type == DetectionType::UNKNOWN && isAxonBwcPayload(raw, rawLen)) {
             det.type = DetectionType::AXON;
             label    = "Axon-BWC";
@@ -549,10 +550,10 @@ class BleScanCallbacks : public NimBLEScanCallbacks {
         }
         // Set vendor label based on the matched table entry.
         if (det.type == DetectionType::AIRTAG) {
-            det.vendor = "Apple";
-            uint8_t ownerStatus=0;
-            const uint8_t ownerFrame=airTagFrame(adv->getPayload().data(),(uint8_t)adv->getPayload().size(),&ownerStatus);
-            det.owner=ownerFrame==0x02 ? OWNER_WITH : ownerFrame==0x19 ? OWNER_AWAY : OWNER_UNKNOWN;
+            det.vendor = apple == AppleTag::FIND_MY ? "Find My" : "Apple";
+            if (apple == AppleTag::NOT_SET_UP && !det.name[0])
+                snprintf(det.name, sizeof det.name, "Not set up");
+            det.owner=appleFrame==0x02 ? OWNER_WITH : appleFrame==0x19 ? OWNER_AWAY : OWNER_UNKNOWN;
         } else if (det.type == DetectionType::DRONE) {
             det.vendor = "DroneID";
         } else if (det.type == DetectionType::META) {
@@ -679,7 +680,13 @@ bool DetectionEngine::init() {
         cfg.ampdu_rx_enable    = 0;
         cfg.ampdu_tx_enable    = 0;
         cfg.amsdu_tx_enable    = 0;
+#if defined(SENSE_CYD_APP)
+        // Allow the existing, explicit Human Sensing session to start CSI.
+        // The driver still receives no CSI callbacks outside that session.
+        cfg.csi_enable         = 1;
+#else
         cfg.csi_enable         = 0;
+#endif
         cfg.mgmt_sbuf_num      = 6;    // the floor
         cfg.nvs_enable         = 0;
         const esp_err_t rc = esp_wifi_init(&cfg);
@@ -838,7 +845,7 @@ bool DetectionEngine::init() {
     // comes once the rate of adverts says the room can afford it -- see
     // scanModeTick() below.
     scan->setActiveScan(false);
-    scan->setInterval(100);
+    scan->setInterval(ScanProfile::TURN_MS);
     // The Bluetooth scan and the WiFi sniffer share one radio, and the scan
     // window is the share. Measured on the bench 2026-09-15, four minutes each
     // at the same spot: window 99 gave 44 WiFi frames and 2641 adverts, 75 gave
@@ -846,7 +853,7 @@ bool DetectionEngine::init() {
     // the sniffer was deaf -- one frame a second in a house with a router
     // beaconing ten times a second -- and 75 buys it twenty times that for a
     // dip in adverts inside run-to-run noise. 50 costs half the adverts.
-    scan->setWindow(ScanProfile::bleShare());
+    scan->setWindow(ScanProfile::windowMs(ScanProfile::bleShare()));
     scan->setDuplicateFilter(false);
     // How long an active scan waits for a device's reply before reporting
     // it as it is and letting its record go. The library's default is the
@@ -1262,8 +1269,14 @@ static void scanFlushOnHost(struct ble_npl_event*) {
     // a start, which is why the decision is carried in here.
     const uint32_t nowMs = millis();
     (void)nowMs;
-    if (s_intervalReq) { scan->setInterval(s_intervalReq); s_intervalReq = 0; }
-    if (s_windowReq) { scan->setWindow(s_windowReq); s_windowReq = 0; }
+    if (s_windowReq) {
+        // INTERVAL takes two absolute ms values. WINDOW and profiles take %.
+        const uint16_t interval = s_intervalReq;
+        const uint8_t window = s_windowReq;
+        scan->setInterval(interval ? interval : ScanProfile::TURN_MS);
+        scan->setWindow(interval ? window : ScanProfile::windowMs(window));
+        s_intervalReq = s_windowReq = 0;
+    }
     const bool passive = s_wantPassive;
     if (passive != s_passiveNow) { scan->setActiveScan(!passive); s_passiveNow = passive; }
     scan->start(0, false, true);

@@ -57,6 +57,12 @@ int main() {
     auto b = beacon();
     const uint8_t *body;
     size_t len;
+    auto parrot=b;
+    memcpy(parrot.data()+38,"\x90\x3a\xe6\x00",4);
+    ck("Parrot envelope with valid payload",RemoteId::wifiPayload(parrot.data(),parrot.size(),body,len));
+    parrot[43]=0;
+    ck("Parrot prefix alone cannot identify a Remote ID message",!RemoteId::wifiPayload(parrot.data(),parrot.size(),body,len));
+    for (size_t n=36;n<46;n++) ck("short vendor element rejected",!RemoteId::wifiPayload(parrot.data(),n,body,len));
     ck("beacon accepted", RemoteId::wifiPayload(b.data(), b.size(), body, len));
     RemoteId::Info r;
     ck("pack decoded", RemoteId::mergePack(body, len, r, 100) && r.haveBasic);

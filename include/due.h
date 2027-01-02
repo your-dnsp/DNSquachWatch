@@ -11,4 +11,9 @@ namespace Schedule {
 inline bool pending(uint32_t now, uint32_t at) { return at && at != now && at - now <= 86400000UL; }
 inline bool due(uint32_t now, uint32_t at)     { return !pending(now, at); }
 
+// Entering a new screen can set its timestamp after this loop sampled now.
+// A slightly newer timestamp must not look like 49 days of elapsed time.
+inline bool expired(uint32_t now, uint32_t start, uint32_t duration) {
+    return int32_t(now - start) > int32_t(duration);
+}
 } // namespace Schedule

@@ -1,5 +1,10 @@
 #include "paint.h"
 #include "ui_care.h"
+#include "ui_scratch.h"
+#include "clock.h"
+#if defined(ARDUINO_ARCH_ESP32)
+#include <nvs.h>
+#endif
 #include "care.h"
 #include "language.h"
 #include "theme.h"
@@ -22,6 +27,9 @@
 namespace CareUI {
 static Page current=Page::BACKUP;static uint8_t step=0;static bool dirty=true,confirm=false;static uint32_t drawnAt=0;
 static char notice[72]{};
+static FieldRecap* recap=nullptr;
+static bool settingsLow;
+static uint8_t recapType;
 static uint8_t textPage=0,textPages=1;static int textBottom=88;
 static bool backupPending=false, pendingRendered=false;
 static uint32_t wifiStart,bleStart;
@@ -37,7 +45,8 @@ static bool recoveryBusy(){return Backup::busy()||BackupMaintenance::busy()||!Re
 static uint8_t sdConfirm=0;static uint8_t maintenanceConfirm=0;
 bool working(){return backupPending||Backup::busy()||ReadableLogs::busy()||BackupMaintenance::busy();}
 void runPending(bool visible,uint32_t now,DetectionEngine& eng){
- if(!visible){backupPending=false;sdAction=0;sdRendered=false;return;}
+ if(!visible){backupPending=false;sdAction=0;sdRendered=false;recap=nullptr;return;}
+ if(recap && recap->tick())dirty=true;
  if(sdAction&&sdRendered){
   const uint8_t action=sdAction;sdAction=0;sdRendered=false;
   if(current==Page::BOARD)cardTest="busy";
@@ -67,6 +76,13 @@ void drawBackupProgress(TFT_eSPI& t,unsigned percent,const char* phase,uint32_t 
 }
 
 void open(Page p){
+ recap=nullptr;
+#if defined(ARDUINO_ARCH_ESP32)
+ if(p==Page::HEALTH) {
+  nvs_stats_t stats{};
+  settingsLow=nvs_get_stats(nullptr,&stats)==ESP_OK && Care::settingsTight(stats.total_entries,stats.used_entries);
+ }
+#endif
  if(p==Page::BOARD){
   wifiStart=wifiFramesSeen();bleStart=advertsSeen();touches=0;
   lightMin=UINT16_MAX;lightMax=0;cardTest="untested";
@@ -106,6 +122,29 @@ static void drawBook(TFT_eSPI& t,DetectionEngine& eng,char* b,size_t cap){
  const int w=t.width(),h=t.height();
  auto line=[&](int y,const char* s){Lang::draw(t,s,10,y,w-20,20,Theme::WHITE,false,true);};
  const char* right="NEXT";
+ if (current==Page::FIELD_NOTES && recap) {
+  line(41,"Last 24 hours");
+  const auto& v=recap->counts;
+  if (recap->status==FieldRecap::Status::NoClock) {
+   line(72,"Set the clock to use recap");
+   line(98,"Boot totals still available");
+  } else if (recap->status==FieldRecap::Status::Unavailable) {
+   line(84,"History unavailable. Retry.");
+  } else if (recap->status==FieldRecap::Status::Reading) {
+   line(84,"Reading saved history...");
+  } else {
+   snprintf(b,cap,"Saved events %lu",(unsigned long)v.total);line(62,b);
+   if(v.total){
+    const unsigned i=recapType?recapType:v.top;
+    snprintf(b,cap,"%s %s  %lu",recapType?"Type":"Top",detectionTypeName(DetectionType(i)),(unsigned long)v.byType[i]);line(83,b);
+    snprintf(b,cap,"WiFi %lu   Other %lu",(unsigned long)v.wifi,(unsigned long)(v.total-v.wifi));line(104,b);
+    Lang::button(t,8,h-84,w-16,34,v.next(recapType)?"NEXT TYPE":"SUMMARY");
+   }
+   line(125,"Unmarked, timed rows only");
+  }
+  footer(t,"REFRESH");
+  return;
+ }
  if(current==Page::BOARD){
   if(!step){
    for(int i=0;i<4;++i)
@@ -145,6 +184,7 @@ static void drawBook(TFT_eSPI& t,DetectionEngine& eng,char* b,size_t cap){
    if(!lab&&v.total)line(125,v.total<3?"Fresh tracks":v.total<10?"Forest chorus":"Cryptid convention");
    if(v.total&&(lab||step!=FieldBook::types))Lang::button(t,8,h-84,w-16,34,step==FieldBook::types?"SUMMARY":v.next(step)?"NEXT TYPE":lab?"RADIOS":"SUMMARY");
   }else line(98,lab?"Use marked test profiles":"Quiet in the woods");
+  if(!lab && step==FieldBook::types) Lang::button(t,8,h-84,w-16,34,"24 HOURS");
   if(lab)right=book.running?"STOP":"NEW RUN";
   else right=step==FieldBook::types?"SUMMARY":"RADIOS";
  }
@@ -174,7 +214,7 @@ void draw(TFT_eSPI& t,uint32_t now,DetectionEngine& eng){
   Lang::button(t,8,h-84,w-16,36,Care::giftArmed()?"GIFT SETUP ARMED - CANCEL":"ARM NEXT-BOOT GIFT SETUP");
  }else if(current==Page::WELCOME)prose(t,"A little radio curiosity, from DNSP. Start with the walkthrough and explore at your own pace. Radio clues are possibilities, not proof. May your loot be silly and your explanations clear!");
  else if(current==Page::REPORT){auto s=Research::stats();snprintf(b,sizeof b,"Last session: %lu; %s. Saved %lu; omitted %lu; errors %lu. A readable, identifier-free report is saved when a session finishes. Source JSONL/CSV contains evidence; raw mode can include private data. %s",(unsigned long)s.session,s.active?"RECORDING":!Research::settled()?"SAVING - KEEP POWER ON":"finished",(unsigned long)s.saved,(unsigned long)s.dropped,(unsigned long)s.errors,notice);prose(t,b);}
- else if(current==Page::HEALTH){auto v=Care::health();snprintf(b,sizeof b,"%s Uptime %lus; loops %lu. 1s samples: min heap %lu bytes, min block %lu. Longest loop gap %lums; gaps over 250ms: %lu. %s This is a measurement log, not a hardware pass. Use the endurance checklist.",notice,(unsigned long)(now/1000),(unsigned long)v.loops,(unsigned long)v.minHeap,(unsigned long)v.minBlock,(unsigned long)v.maxGap,(unsigned long)v.over250,Care::bootReady(now)?"30-second boot check reached.":"Boot check pending.");prose(t,b);}
+ else if(current==Page::HEALTH){auto v=Care::health();snprintf(b,sizeof b,"%s%s Uptime %lus; loops %lu. 1s samples: min heap %lu bytes, min block %lu. Longest loop gap %lums; gaps over 250ms: %lu. %s This is a measurement log, not a hardware pass. Use the endurance checklist.",settingsLow?"Settings space low. Some changes may not save. Back up now. ":"",notice,(unsigned long)(now/1000),(unsigned long)v.loops,(unsigned long)v.minHeap,(unsigned long)v.minBlock,(unsigned long)v.maxGap,(unsigned long)v.over250,Care::bootReady(now)?"30-second boot check reached.":"Boot check pending.");prose(t,b);}
  else if(current==Page::SD_RECOVERY){
   if(sdAction){prose(t,"Working on the card. Please wait; do not remove power.",142);sdRendered=true;}
   else if(sdConfirm){snprintf(b,sizeof b,"FORMAT ERASES THE ENTIRE MICROSD: backups, exports and unrelated files. This cannot be undone. Confirmation step %u of 4.",(unsigned)sdConfirm);prose(t,b,132);Lang::button(t,8,h-126,w-16,36,sdConfirm==1?"STEP 1 - TAP 3":sdConfirm==2?"STEP 2 - TAP 2":sdConfirm==3?"STEP 3 - TAP 1":"FORMAT NOW");Lang::button(t,8,h-84,w-16,36,"CANCEL FORMAT");}
@@ -192,6 +232,14 @@ void draw(TFT_eSPI& t,uint32_t now,DetectionEngine& eng){
 SettingsRow tap(int x,int y,int w,int h,uint32_t now,DetectionEngine& eng){
  if(x<8||x>=w-8||y<40)return SettingsRow::NONE;dirty=true;
  if(current>=Page::LAB){
+  if(current==Page::FIELD_NOTES && recap){
+   if(y>=h-40){
+    if(x<w/2) recap=nullptr;
+    else {recapType=0;recap=UiScratch::startRecap();recap->begin(Clock::trusted()?Clock::nowEpoch():0);}
+   } else if(y>=h-84&&y<h-50&&recap->status==FieldRecap::Status::Ready)
+    recapType=recap->counts.next(recapType);
+   return SettingsRow::NONE;
+  }
   if(y>=h-40){
    if(x<w/2){sdAction=0;return SettingsRow::BACK;}
    if(current==Page::BOARD){if(!sdAction)step^=1;}
@@ -204,6 +252,10 @@ SettingsRow tap(int x,int y,int w,int h,uint32_t now,DetectionEngine& eng){
     if(unsigned(x-padX(i,w))<46 && unsigned(y-padY(i,h))<40)touches|=1<<i;
   }else if(y>=h-84&&y<h-50){
    if(current==Page::BOARD){sdAction=2;sdRendered=false;}
+   else if(current==Page::FIELD_NOTES && step==FieldBook::types){
+    recapType=0;
+    recap=UiScratch::startRecap();recap->begin(Clock::trusted()?Clock::nowEpoch():0);
+   }
    else{
     const auto& tally=current==Page::LAB?eng.book.lab:eng.book.journal;
     if(tally.total){

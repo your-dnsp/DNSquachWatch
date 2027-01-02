@@ -41,7 +41,7 @@ Additional layout and display-configuration checks are available in `test/flash_
 
 ## Content and signing
 
-Keep supplied `DNSP Content/v1.5` and `DNSP Content/v1.11` files on microSD as described in the installation guide. The printable guide source is `docs/user/DNSQUACHWATCH INSTALLATION.txt`; `tools/pack_installation_guide.py` retains its historical packing utility. Signed update manifests live in `ota/`; private signing keys must never be committed. Published kits and their checksums are kept intact during repository documentation cleanup.
+Use the complete `DNSP Content/v2.0/` folder, including `packs/`. See the [installation guide](user/INSTALLATION.md). The printable guide source is `docs/user/DNSQUACHWATCH INSTALLATION.txt`. Signed update manifests live in `ota/`. Keep signing keys outside the repository. Published kits and their checksums are kept intact during repository documentation cleanup.
 
 ## Classic ESP32 size optimizations
 

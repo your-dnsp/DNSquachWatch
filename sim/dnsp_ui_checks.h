@@ -23,6 +23,7 @@
 #include "ui_detfilter.h"
 #include "ui_breakout.h"
 #include "ui_care.h"
+#include "blackbox.h"
 #include "care.h"
 #include "field_tools.h"
 #include "drone_watch.h"
@@ -117,6 +118,16 @@ static int runDnspUiChecks() {
             tap(35,h-66);
             shot("journal");
             ck("continue behind journal",engine.book.lab.total==2&&engine.book.journal.total==1);
+            BlackBox::noteDetection(d,false);
+            tap(w-30,h-21);shot("journal-radios");
+            tap(35,h-66);shot("recap-loading");
+            for(int i=0;i<8;i++) CareUI::runPending(true,millis(),engine);
+            shot("recap");
+            tap(35,h-66);shot("recap-type");
+            tap(w-30,h-21); // Refresh, then Back while still reading.
+            ck("recap returns to journal radios",tap(25,h-21)==SettingsRow::NONE);
+            ck("journal back after recap",tap(25,h-21)==SettingsRow::BACK);
+            ck("recap leaves live counters alone",engine.book.lab.total==2 && engine.book.journal.total==1);
             CareUI::open(CareUI::Page::LAB);
             tap(w-30,h-21);
             ck("stopped run retained",!engine.book.running&&engine.book.lab.total==2);

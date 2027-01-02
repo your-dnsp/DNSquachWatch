@@ -83,15 +83,10 @@ DetectionType lookupMfgId(uint16_t mfgId);
 const char* uuidName(uint16_t uuid16);
 const char* mfgIdName(uint16_t mfgId);
 
-// AirTag check, run against the RAW advertisement bytes rather than
-// NimBLE's parsed manufacturer-data field -- pass adv->getPayload() and
-// adv->getPayloadLength(). Scanning the raw advert also catches tags
-// whose Find My structure sits behind other AD structures, or arrives
-// in a scan response, where the parsed field alone would miss it.
-//
-// See the implementation for exactly which byte patterns match and what
-// that costs; the short version is that this deliberately trades some
-// precision for actually catching a tag that has just been powered on.
+// Apple company ID or length alone cannot identify a tracker. The stored
+// detection type stays stable, with the more specific device class in vendor.
+enum class AppleTag : uint8_t { NONE, AIRTAG, FIND_MY, NOT_SET_UP };
+AppleTag appleTag(const uint8_t* data, uint8_t len, uint8_t* frame=nullptr, uint8_t* status=nullptr);
 bool isAirTagPayload(const uint8_t* payload, uint8_t len);
 // A HomePod's "Hey Siri" block: Apple's Continuity type 0x08, seven bytes,
 // whose device class is 0x0007. `mfg` starts at the company ID (4C 00).

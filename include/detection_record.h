@@ -22,6 +22,8 @@ inline bool mergeObservation(Detection& row, const Detection& seen, uint32_t now
     } else if (!row.vendor) row.vendor = seen.vendor;
     const uint8_t at = (uint8_t)(now >> 11);
     if (row.prevAt != at) { row.prevRssi = row.rssi; row.prevAt = at; }
+    // Do not compare signal readings across separate visits.
+    if (returning) row.sparkHead = row.sparkCount = 0;
     Trail::noteSighting(row, seen.rssi, now);
     Trail::noteOwner(row, seen.owner, now);
     row.rssi = seen.rssi;

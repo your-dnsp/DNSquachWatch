@@ -107,12 +107,34 @@ int main() {
     Trail::noteSighting(same, -60, 200000); Trail::noteSighting(same, -59, 200500);
     ck("two readings in one second are one sample", same.sparkCount == 1);
 
+    ck("bin holds the strongest reading", Trail::sparkAt(same,0)==-59);
+    const int8_t stable[]={-56,-54,-72,-55,-54,-54,-53,-52,-63};
+    const int8_t close[]={-24,-28,-24,-34,-34,-34,-34,-34,-34};
+    const int8_t away[]={-79,-81,-75,-47,-50,-53,-51,-70,-52};
+    ck("stationary with outliers",Steady::moving(stable,9)==0);
+    ck("close-range fluctuations",Steady::moving(close,9)==0);
+    ck("too soon to infer movement",Steady::moving(away,5)==0);
+    ck("sustained weakening",Steady::moving(away,9)==-1);
     suite("A fourth stop drops the oldest");
     Detection four; memset(&four, 0, sizeof four);
     Places::reset(); now = 60000;
     for (int i = 0; i < 4; i++) { Places::forceNew(now); Trail::noteSighting(four, -60, now); now += 6 * 60000; }
     ck("three kept", four.stops == 3);
     ck("they are places 2, 3, 4", four.stopPlace[0] == 2 && four.stopPlace[2] == 4);
+
+    suite("Find My device classes and manufacturer boundaries");
+    const uint8_t phone[] = {0x1e,0xff,0x4c,0,0x12,0x19,0x00};
+    const uint8_t loose[] = {0x1e,0xff,0x4c,0,0x10,0x19,0x10};
+    const uint8_t embedded[] = {6,0x09,0x4c,0,0x12,2,0x10};
+    const uint8_t audio[] = {8,0xff,0x4c,0,0x12,2,0x20,0,7};
+    const uint8_t thirdParty[] = {2,1,6,7,0xff,0x4c,0,0x12,2,0x20,0};
+    ck("phone status never triggers a tag", !isAirTagPayload(phone,sizeof phone));
+    ck("Apple block size is not a match", !isAirTagPayload(loose,sizeof loose));
+    ck("ignore tag bytes in unrelated fields", !isAirTagPayload(embedded,sizeof embedded));
+    ck("headphones are not a tracker", !isAirTagPayload(audio,sizeof audio));
+    ck("Find My accessories still count", isAirTagPayload(thirdParty,sizeof thirdParty));
+    ck("Find My accessory kept distinct", appleTag(thirdParty,sizeof thirdParty)==AppleTag::FIND_MY);
+    for (uint8_t n=0;n<10;n++) ck("need the class byte", appleTag(thirdParty,n)==AppleTag::NONE);
 
     suite("AirPods are not AirTags");
     static const uint8_t AIRPODS[] = { 0x1E, 0xFF, 0x4C, 0x00, 0x07, 0x19, 0x01, 0x0E, 0x20, 0x2B, 0xB8, 0x8F, 0x00, 0x00, 0x00, 0x00 };
@@ -121,6 +143,7 @@ int main() {
     ck("proximity pairing is not a tag", !isAirTagPayload(AIRPODS, sizeof AIRPODS));
     ck("offline finding is", isAirTagPayload(AIRTAG, sizeof AIRTAG));
     ck("status byte read", airTagStatusByte(AIRTAG, sizeof AIRTAG) == 0x10);
+    ck("reserved device class does not identify a tag", !isAirTagPayload(AIRTAG_WITH,sizeof AIRTAG_WITH));
     ck("maintained bit", (airTagStatusByte(AIRTAG_WITH, sizeof AIRTAG_WITH) & 0x20) != 0);
     ck("no block, no byte", airTagStatusByte(AIRPODS, sizeof AIRPODS) == 0);
     static const uint8_t NEARBY[] = { 0x02, 0x01, 0x1A, 0x07, 0xFF, 0x4C, 0x00, 0x12, 0x02, 0x10, 0x07 };

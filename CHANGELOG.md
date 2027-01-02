@@ -1,5 +1,11 @@
 # DNSquachWatch changelog
 
+## v2.4.0
+
+- Review saved events across restarts in **Field Journal → Radios → 24 Hours**.
+- Filter more phone and headphone signals from tracker alerts, steady the signal arrows and recognize Parrot Remote ID beacons.
+- Warn when settings space runs low. Fix alert timing, Human Sensing setup, update cancellation and shiny encounters.
+
 ## v2.3.0
 
 - Set Text Speed independently of Alert Length. Desk keeps time across screens, and Terminal Mode keeps the menu accessible.

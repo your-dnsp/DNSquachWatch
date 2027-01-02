@@ -1,8 +1,18 @@
 #include "focus_timer.h"
 #include "due.h"
 #include "test_util.h"
-
+#include <cstdlib>
+#include "scan_profile.h"
 int main() {
+    suite("Short timers and radio shares");
+    ck("fresh alert opened during frame", !Schedule::expired(700,705,5000));
+    ck("full display interval", !Schedule::expired(5705,705,5000) && Schedule::expired(5706,705,5000));
+    ck("timer after millis rollover", !Schedule::expired(4,UINT32_MAX-2,7) && Schedule::expired(5,UINT32_MAX-2,7));
+    ck("Wi-Fi coexistence",ScanProfile::TURN_MS==85 && ScanProfile::windowMs(75)==64 && ScanProfile::windowMs(99)==84);
+    for (unsigned p=1; p<=100; ++p) {
+        const int window = ScanProfile::windowMs(p);
+        if (window<1 || window>85 || abs(100*window-85*int(p))>50) ck("BLE percentages in range",false);
+    }
     suite("Focus and break timing");
     ck("unset timestamp", Schedule::due(97, 0));
     ck("event pending across rollover", Schedule::pending(UINT32_MAX - 3, 12));

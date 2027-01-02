@@ -173,6 +173,10 @@ int main() {
         ck("...but not a part of it", !isAxonBwcPayload(no, sizeof no));
     }
     {
+        const uint8_t dual[] = {2,1,2,5,0x16,0xaa,0xfe,0x40,0};
+        const uint8_t lateFlags[] = {5,0x16,0xaa,0xfe,0x41,0,2,1,2};
+        ck("dual-mode Android flags",!isFmdnPayload(dual,sizeof dual));
+        ck("dual-mode flags after service",!isFmdnPayload(lateFlags,sizeof lateFlags));
         // Find Hub: flags, then service data AA FE 40 and an EID.
         const uint8_t fmdn[] = { 0x02, 0x01, 0x06, 0x06, 0x16, 0xAA, 0xFE, 0x40, 0x11, 0x22 };
         ck("a Find Hub tag (frame 0x40) is one", isFmdnPayload(fmdn, sizeof fmdn));

@@ -1,3 +1,4 @@
+#include "trail.h"
 #include "paint.h"
 #include "simulation.h"
 // SquachWatch-CYD — log screen implementation
@@ -454,15 +455,11 @@ void uiLogTick(TFT_eSPI& t, uint32_t now, const DetectionEngine& eng, int scroll
         t.setTextColor(kept ? dim : Theme::CYAN, Theme::BG);
         t.setCursor(116, y + detailY);
         t.printf("%ddBm", d->rssi);
-        // Closer or further since a couple of seconds ago, for a row that is
-        // actually here: green up for nearer, red down for further, nothing
-        // for the few dB of wobble a still device makes. The same arrow, and
-        // the same deadband, as the raw scan's NEARBY list.
         if (!kept && d->active) {
-            const int delta = (int)d->rssi - (int)d->prevRssi;
+            const int8_t direction = Trail::trend(*d);
             const int ax = 116 + t.textWidth("-100dBm") + 3, ay = y + detailY;
-            if (delta >= 4)       t.fillTriangle(ax, ay + 6, ax + 6, ay + 6, ax + 3, ay, Theme::GREEN);
-            else if (delta <= -4) t.fillTriangle(ax, ay, ax + 6, ay, ax + 3, ay + 6, Theme::RED);
+            if (direction > 0)       t.fillTriangle(ax, ay + 6, ax + 6, ay + 6, ax + 3, ay, Theme::GREEN);
+            else if (direction < 0) t.fillTriangle(ax, ay, ax + 6, ay, ax + 3, ay + 6, Theme::RED);
         }
 
         // Hits

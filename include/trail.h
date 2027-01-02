@@ -12,6 +12,7 @@
 #include <stdint.h>
 #include "state.h"
 #include "places.h"
+#include "steady.h"
 
 namespace Trail {
 
@@ -23,6 +24,11 @@ inline void noteSighting(Detection& d, int8_t rssi, uint32_t nowMs) {
         d.sparkHead = (uint8_t)((d.sparkHead + 1) % Detection::SPARK_N);
         if (d.sparkCount < Detection::SPARK_N) d.sparkCount++;
         d.sparkAt = at;
+    } else {
+        // Keep the peak of this four-second bin. A single weak channel
+        // should not turn a stationary device into a moving one.
+        auto& peak = d.spark[(d.sparkHead + Detection::SPARK_N - 1) % Detection::SPARK_N];
+        if (rssi > peak) peak = rssi;
     }
     const uint8_t  place  = Places::current();
     const uint16_t nowMin = (uint16_t)(nowMs / 60000u);
@@ -87,15 +93,11 @@ inline bool following(const Detection& d) {
     return d.stops >= FOLLOW_STOPS && spanMin(d) >= FOLLOW_MIN && atEveryStop(d);
 }
 
-// Closer, further or holding, from the last minute's readings: the newest
-// against the mean of the three before it, with a 3 dB dead band.
+// The log and alert card share the same estimate and the existing ring.
 inline int8_t trend(const Detection& d) {
-    if (d.sparkCount < 4) return 0;
-    const int now = sparkAt(d, 0);
-    const int before = (sparkAt(d, 1) + sparkAt(d, 2) + sparkAt(d, 3)) / 3;
-    if (now >= before + 3) return 1;
-    if (now <= before - 3) return -1;
-    return 0;
+    int8_t v[Steady::N];
+    const uint8_t n = d.sparkCount < Steady::N ? d.sparkCount : Steady::N;
+    for (uint8_t i = 0; i < n; i++) v[i] = sparkAt(d, i);
+    return Steady::moving(v, n);
 }
-
 }  // namespace Trail

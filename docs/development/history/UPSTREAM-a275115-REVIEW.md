@@ -1,0 +1,37 @@
+# DNSquachWatch v2.4.0 integration review
+
+## Scope and recovery
+
+- The clean local v2.3.0 tree and GitHub master matched [e7a9572](https://github.com/your-dnsp/DNSquachWatch/commit/e7a9572ebfef787886c0ea0c2613109a56a81cac). The older v2.2.2 worktree remains separate. No staged changes, unfinished merges or submodules in the starting tree. Ignored files were generated builds, test outputs and installed dependencies. The pinned touch dependency checkout was clean.
+- [SquachWatch v1.56.0](https://github.com/skizzophrenic/SquachWatch-CYD/releases/tag/v1.56.0) at `d5179a1d687151c5efeec63547b54021617c265d` was still the latest tag. DNSP had already selected later fixes through `511aa2296ab43d5769bd9c8f2d5e98972d075728`. The [new review](https://github.com/skizzophrenic/SquachWatch-CYD/compare/511aa2296ab43d5769bd9c8f2d5e98972d075728...a275115bab4894a6f882dc8619d979b42dcfe8d0) ends at `a275115bab4894a6f882dc8619d979b42dcfe8d0`. No intervening release. The range contains 129 first-parent commits, 884 reachable commits including merged histories, and 328 changed paths.
+- The available Git histories give a common ancestor of `905bc864014a78111d96b06e2ba76465bc96f3b3`. The local upstream history is shallow. A three-way comparison against the previous reviewed upstream snapshot exposed 247 overlapping paths. Selected ports on branch `dnsp-v240` keep prior exclusions explicit. This does not mark every upstream commit merged.
+- The new Field Journal view warrants a DNSP minor increment. Only the classic 2.8-inch ST7789-80MHz CYD is built. The release manifest records the exact source input digest and both upstream identities. The application SHA-256 is **1c8096f51af1ce0ad4ca6b4d5a1aa4f1e63c8cb0e4fa451fc0c45f9982b72b1e**.
+- To recover the previous source in a fresh directory run `git worktree add --detach ../dnsp-230-recovery e7a9572ebfef787886c0ea0c2613109a56a81cac`. The previous USB kit remains under `firmware/v2.3.0/`. The signed OTA image matches the USB application. No device migration or card rewrite is required. Back up important data separately before testing. Reflashing cannot restore lost logs.
+
+## Upstream decisions
+
+| Changes | Decision and limits |
+|---|---|
+| 40214a7, eba3813 | Adapt Apple class checks and Android dual-mode flags. Keep existing address and pairing rules, separate iBeacon and HomePod matches, evidence fields and stored type IDs. Check manufacturer boundaries. |
+| 918f945, 29fca3d, a275115 | Use an 85 ms turn with the saved BLE percentage. Bench interval commands keep millisecond units. Reuse the signal ring for peak bins and median trends in Log and alert cards. DNSP already measures Wi-Fi data transmitters only. Guard the first alert frame and timeouts against a newer start time. Keep Watch and Hunt controls. |
+| d1267d4, 0786640, 162e491 | Accept Parrot's vendor header with validated Remote ID messages. DNSP already handles Wi-Fi NAN and legacy BLE. Bluetooth 5 long range requires different hardware. |
+| 2d08d7c, c7c08f7, 37ea1c0 | Adapt the last 24 hours to Field Journal → Radios → 24 Hours. On-demand read of a stable snapshot in small batches. No new timer, persistent store, inferred positions, scheduled popup or alert takeover. Timed unmarked events only. Retention, clearing and a missing clock limit coverage. |
+| e1704d4 | Preserve a rolled guest's turn, make shiny encounters easier to see and keep the usual companion assets, unlocks and motion controls. |
+| 79021b3, 6cfdfef, 4064802 | Add a read-only low-space warning to Device Health. No namespace deletion. Keep DNSP's 1 MHz card setup, explicit Test Card, session IDs, retry limits, coordinated backup and Safe Shutdown. Avoid automatic boot writes and a smaller queue. |
+| 4cd01d1, 46a221c, 3eb8a81 | Recover the banded canvas on exit from updates, including a second allocation strategy. Enable the radio capability required by the existing opt-in Human Sensing session. DNSP already has 16 dynamic receive buffers. S3 download behavior and upstream color modes differ. |
+| 8ea0c3a, 326333a, f221e75, c83b3e0 | Retain DNSP's pinned linker layout, numeric helpers, optimized renderer, half-screen storage and unchanged-row skipping. Defer new tile transfer and linker changes until non-regression can be measured on hardware. |
+| UI, clock, Watch, messages, keyboard, media and games | Retain accessible menus, lock handling, user tags and keyboard paths. Defer broader UI replacement, 12/24-hour unification, Watch List and new scenes. Previous deferrals of Spectrum, Serious Mode, Newsroom, Theater and active interactions remain. |
+| Other boards, LoRa, GPS, WiGLE, log sharing and flash tools | Exclude unsupported hardware and services. Keep offline Field Desk and user-initiated redacted submissions. No new network log server, automatic uploads, foreign update routing or spare-slot artwork. |
+| Update and security review | Preserve explicit update checks, board-bound signatures, rollback, two app slots, PIN and duress. Upstream security screen changes were presentational. The new update reminder, Bluetooth 5 transport and updater partition assumptions do not apply. Defer additional rogue access point heuristics for separate evidence and false-positive review. No new protection against that behavior is claimed. |
+
+## Preservation and validation
+
+| Area | Evidence and remaining limits |
+|---|---|
+| Build, version and budget | Local PlatformIO Core 6.2.0 (CI pins 6.1.18), Espressif32 6.5.0, Arduino 2.0.14, Xtensa GCC 8.4.0, cyd-fast. Image 1,931,152 bytes against 1,966,080, leaving 34,928 per slot. v2.3.0 left 37,056. Static RAM 124,240 vs 124,232. No reduction in log or alert capacity. Version marker, boot text, version screen, partition table, checksums, installer dry run and archive verified. |
+| Saved state, security and storage | Baseline and release native tests passed. The release ran 81 host programs and 19 additional workflow, content and Field Desk checks. PIN save failures, duress, backups, recovery, redaction and signed contract fixtures passed. Storage, legacy records, privacy controls, update endpoints and v2.0 microSD files retained. No live upgrade tested. |
+| Receiver, reports and user controls | Added phone, audio, manufacturer boundary, beacon, jitter, timing, storage pressure and recap tests. Existing Ignore, simulation suffix, mixed incidents, labels and location recall tests retained. Address and undefined-behavior sanitizers passed for places, signatures, detection, Remote ID, field, timers, scratch storage and BlackBox. RF behavior and signal accuracy need hardware. |
+| Navigation and rendering | 13 main simulator suites passed before and after. Candidate also passed band composition and both duress scenarios. 80 comparisons each with and without card artwork matched the baseline. New recap screens inspected in both orientations. Separate scene changes and real touch timing need a device. |
+| Static analysis | Baseline and final target compilation commands checked across 142 project C++ units using Xtensa GCC 8.4.0 with `-fsyntax-only -Wall -Wextra -Wformat=2 -Wshadow -Wcast-align -Wuninitialized -Wnull-dereference -Warray-bounds=2`. Both had 186 diagnostic occurrences, 73 distinct after line normalization. No new warnings or errors. Existing warnings include library touch configuration, indentation, casts and shadowing. Compiler analysis does not exercise heap fragmentation, task timing, radio hardware or card I/O. |
+
+Hardware validation on a physical ST7789 is pending.

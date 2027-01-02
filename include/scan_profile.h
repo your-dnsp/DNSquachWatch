@@ -2,6 +2,12 @@
 #include <stdint.h>
 
 namespace ScanProfile {
+// Avoid aligning the BLE turn with the usual 102.4 ms Wi-Fi beacon period.
+// Profile preferences keep their percentage units, even after a bench run.
+constexpr uint16_t TURN_MS = 85;
+inline uint16_t windowMs(uint8_t share) {
+    return (TURN_MS * share + 50u) / 100u;
+}
 enum Profile : uint8_t { STATIONARY=0, BALANCED=1, FAST=2, MAXIMUM=3, CUSTOM=4 };
 struct Result {
     uint32_t wifiFrames=0, bleAdverts=0, sweeps=0, detections=0, drops=0;

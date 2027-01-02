@@ -134,6 +134,11 @@ int main() {
     put32(ies + n + 25 + 5, (int32_t)(51.5 * 10000000.0)); put32(ies + n + 25 + 9, (int32_t)(-0.12 * 10000000.0));
     n += 50;
     RemoteId::Info b;
+    RemoteId::Info parrot;
+    memcpy(ies+8,"\x90\x3a\xe6\x00",4);
+    ck("Parrot frame supplies the same basic ID",RemoteId::mergeBeacon(ies,n,parrot,1) &&
+       parrot.haveBasic && strcmp(parrot.serial,"BEACONDRONE-7")==0);
+    memcpy(ies+8,"\xfa\x0b\xbc\x0d",4);
     ck("found past the SSID element", RemoteId::mergeBeacon(ies, n, b, 1));
     ck("serial from the pack's Basic ID", b.haveBasic && strcmp(b.serial, "BEACONDRONE-7") == 0);
     ckf("location from the pack's second message", b.lat, 51.5f, 0.00002f);

@@ -336,6 +336,7 @@ static void drawCrashCard(TFT_eSPI& t) {
 #include "state.h"
 #include "theme.h"
 #include "detection.h"
+#include "due.h"
 #include "research.h"
 #include "ui_research.h"
 #include "field_tools.h"
@@ -606,6 +607,29 @@ constexpr bool PANEL_NEEDS_INVERSION = false;
 class ResizableSprite : public FastSprite {
 public:
     explicit ResizableSprite(TFT_eSPI* tft) : FastSprite(tft) {}
+    // Upstream 4cd01d1 adapted for the 8-bit, half-height CYD buffer.
+    // Some ESP32 heaps admit a smaller block and can then grow it in place.
+    bool recover8(int16_t w, int16_t h) {
+        if (createSprite(w, h)) return true;
+#if defined(ARDUINO_ARCH_ESP32)
+        const size_t need = size_t(w) * h + 1;
+        const size_t most = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT);
+        if (most < need * 3 / 4) return false;
+        const int16_t rows = most >= need ? h - 1 : (most - 1) / w;
+        if (rows <= 0 || !createSprite(w, rows)) return false;
+        // Reallocate the aligned base, never an offset into a row. Both
+        // TFT_eSPI views must refer to the returned allocation.
+        void* allocation = heap_caps_realloc(_img8, need, MALLOC_CAP_8BIT);
+        if (!allocation) { deleteSprite(); return false; }
+        _img8 = _img8_1 = _img8_2 = _img4 = static_cast<uint8_t*>(allocation);
+        _img = static_cast<uint16_t*>(allocation);
+        memset(_img8, 0, need);
+        resizeInPlace(w, h);
+        return true;
+#else
+        return false;
+#endif
+    }
     void resizeInPlace(int16_t w, int16_t h) {
         if (!_created) return;
         _iwidth = _dwidth = _bitwidth = w;
@@ -1483,8 +1507,10 @@ static bool locationFromWifi=false;
 // station task still owns Wi-Fi or restore the display into the TLS heap.
 static void finishWifiMode() {
     OtaWifi::end();
-    if(OtaWifi::settled())engine.stopUpdateRadio();
-    else wifiReturnPending=true;
+    if (OtaWifi::settled()) {
+        engine.stopUpdateRadio();
+        restoreFrameBuffer();
+    } else wifiReturnPending=true;
 }
 static bool s_backToDesk = false;
 static bool s_backToBreakout = false;
@@ -1947,7 +1973,7 @@ static void restoreFrameBuffer() {
     s_frameLent = false;
     if (frameBufferOk) return;
     frame.setColorDepth(8);
-    if (frame.createSprite(tft.width(), SQW_BANDED_FRAME ? tft.height()/2 : tft.height())) {
+    if (frame.recover8(tft.width(), SQW_BANDED_FRAME ? tft.height()/2 : tft.height())) {
         frame.setTextSize(1);
         frameBufferOk = true;
         canvas = SQW_BANDED_FRAME ? &tft : &frame;
@@ -4532,6 +4558,11 @@ void loop() {
         if (odd) extPush();             // 46 ms a push: every other frame
     }
 #endif
+    // A card entered during this loop can be younger than the frame clock.
+    // Refresh it before the first animation, touch debounce and timeout check.
+    if ((state == AppState::ALERT || state == AppState::WATCH_ALERT ||
+         state == AppState::RULE_ALERT) && int32_t(now - transitionStart) < 0)
+        now = millis();
     switch (state) {
         case AppState::BOOT: {
             drawTwoBand([&](TFT_eSPI& t, bool) {
@@ -5112,7 +5143,7 @@ void loop() {
         }
         case AppState::RULE_ALERT: {
             drawTwoBand([&](TFT_eSPI& t,bool){uiRuleAlertDraw(t,s_ruleIncident);});
-            if((touchJustDown&&tp.y>=tft.height()-52)||(now-s_ruleAlertAt)>30000){lastTouch=now;goHome();}
+            if((touchJustDown&&tp.y>=tft.height()-52)||Schedule::expired(now, s_ruleAlertAt, 30000)){lastTouch=now;goHome();}
             break;
         }
         case AppState::ALERT: {
@@ -5184,7 +5215,7 @@ void loop() {
             // any tap -- or the timeout -- goes back to the lock screen.
             if (Security::locked()) {
                 if ((tp.valid && (now - lastTouch) > TOUCH_DEBOUNCE_MS) ||
-                    (now - alertStart) > alertDurationMs()) {
+                    Schedule::expired(now, alertStart, alertDurationMs())) {
                     lastTouch = now;
                     enterClear();       // the lock screen, while locked
                 }
@@ -5268,7 +5299,7 @@ void loop() {
                     squachyCatch(lastAlertType, s_alertMac, lastAlertHits, lastAlertRssi, lastAlertConf);
                     enterClear();
                 }
-            } else if ((now - alertStart) > alertDurationMs()) {
+            } else if (Schedule::expired(now, alertStart, alertDurationMs())) {
                 squachyCatch(lastAlertType, s_alertMac, lastAlertHits, lastAlertRssi, lastAlertConf);
                 enterClear();
             }
@@ -5299,7 +5330,7 @@ void loop() {
                     Theme::showToast("UNWATCHED", nullptr, Theme::CYAN);
                 }
                 enterClear();
-            } else if ((now - watchAlertStart) > alertDurationMs()) {
+            } else if (Schedule::expired(now, watchAlertStart, alertDurationMs())) {
                 enterClear();
             }
             break;

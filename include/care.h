@@ -16,6 +16,11 @@ void armGift(bool);
 bool giftArmed();
 bool giftDue();
 void consumeGift();
+// ESP32 NVS keeps a 126-entry page available for compaction. Below 40
+// more entries a large settings list may fail to save. Never erase other apps.
+inline bool settingsTight(uint32_t total, uint32_t used) {
+    return total > 126 && used <= total && total - used < 126 + 40;
+}
 struct Health { uint32_t loops=0,maxGap=0,minHeap=UINT32_MAX,minBlock=UINT32_MAX,over250=0; };
 void noteLoop(uint32_t now,uint32_t heap,uint32_t block);
 Health health();

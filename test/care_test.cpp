@@ -6,6 +6,9 @@
 #include <string>
 #include <sys/stat.h>
 int main(){
+    if (!Care::settingsTight(630,465) || Care::settingsTight(630,464) ||
+        Care::settingsTight(0,0) || Care::settingsTight(630,631)) return 1;
+
  mkdir("out",0755);mkdir("out/carenvs",0755);setenv("SQUACHSIM_NVS","out/carenvs",1);
  remove("out/carenvs/settings.nvs");remove("out/carenvs/dnsp-care.nvs");remove("out/carenvs/dnsp-field.nvs");
  suite("Public preferences validate before restore");Care::Snapshot a;Care::capture(a);char text[Care::SETTINGS_CAP];
