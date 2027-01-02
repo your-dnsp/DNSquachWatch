@@ -228,20 +228,20 @@ void SdLog::logPressure(uint32_t alerts, uint32_t ble) {
     f.close();
 }
 
-void SdLog::describe(char* out, size_t cap) {
+bool SdLog::describe(char* out, size_t cap) {
     if (_bootPending) {
         const uint32_t elapsed = uint32_t(millis()-_bootStart);
         const unsigned left = elapsed < 10000u ? (10000u-elapsed+999u)/1000u : 0;
         snprintf(out,cap,"microSD waiting for startup: %u seconds. Card content and SD logging become available after a successful mount.",left);
-        return;
+        return false;
     }
     if (!_ready && _memoryLimited) {
         snprintf(out, cap, "microSD unmounted: insufficient working RAM after mounting. Scanning continues; SD logging and backups are unavailable. Restart and capture the startup serial log if this repeats.");
-        return;
+        return false;
     }
     if (!_ready) {
         snprintf(out, cap, "No mounted microSD card. %s Automatic retries are disabled; use Find & Remount. SD logging is unavailable.",_recovery);
-        return;
+        return false;
     }
     FATFS* fs = mountedVolume(_drive);
     File root = fs ? SD.open("/") : File();
@@ -249,7 +249,7 @@ void SdLog::describe(char* out, size_t cap) {
     root.close();
     if (result != FR_OK || !fs || fs->n_fatent < 2) {
         snprintf(out, cap, "Card mount lost filesystem access (FAT error %u). Use MicroSD Recovery > Find & Remount. Power off before reseating.",unsigned(result));
-        return;
+        return false;
     }
     const char* format = fs->fs_type == FS_FAT12 ? "FAT12" : fs->fs_type == FS_FAT16 ? "FAT16"
                        : fs->fs_type == FS_FAT32 ? "FAT32" : "unknown";
@@ -264,6 +264,7 @@ void SdLog::describe(char* out, size_t cap) {
         SD.cardType() == CARD_SDHC ? "SDHC/SDXC" : "SD", format,
         (unsigned long long)(SD.cardSize() >> 20), (unsigned long long)(total >> 20),
         usage, (unsigned long)_writeErrors);
+    return true;
 }
 
 void SdLog::openDaily() {
@@ -400,11 +401,15 @@ bool SdLog::recoveryTest() {
     if (!_ready && !recoveryRemount()) {
         Serial.printf("[sd-test] %s\n",_recovery); return false;
     }
-    const char* path = "/.dnsp-card-test.tmp";
+    // Never remove a file left by another use of the card. The SD paths
+    // are serialized on the main loop. Try only a bounded set of names.
+    char path[40] = "/.dnsp-card-test.tmp";
+    for (unsigned i=1; i<=4 && SD.exists(path); ++i)
+        snprintf(path,sizeof path,"/.dnsp-card-test-%u.tmp",i);
     static const char sample[] = "DNSP microSD read/write test v1\n";
     const size_t expected = sizeof(sample)-1;
-    if(SD.exists(path) && !SD.remove(path)) {
-        snprintf(_recovery,sizeof _recovery,"Test FAILED: cannot remove previous temporary file.");
+    if(SD.exists(path)) {
+        snprintf(_recovery,sizeof _recovery,"Test FAILED: temporary names already in use.");
         Serial.printf("[sd-test] %s\n",_recovery); return false;
     }
     File f = SD.open(path, FILE_WRITE);
@@ -424,7 +429,7 @@ bool SdLog::recoveryTest() {
     f.close();
     const bool wrote = accepted == expected;
     const bool same = wrote && opened && stored == expected && received == int(expected) && memcmp(back,sample,expected)==0;
-    const bool removed = SD.exists(path) && SD.remove(path);
+    const bool removed = SD.exists(path) && SD.remove(path) && !SD.exists(path);
     if (same && removed) snprintf(_recovery,sizeof _recovery,"Read/write test passed; temporary file removed.");
     else if(!wrote) snprintf(_recovery,sizeof _recovery,"Test FAILED: write failed (%u/%u bytes); cleanup %s.",unsigned(accepted),unsigned(expected),removed?"ok":"failed");
     else if(!opened) snprintf(_recovery,sizeof _recovery,"Test FAILED: read-back open failed; cleanup %s.",removed?"ok":"failed");

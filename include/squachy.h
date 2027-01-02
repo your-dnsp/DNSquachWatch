@@ -142,6 +142,7 @@ namespace Squachy {
     // throughout, so the caller doesn't need to change any of its own
     // touch handling except for the one addition below.
     bool onboardingActive();
+    void holdIntroForCardCheck();
 
     // Call this first, before any other CLEAR-screen touch handling,
     // whenever onboardingActive() is true. If the tap landed on the

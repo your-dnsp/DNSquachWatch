@@ -6,6 +6,7 @@
 #include "pixel_tide.h"
 #include "ui_breakout.h"
 #include "ui_care.h"
+#include "sd_console.h"
 #include "care.h"
 #include "backup_maintenance.h"
 // SquachWatch-CYD — main firmware
@@ -3819,6 +3820,35 @@ static bool        s_safeTouchReset = false;
 
 #include "cyd_charge.inc"
 
+static bool s_cardConsoleShutdown = false;
+
+// Handle queued commands on the normal loop only. Safe mode, duress and
+// shutdown never enter this path. The regular delayed mount owns startup.
+static bool serviceCardConsole() {
+    using namespace SdConsole;
+    Request& job = request();
+    if (!job.pending()) return false;
+    const bool off = job.command == Command::TestOff;
+    bool allowed = state == AppState::BOOT || state == AppState::COLOR_CHECK ||
+        state == AppState::CLEAR || state == AppState::SETTINGS ||
+        (state == AppState::CARE && (CareUI::page()==CareUI::Page::WELCOME ||
+          CareUI::page()==CareUI::Page::SD_RECOVERY || CareUI::page()==CareUI::Page::BOARD ||
+          CareUI::page()==CareUI::Page::GIFT));
+#if defined(ARDUINO_ARCH_ESP32) && !defined(TWATCH_S3)
+    if (s_chargeMode) allowed = false;
+#endif
+    const Result result = job.service(engine.sd(), millis(), Security::locked(),
+                                      !allowed || CareUI::cardConsoleBusy());
+    if (result == Result::Rejected || result == Result::Idle) return false;
+    if (state == AppState::BOOT || state == AppState::COLOR_CHECK ||
+        Squachy::onboardingActive() || Care::giftDue()) Squachy::holdIntroForCardCheck();
+    if (!off || result == Result::Waiting) return false;
+    Serial.println("[sd-console] Shutting down. Keep power connected.");
+    s_cardConsoleShutdown = true;
+    beginSafeShutdown(false);
+    return true;
+}
+
 void loop() {
     if (state != AppState::SENSING || Security::locked()) stopSensing();
 #if defined(ARDUINO_ARCH_ESP32) && defined(SENSE_CYD_APP)
@@ -3887,6 +3917,12 @@ void loop() {
                 Preferences planned;
                 if(planned.begin(kBootNs,false)){planned.putBool(kPlannedKey,true);planned.end();}
                 s_shutdownDone=true;s_shutdownRedraw=true;s_shutdownAt=now;
+                if (s_cardConsoleShutdown) {
+                    Serial.println(s_shutdownFailed ?
+                        "[sd-console] STOPPED - some writes unconfirmed" :
+                        "[sd-console] SAFE TO POWER OFF");
+                    s_cardConsoleShutdown=false;
+                }
             }
         }
         if(s_shutdownRedraw || (!s_shutdownDone && now-s_shutdownAt>=250)){
@@ -3917,6 +3953,7 @@ void loop() {
     // Cheap and unconditional: available() is a register read, and this
     // is the only way in for the one serial command the firmware takes.
     Clock::pollSerial();
+    if (serviceCardConsole()) return;
     runtimeTick(millis());
     if(g_consoleScreen){g_consoleScreen=false;s_pocket.exit();s_screenDimmed=false;lastTouch=millis();applyBrightness();FramePush::invalidate();}
 
@@ -4141,7 +4178,7 @@ void loop() {
     Encounters::runTick(now);
     LocationLabel::wifi(OtaWifi::lastAuthenticatedNetwork());
     if(state==AppState::CLEAR&&!Security::locked()&&Care::giftDue()){
-        Care::consumeGift();CareUI::open(CareUI::Page::WELCOME);state=AppState::CARE;transitionStart=now;
+        CareUI::open(CareUI::Page::WELCOME);state=AppState::CARE;transitionStart=now;
     }
     if (state == AppState::CLEAR) {
         const char* sub = nullptr;
@@ -4465,6 +4502,8 @@ void loop() {
             else                                               enterClear();
         }
         else {
+            if (state == AppState::CARE && CareUI::page() == CareUI::Page::WELCOME &&
+                Care::giftDue()) Care::consumeGift();
             // Leaving RAWSCAN via the settings icon, same as BACK does
             // -- otherwise the raw scan (and the continuous detection
             // scan it's pausing) would just sit there indefinitely

@@ -32,7 +32,7 @@ public:
 };
 #ifdef SD_LOG_TEST
 constexpr int CARD_SDHC=2;
-namespace CardTest {inline bool mounted=false,mountOk=true,createOk=true,rootOk=true;inline unsigned mounts=0,missingRemoves=0;inline uint32_t clock=0;}
+namespace CardTest {inline bool mounted=false,mountOk=true,createOk=true,rootOk=true,removeOk=true,reopenOk=true;inline unsigned mounts=0,missingRemoves=0;inline uint32_t clock=0;}
 #endif
 struct SDClass {
 #ifdef SD_LOG_TEST
@@ -45,6 +45,7 @@ struct SDClass {
  bool mkdir(const char* p){return std::filesystem::create_directory(TestSD::root+p);}
  bool remove(const char* p){
 #ifdef SD_LOG_TEST
+ if(!CardTest::removeOk)return false;
  if(!exists(p))++CardTest::missingRemoves;
 #endif
  return std::filesystem::remove(TestSD::root+p);}
@@ -53,6 +54,7 @@ struct SDClass {
  uint64_t cardSize(){return 1024ull*1024*1024;}
  File open(const char* p,int m=FILE_READ){
 #ifdef SD_LOG_TEST
+ if(!CardTest::reopenOk&&m==FILE_READ&&std::string(p)!="/")return File();
  if(!CardTest::mounted||(!CardTest::createOk&&m==FILE_WRITE)||(!CardTest::rootOk&&std::string(p)=="/"))return File();
 #endif
  return File(TestSD::root+p,m);}

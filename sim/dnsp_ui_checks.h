@@ -23,6 +23,7 @@
 #include "ui_detfilter.h"
 #include "ui_breakout.h"
 #include "ui_care.h"
+#include "sd_console.h"
 #include "blackbox.h"
 #include "care.h"
 #include "field_tools.h"
@@ -72,6 +73,48 @@ static void testDetection(DetectionType type,unsigned id) {
     d.active=true;d.hits=1;d.firstSeen=d.lastSeen=millis();engine.postBle(d);
 }
 static int runDnspUiChecks() {
+    if(getenv("DNSP_SD_CONSOLE_TEST")) {
+        suite("USB card check preserves the gift welcome and the first-run intro");
+        Care::armGift(true);
+        Care::begin();
+        ck("armed at boot",Care::giftDue());
+        state=AppState::CLEAR;
+        testStep(300);
+        ck("welcome is visible and armed",state==AppState::CARE &&
+           CareUI::page()==CareUI::Page::WELCOME && Care::giftDue());
+        ck("parse SDTEST",SdConsole::request().submit("SDTEST",millis()));
+        testStep();
+        ck("no-card test leaves the welcome alone",state==AppState::CARE &&
+           CareUI::page()==CareUI::Page::WELCOME && Care::giftArmed() &&
+           !SdConsole::request().pending());
+        Care::begin();
+        ck("welcome persists across reboot", Care::giftDue());
+        testTap(24,tft.height()-22);
+        ck("deliberate Back consumes it",!Care::giftArmed());
+        Care::begin();
+        ck("consumed once", !Care::giftDue());
+        Care::armGift(true);
+        CareUI::open(CareUI::Page::WELCOME);
+        CareUI::tap(tft.width()-25,tft.height()-22,tft.width(),tft.height(),millis(),engine);
+        ck("preview preserves next-boot gift",Care::giftArmed() && !Care::giftDue());
+        Care::armGift(false);
+        state=AppState::CLEAR;
+        Squachy::replayIntro();
+        ck("parse sdstatus",SdConsole::request().submit("sdstatus",millis()));
+        testStep();
+        for(int i=0;i<24;++i)testStep(30000);
+        ck("unattended intro not consumed",Squachy::onboardingActive());
+        ck("manual intro still advances",Squachy::onboardingTapAdvance(0,0));
+        state=AppState::COLOR_CHECK;
+        ck("parse SDTEST OFF EXTRA",!SdConsole::request().submit("SDTEST OFF EXTRA",millis()));
+        testStep();
+        ck("invalid command cannot shut down",state==AppState::COLOR_CHECK);
+        ck("parse SDTEST OFF",SdConsole::request().submit("SDTEST OFF",millis()));
+        testStep();
+        ck("explicit OFF enters normal shutdown even on missing card",state==AppState::SAFE_OFF);
+        testStep();
+        return report();
+    }
     if(getenv("DNSP_FIELD_BOOK_TEST")) {
         suite("DNSP Lab, Journal and Board Check");
         for(bool portrait:{false,true}){

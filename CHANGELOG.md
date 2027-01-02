@@ -1,5 +1,10 @@
 # DNSquachWatch changelog
 
+## v2.4.1
+
+- [Check the microSD over USB](docs/user/SD-CHECK.md) with `SDSTATUS`, `SDTEST` or `SDTEST OFF`.
+- Keep the gift welcome armed during checks and protect existing files from the temporary write test.
+
 ## v2.4.0
 
 - Review saved events across restarts in **Field Journal → Radios → 24 Hours**.

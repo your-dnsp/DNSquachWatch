@@ -8,7 +8,8 @@
 
 class SdLog {
 public:
-    void describe(char* out, size_t cap);
+    bool describe(char* out, size_t cap);
+    bool startupPending() const { return _bootPending; }
     void logPressure(uint32_t alerts, uint32_t ble);
     bool begin();              // returns true if card mounted
     void scheduleBoot(uint32_t now);

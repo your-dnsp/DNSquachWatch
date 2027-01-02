@@ -156,7 +156,11 @@ encounters_test_SRCS := $(SRC)/encounters.cpp
 encounters_test_FLAGS := -DENCOUNTERS_DICE_ONLY=1
 
 
-all: $(addprefix run-,$(TESTS))
+all: $(addprefix run-,$(TESTS)) sd-console-tool
+
+.PHONY: sd-console-tool
+sd-console-tool:
+	@python3 -B sd_console_tool_test.py
 
 $(OUT):
 	@mkdir -p $(OUT)

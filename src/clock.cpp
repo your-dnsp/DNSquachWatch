@@ -1,6 +1,7 @@
 #include "integer_scan.h"
 // SquachWatch-CYD — wall-clock time. See clock.h.
 #include "clock.h"
+#include "sd_console.h"
 #if defined(BENCH_TOOLS) && SQUACH_MESH
 #include "meshtalk.h"
 #endif
@@ -540,6 +541,8 @@ void pollSerial() {
             if (len < sizeof(line) - 1) line[len++] = (char)c;
             continue;   // keep reading; an over-long line is truncated, not split
         }
+        // Embedded NUL must not turn a malformed line into an exact command.
+        if (memchr(line, 0, len)) { len=0; continue; }
         line[len] = '\0';
         len = 0;
         if (line[0] == '\0') continue;
@@ -550,6 +553,7 @@ void pollSerial() {
             continue;
         }
 
+        if (SdConsole::request().submit(line, millis())) continue;
 #ifdef SQW_ENV
         if (!strcasecmp(line, "WHO")) {
             Serial.printf("[who] board=%s version=%s\n", SQW_ENV, FIRMWARE_VERSION);

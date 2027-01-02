@@ -21,7 +21,7 @@
 #include <cstdlib>
 
 // ---- SdLog: no card, ever -------------------------------------------
-void SdLog::describe(char* out, size_t cap) { snprintf(out, cap, "No mounted microSD card. The desktop emulator has no card hardware."); }
+bool SdLog::describe(char* out, size_t cap) { snprintf(out, cap, "No mounted microSD card. The desktop emulator has no card hardware."); return false; }
 bool SdLog::begin() { _ready = false; return false; }
 bool SdLog::logEvent(const Detection&) {return false;}
 void SdLog::tick() {}

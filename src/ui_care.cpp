@@ -44,6 +44,11 @@ static uint8_t sdAction=0;static bool sdRendered=false;
 static bool recoveryBusy(){return Backup::busy()||BackupMaintenance::busy()||!Research::settled()||!DroneWatch::settled()||DroneWatch::focused()||Field::telemetryActive()||!OtaWifi::settled();}
 static uint8_t sdConfirm=0;static uint8_t maintenanceConfirm=0;
 bool working(){return backupPending||Backup::busy()||ReadableLogs::busy()||BackupMaintenance::busy();}
+bool cardConsoleBusy() {
+ // Do not cancel or displace another owner just to service the serial port.
+ return working() || sdAction || recoveryBusy() || Research::active() ||
+        OtaWifi::state()!=OtaWifi::State::OFF || OtaBle::state()!=OtaBle::State::OFF;
+}
 void runPending(bool visible,uint32_t now,DetectionEngine& eng){
  if(!visible){backupPending=false;sdAction=0;sdRendered=false;recap=nullptr;return;}
  if(recap && recap->tick())dirty=true;
@@ -298,6 +303,9 @@ SettingsRow tap(int x,int y,int w,int h,uint32_t now,DetectionEngine& eng){
   if(x<w/2){BackupMaintenance::cancel();open(Page::BACKUP);}else if(!BackupMaintenance::busy()){maintenanceConfirm=0;Backup::nextSlot();snprintf(notice,sizeof notice,"Restore slot %u selected",Backup::slot());}return SettingsRow::NONE;
  }
  if(y>=h-40&&y<h-6){
+  // Viewing a welcome or checking the card does not spend the next-boot gift.
+  // Only the recipient's navigation does. A preview must never disarm it.
+  if(current==Page::WELCOME && Care::giftDue()) Care::consumeGift();
   if(x<w/2){if(BackupMaintenance::busy())BackupMaintenance::cancel();if(Backup::busy())Backup::cancel();return SettingsRow::BACK;}
   textPage=0;
   if(current==Page::BACKUP_FILES){maintenanceConfirm=0;BackupMaintenance::cancel();return SettingsRow::NONE;}

@@ -1,8 +1,10 @@
 # Flashing and microSD content
 
-Download and extract the current ST7789-80MHz kit from [firmware downloads](../../firmware/README.md). Active receiver releases target the classic 2.8-inch ST7789 CYD. ILI9341 receiver support has been removed; see [hardware scope](HARDWARE.md). The four binaries are together at the top of the extracted folder. Firmware is flashed to the ESP32; esptool does not copy anything onto microSD.
+Download and extract the [ST7789-80MHz kit](../../firmware/README.md) for the [classic 2.8-inch ST7789 CYD](HARDWARE.md). The four binaries are at the top of the extracted folder. Flashing the ESP32 leaves the microSD unchanged.
 
-Firmware versions v2.0.x through v2.4.x use the same v2.0 card files. If your card is new or only has 1.x content, extract the [separate microSD-content ZIP](../../firmware/v2.0.0/DNSquachWatch-v2.0.0-microSD-content.zip). Copy its **DNSP Content** folder to the card root. Everything is under **/DNSP Content/v2.0/**: guides, fonts, translations, the installation document, extended prose, dialogue and the companion art pack. Copy the entire folder, including **packs/**. Older folders can be kept or archived, but v2.0 does not read them. Eject safely and insert with the CYD powered off. Missing content does not prevent boot, scanning or essential recovery; extended prose has concise built-in fallbacks, and the companion requires its valid art pack.
+Firmware v2.0.x through v2.4.x uses the same **v2.0** card files. If the card is blank or has only 1.x content, extract the [microSD ZIP](../../firmware/v2.0.0/DNSquachWatch-v2.0.0-microSD-content.zip). Copy the complete **DNSP Content** folder to the card root. Check for `/DNSP Content/v2.0/packs/`. Keep your existing logs and backups. Eject the card safely and insert it with the board powered off.
+
+**Use only one program on the serial port at a time.** Close serial monitors before flashing. Wait until the flasher finishes and exits before opening a monitor or running the [optional microSD check](SD-CHECK.md). Opening a serial port can reset the board.
 
 ## Manual flashing
 

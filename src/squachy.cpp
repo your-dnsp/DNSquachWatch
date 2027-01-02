@@ -629,6 +629,7 @@ static uint32_t    s_petFxUntil     = 0;
 // header). "onboarded" is persisted in the same NVS namespace as the
 // pet count above, loaded the same lazy way.
 static bool    s_onboardActive = false;
+static bool    s_holdIntro = false;  // RAM only, until a real tap or reboot
 static uint8_t s_onboardStep   = 0;
 
 // ---- Companion stats / cosmetics (see squachy.h) ----
@@ -2557,7 +2558,10 @@ static void startOnboardingInternal() {
     bubbleUntil     = millis() + Settings::readingMs(ONBOARD_STEP_MS);
 }
 
+void holdIntroForCardCheck() { s_holdIntro = true; }
+
 void replayIntro() {
+    s_holdIntro = false;
     startOnboardingInternal();
 }
 
@@ -2568,6 +2572,7 @@ bool onboardingActive() {
 bool onboardingTapAdvance(int x, int y) {
     (void)x; (void)y;   // any tap advances now, not just one landing on the bubble
     if (!s_onboardActive) return false;
+    s_holdIntro = false;
     advanceOnboarding();
     return true;
 }
@@ -8423,7 +8428,7 @@ void tick(TFT_eSPI& t, int cx, int topY, int availHeight, uint32_t now,
     // which it also suppresses entirely while active — his voice is
     // reserved for the script, not random chatter, until it's done.
     { static bool loaded = false; if (!loaded) { setTempo(Settings::mascotTempoPct()); loaded = true; } }
-    if (s_onboardActive && Schedule::due(now, bubbleUntil)) {
+    if (s_onboardActive && !s_holdIntro && Schedule::due(now, bubbleUntil)) {
         advanceOnboarding();
     }
 

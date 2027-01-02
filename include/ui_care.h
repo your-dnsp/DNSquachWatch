@@ -9,6 +9,7 @@ void open(Page=Page::BACKUP);
 Page page();
 void runPending(bool visible, uint32_t now, DetectionEngine&);
 bool working();
+bool cardConsoleBusy();
 void drawBackupProgress(TFT_eSPI&, unsigned percent, const char* phase, uint32_t now);
 bool needsDraw(uint32_t now,int width,int height);
 void draw(TFT_eSPI&,uint32_t,DetectionEngine&);
